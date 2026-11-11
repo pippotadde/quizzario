@@ -3,8 +3,30 @@ const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const { openSite } = require("./helpers");
 
-test("Esporta scarica un file JSON con i progressi", async ({ page }) => {
+test("Esporta su claude.ai usa la capacità downloads con un file JSON", async ({ page }) => {
   const errors = await openSite(page);
+  await page.evaluate(() => { __qz.S.h[5] = { ok: 1, ko: 0, last: "ok", at: Date.now() }; __qz.save(); });
+  await page.locator("#exportBtn").click();
+  await expect(page.locator(".toast")).toContainText("salvato");
+  const saves = await page.evaluate(() => window.__stubSaves);
+  expect(saves).toHaveLength(1);
+  expect(saves[0].filename).toMatch(/^quiz-reti-progressi-\d{4}-\d{2}-\d{2}\.json$/);
+  const j = JSON.parse(saves[0].data);
+  expect(j.app).toBe("quizReti");
+  expect(j.data.h["5"].ok).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("Esporta: se chi guarda rifiuta, lo dice e non scarica niente", async ({ page }) => {
+  const errors = await openSite(page, { stub: { downloads: "declined" } });
+  await page.locator("#exportBtn").click();
+  await expect(page.locator(".toast")).toContainText("annullata");
+  expect(await page.evaluate(() => window.__stubSaves)).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
+test("Esporta fuori da claude.ai scarica un file JSON con i progressi", async ({ page }) => {
+  const errors = await openSite(page, { stub: { noRuntime: true } });
   await page.evaluate(() => { __qz.S.h[5] = { ok: 1, ko: 0, last: "ok", at: Date.now() }; __qz.save(); });
   const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#exportBtn").click()]);
   expect(dl.suggestedFilename()).toMatch(/^quiz-reti-progressi-\d{4}-\d{2}-\d{2}\.json$/);

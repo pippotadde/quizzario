@@ -96,6 +96,29 @@ export function renderToday(all: Quiz[], wrong: Quiz[], hardPick: Quiz[] & { mix
   }).join("") + `<p class="note" style="margin:2px 0 0">Quiz giusti all'ultimo tentativo, su tutti quelli del livello.</p>`;
 }
 
+/* ---------- export of progress (phase 6.3) ----------
+   Inside claude.ai a page cannot start a download itself: the downloads capability asks the viewer to confirm.
+   Outside claude.ai (or if the capability is missing) a plain link download is used. */
+export async function exportProgress(): Promise<void> {
+  const d = new Date(), day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const filename = "quiz-reti-progressi-" + day + ".json";
+  const text = JSON.stringify({ app: "quizReti", exported: Date.now(), data: S }, null, 1);
+  const downloads = window.claude ? await window.claude.use("downloads").catch(() => null) : null;
+  if (downloads) {
+    try { await downloads.save({ filename, data: text }); toast("File dei progressi salvato"); }
+    catch (err) {
+      const code = (err as { code?: string } | null)?.code;
+      toast(code === "declined" ? "Esportazione annullata" : code === "rate_limited" ? "Aspetta un momento e riprova" : "Esportazione non disponibile qui");
+    }
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "application/json" })); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast("File dei progressi scaricato");
+}
+
 /** Wiring done once at start-up, in the original order (called by main-claude.ts). */
 export function initHome() {
   $("optVer").onchange = e => { S.onlyVer = (e.target as HTMLInputElement).checked; save(); renderHome(); };
@@ -103,15 +126,7 @@ export function initHome() {
   $("reset").onclick = () => { $("resetConfirm").hidden = false; };
   $("resetNo").onclick = () => { $("resetConfirm").hidden = true; };
   /* ---------- export / import of progress (phase 6.3) ---------- */
-  $("exportBtn").onclick = () => {
-    const d = new Date(), day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    const blob = new Blob([JSON.stringify({ app: "quizReti", exported: Date.now(), data: S }, null, 1)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "quiz-reti-progressi-" + day + ".json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    toast("File dei progressi scaricato");
-  };
+  $("exportBtn").onclick = () => { void exportProgress(); };
   $("importBtn").onclick = () => $("importFile").click();
   $("importFile").onchange = async e => {
     const input = e.target as HTMLInputElement, f = input.files && input.files[0]; input.value = "";

@@ -1,4 +1,4 @@
-/* Dev-only stub of the claude.ai runtime (window.claude.use "db" and "user").
+/* Dev-only stub of the claude.ai runtime (window.claude.use "db", "user" and "downloads").
    Backed by localStorage so two tabs of the same browser context behave like two devices.
    NEVER include this file in the published index.html: dev/serve.js injects it at serve time. */
 (function () {
@@ -42,5 +42,17 @@
     }
   };
   const user = { async id() { return cfg().userId || "dev-user"; } };
-  window.claude = { async use(name) { if (cfg().noRuntime) return null; return name === "db" ? db : name === "user" ? user : null; } };
+  // downloads: records each save in window.__stubSaves; config.downloads = "declined" (or another error code) rejects; config.noDownloads hides it
+  const downloads = {
+    async save(req) {
+      const code = cfg().downloads;
+      if (code) throw { code, message: "stub " + code };
+      (window.__stubSaves = window.__stubSaves || []).push({ filename: req.filename, data: typeof req.data === "string" ? req.data : await new Response(req.data).text() });
+      return { status: "saved" };
+    }
+  };
+  window.claude = { async use(name) {
+    const c = cfg(); if (c.noRuntime) return null;
+    return name === "db" ? db : name === "user" ? user : name === "downloads" && !c.noDownloads ? downloads : null;
+  } };
 })();
