@@ -1,4 +1,4 @@
-// Light / dark / automatic theme, also sent to the Mappa iframe.
+// Light / dark / automatic theme, also sent to the Mappa iframe; "Lettura facilitata".
 import type { Theme } from "../../shared/state";
 import { S, setPref } from "./store";
 import { $ } from "./dom";
@@ -15,5 +15,10 @@ export function initTheme() {
     document.addEventListener("themesync", apply);
     $("theme").onclick = () => { setPref({ theme: ({ auto: "light", light: "dark", dark: "auto" } as const)[S.prefs.theme] || "auto" }); apply(); };
   })();
+  /* ---------- "Lettura facilitata" (6.6d): html[data-easy], saved in prefs ---------- */
+  const easy = () => { document.documentElement.toggleAttribute("data-easy", S.prefs.easy); $<HTMLInputElement>("optEasy").checked = S.prefs.easy; };
+  easy();
+  document.addEventListener("themesync", easy);
+  $("optEasy").onchange = e => { setPref({ easy: (e.target as HTMLInputElement).checked }); easy(); };
 
 }

@@ -6,6 +6,7 @@
   --shadow: 0 1px 2px rgba(16, 32, 28, .05), 0 3px 10px rgba(16, 32, 28, .05);
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --read: "Source Serif 4", Georgia, serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -319,7 +320,7 @@ h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacin
 .co-ch h3 { margin: 28px 0 8px; font-size: 20px; scroll-margin-top: 130px; }
 .co-ch p, .co-ch li { font-size: 15.5px; line-height: 1.6; }
 /* reading text (6.6b): serif, larger, wide line spacing */
-.co-ch > p:not(.sub):not(.co-src), .co-ch > ul li { font-family: "Source Serif 4", Georgia, serif; font-size: 18px; line-height: 1.62; }
+.co-ch > p:not(.sub):not(.co-src), .co-ch > ul li { font-family: var(--read); font-size: 18px; line-height: 1.62; }
 @media (min-width: 1000px) { .co-ch > p:not(.sub):not(.co-src), .co-ch > ul li { font-size: 19px; line-height: 1.65; } }
 .co-ch p { margin: 8px 0; }
 .co-ch ul { margin: 8px 0; padding-left: 20px; }
@@ -433,7 +434,7 @@ kbd { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px s
 .qz-thhead small { font-size: 12.5px; color: var(--muted); }
 .qz-thhead h3 { margin: 2px 0 8px; font-size: 18px; line-height: 1.3; }
 .qz-thx { min-width: 44px; min-height: 44px; flex: none; }
-.qz-thbody { font-family: var(--read, "Source Serif 4", Georgia, serif); font-size: 16.5px; line-height: 1.6; }
+.qz-thbody { font-family: var(--read); font-size: 16.5px; line-height: 1.6; }
 .qz-thbody > p { margin: 0 0 10px; }
 .qz-thgo { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .qz-thgo .btn { min-height: 44px; }
@@ -465,3 +466,12 @@ kbd { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px s
   #quiz:not(.answered):not(.th-open) .qz-th > :not(.qz-threveal) { display: none; }
   .qz-thbody { font-size: 15.5px; }
 }
+
+/* ---------- "Lettura facilitata" (6.6d): Atkinson Hyperlegible, larger and more spaced text ---------- */
+:root[data-easy] { --sans: "Atkinson Hyperlegible", Verdana, system-ui, sans-serif; --read: "Atkinson Hyperlegible", Verdana, sans-serif; }
+:root[data-easy] body { font-size: 17.5px; line-height: 1.7; letter-spacing: .02em; word-spacing: .08em; }
+:root[data-easy] .question { font-size: 20px; line-height: 1.6; }
+:root[data-easy] .choice { font-size: 17px; line-height: 1.6; }
+:root[data-easy] .co-ch > p:not(.sub):not(.co-src), :root[data-easy] .co-ch > ul li { font-size: 20px; line-height: 1.8; }
+:root[data-easy] .qz-thbody { font-size: 18px; line-height: 1.75; }
+:root[data-easy] .co-def, :root[data-easy] .co-box, :root[data-easy] .expl p { font-size: 17px; line-height: 1.7; }

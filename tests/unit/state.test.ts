@@ -31,7 +31,7 @@ const arbState: fc.Arbitrary<State> = fc.record({
   sv: fc.dictionary(quizKey, fc.record({ on: fc.boolean(), ...stamp })),
   prefs: fc.record({
     count: fc.constantFrom(10, 20, 33), onlyVer: fc.boolean(), keepSim: fc.boolean(),
-    theme: fc.constantFrom("auto" as const, "light" as const, "dark" as const), ...stamp,
+    theme: fc.constantFrom("auto" as const, "light" as const, "dark" as const), easy: fc.boolean(), ...stamp,
   }),
 }).map(s => migrate(s)); // normalised, as every state the app merges
 
@@ -195,7 +195,7 @@ describe("migrate from version 1", () => {
     expect(s.cs).toEqual(fixture.cs);
     expect(s.ms).toEqual(fixture.ms);
     expect(s.sv).toEqual({ 17: { on: true, v: 1, d: LEGACY }, 42: { on: false, v: 1, d: LEGACY } });
-    expect(s.prefs).toEqual({ count: 20, onlyVer: true, keepSim: false, theme: "dark", v: 1, d: LEGACY });
+    expect(s.prefs).toEqual({ count: 20, onlyVer: true, keepSim: false, theme: "dark", easy: false, v: 1, d: LEGACY });
   });
 
   test("the same data converted on two devices merges without doubling", () => {
@@ -235,5 +235,16 @@ describe("migrate from version 1", () => {
     expect(histView(s, 1)).toEqual({ ok: 0, ko: 1, last: "ko", at: T0 });
     expect(histView(s, 2)).toEqual({ ok: 1, ko: 0, last: "ok", at: T0 });
     expect(sameState(migrate(s), s)).toBe(true);
+  });
+});
+
+describe("prefs.easy (6.6d, added inside v2)", () => {
+  test("missing in an older v2 copy reads as false; a stored value is kept", () => {
+    const base = migrate({});
+    const old = JSON.parse(JSON.stringify(base));
+    delete old.prefs.easy;
+    expect(migrate(old).prefs.easy).toBe(false);
+    expect(migrate({ ...base, prefs: { ...base.prefs, easy: true, v: 3, d: "x" } }).prefs).toMatchObject({ easy: true, v: 3 });
+    expect(migrate({ ...base, prefs: { ...base.prefs, easy: "yes", v: 3, d: "x" } }).prefs.easy).toBe(false);
   });
 });

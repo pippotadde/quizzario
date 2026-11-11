@@ -39,7 +39,8 @@ export type NewSession = Omit<Session, "id">;
 
 /** A quiz marked "da rivedere". */
 export interface SavedFlag extends Stamp { on: boolean }
-export interface PrefValues { count: number; onlyVer: boolean; keepSim: boolean; theme: Theme }
+/** easy = "Lettura facilitata" (6.6d); added inside v2: a missing value reads as false, no version change. */
+export interface PrefValues { count: number; onlyVer: boolean; keepSim: boolean; theme: Theme; easy: boolean }
 export type Prefs = PrefValues & Stamp;
 
 export interface State {
@@ -61,7 +62,7 @@ export interface State {
 /** What the screens read about one quiz: totals over all devices and the latest answer. */
 export interface HistEntry { ok: number; ko: number; last: "ok" | "ko"; at: number }
 
-export const DEFAULT_PREFS: PrefValues = { count: 10, onlyVer: true, keepSim: true, theme: "auto" };
+export const DEFAULT_PREFS: PrefValues = { count: 10, onlyVer: true, keepSim: true, theme: "auto", easy: false };
 
 export const defaultState = (): State => ({
   ver: S_VER, epoch: 0, h: {}, sessions: {}, cs: {}, ms: {}, sv: {}, prefs: { ...DEFAULT_PREFS, v: 0, d: "" },
@@ -221,6 +222,7 @@ function readPrefs(o: Obj): PrefValues {
     onlyVer: typeof o.onlyVer === "boolean" ? o.onlyVer : DEFAULT_PREFS.onlyVer,
     keepSim: typeof o.keepSim === "boolean" ? o.keepSim : DEFAULT_PREFS.keepSim,
     theme: o.theme === "light" || o.theme === "dark" || o.theme === "auto" ? o.theme : DEFAULT_PREFS.theme,
+    easy: typeof o.easy === "boolean" ? o.easy : DEFAULT_PREFS.easy,
   };
 }
 
