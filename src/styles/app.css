@@ -4,6 +4,7 @@
   --accent: #0b6e66; --accent-ink: #ffffff; --accent-soft: #d9efec;
   --ok: #17784a; --ok-soft: #dcf1e5; --ko: #b8352b; --ko-soft: #f8e1de; --warn: #9a6400; --warn-soft: #f7ecd4;
   --shadow: 0 1px 2px rgba(16, 32, 28, .05), 0 3px 10px rgba(16, 32, 28, .05);
+  --line: #1f2624; --lift: 0 3px 0 var(--line);
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --read: "Source Serif 4", Georgia, serif;
@@ -14,7 +15,7 @@
     --ink: #e4ebe8; --muted: #9aa9a4; --faint: #6c7a75;
     --accent: #3cb8a9; --accent-ink: #06201d; --accent-soft: #163632;
     --ok: #4cc58a; --ok-soft: #173427; --ko: #f07b6e; --ko-soft: #3c1d1a; --warn: #e2b04a; --warn-soft: #362b12;
-    --shadow: none; color-scheme: dark;
+    --shadow: none; --line: #000000; --lift: 0 3px 0 #000000; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
@@ -22,7 +23,7 @@
   --ink: #e4ebe8; --muted: #9aa9a4; --faint: #6c7a75;
   --accent: #3cb8a9; --accent-ink: #06201d; --accent-soft: #163632;
   --ok: #4cc58a; --ok-soft: #173427; --ko: #f07b6e; --ko-soft: #3c1d1a; --warn: #e2b04a; --warn-soft: #362b12;
-  --shadow: none; color-scheme: dark;
+  --shadow: none; --line: #000000; --lift: 0 3px 0 #000000; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--sans); }
@@ -483,3 +484,41 @@ kbd { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px s
 .co-try b { font-size: 16px; }
 .co-try small { font-size: 13.5px; color: var(--muted); }
 .co-try .btn { min-height: 44px; }
+
+/* ---------- style v2 (PIANO D5): more space, fewer lines, one lifted card per screen ---------- */
+h2 { margin: 34px 0 12px; }
+.next { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); box-shadow: var(--lift); padding: 20px; gap: 6px; }
+.next small { color: var(--muted); opacity: 1; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 700; }
+.next span { color: var(--muted); opacity: 1; }
+.next .go { background: var(--accent); color: var(--accent-ink); margin-top: 12px; padding: 12px 18px; }
+.btn { border-radius: 12px; min-height: 44px; }
+.btn.primary { border: 1.5px solid var(--line); box-shadow: var(--lift); }
+.tabs { border-top: 1.5px solid var(--line); }
+.tag { font-family: var(--sans); border-radius: 99px; padding: 3px 10px; }
+.tag.star, .tag.thbtn { font-weight: 600; }
+.question { font-size: 19px; font-weight: 600; line-height: 1.45; margin-bottom: 18px; }
+.choices { gap: 10px; }
+.choice { border-radius: 14px; padding: 14px; }
+.choice .l { font-family: var(--sans); font-weight: 700; width: 28px; height: 28px; border-radius: 8px; }
+.choice.sel { border-color: var(--line); box-shadow: var(--lift); }
+.choice.sel .l { background: var(--accent); color: var(--accent-ink); }
+.verdict, .expl { border-radius: 14px; }
+.mode, .topic { border-radius: 14px; }
+.mode.lead { background: var(--surface); color: var(--ink); border: 1.5px solid var(--line); box-shadow: var(--lift); }
+.mode.lead span, .mode.lead .count { color: var(--muted); opacity: 1; }
+.mode.lead .count { color: var(--accent); }
+.co-list { gap: 12px; position: relative; }
+.co-list::before { content: ""; position: absolute; left: 31px; top: 24px; bottom: 24px; width: 2px; background: var(--border); }
+.co-item { position: relative; border-radius: 14px; padding: 14px; gap: 4px 14px; }
+.co-item .n { font-size: 18px; color: var(--lc, var(--accent)); }
+.co-item.ck { background: var(--bg); border: 1.5px dashed var(--border); }
+.co-item.ck .n { color: var(--ink); }
+.co-item:not(:disabled):not(.ck):hover { border-color: var(--line); box-shadow: var(--lift); }
+.co-item .n { text-align: center; }
+.meta .tag.star { margin-left: 0; }
+.topics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.topic { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 14px; }
+.topic .layer { align-self: flex-start; font-family: var(--sans); font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; border: 1px solid var(--lc, var(--accent)); }
+.topic .nm { display: block; font-weight: 600; line-height: 1.3; }
+.topic .num { text-align: left; }
+.topic:hover { border-color: var(--line); box-shadow: var(--lift); }

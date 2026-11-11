@@ -58,7 +58,7 @@ export function renderCourseIndex(): void {
         h += `<button type="button" class="co-item ck" data-ck="${c.id}"><span class="n">✓</span><b>${esc(c.t)}</b><small>${c.k} quiz ${c.exam ? "in 60′, come all'esame" : "sugli argomenti visti fin qui"}</small><span class="st">${last ? fmt(last.pts) + " / " + last.n : ""}</span></button>`;
       } else {
         const st = !c.body ? "in preparazione" : coRead(c.id) ? "✓ letto" : "";
-        h += `<button type="button" class="co-item" data-co="${c.id}" ${c.body ? "" : "disabled"}><span class="n">${c.n}</span><b>${esc(c.t)}</b><small>${esc(c.sum)}</small><span class="st ${coRead(c.id) ? "ok" : ""}">${st}</span></button>`;
+        h += `<button type="button" class="co-item" data-co="${c.id}" ${c.body ? "" : "disabled"}><span class="n">${String(c.n).padStart(2, "0")}</span><b>${esc(c.t)}</b><small>${esc(c.sum)}</small><span class="st ${coRead(c.id) ? "ok" : ""}">${st}</span></button>`;
       }
     }
     h += `</div>`;
