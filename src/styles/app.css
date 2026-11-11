@@ -313,13 +313,14 @@ h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacin
 .co-item:disabled { opacity: .55; cursor: default; }
 .co-item.ck { border-style: dashed; background: var(--accent-soft); }
 .co-ch { max-width: 760px; }
-.co-eb { font-family: var(--mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.co-eb { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--lc, var(--accent)); text-transform: uppercase; letter-spacing: .06em; }
 .co-ch h1 { margin: 4px 0 6px; }
 .co-src { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
-.co-toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 4px; }
-.co-toc button { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-size: 13px; color: var(--muted); }
-.co-ch h3 { margin: 28px 0 8px; font-size: 19px; scroll-margin-top: 60px; }
+.co-ch h3 { margin: 28px 0 8px; font-size: 20px; scroll-margin-top: 130px; }
 .co-ch p, .co-ch li { font-size: 15.5px; line-height: 1.6; }
+/* reading text (6.6b): serif, larger, wide line spacing */
+.co-ch > p:not(.sub):not(.co-src), .co-ch > ul li { font-family: "Source Serif 4", Georgia, serif; font-size: 18px; line-height: 1.62; }
+@media (min-width: 1000px) { .co-ch > p:not(.sub):not(.co-src), .co-ch > ul li { font-size: 19px; line-height: 1.65; } }
 .co-ch p { margin: 8px 0; }
 .co-ch ul { margin: 8px 0; padding-left: 20px; }
 .co-def { border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 10px 10px 0; padding: 9px 13px; margin: 10px 0; font-size: 15px; }
@@ -388,3 +389,31 @@ body.has-tabs .toast { bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
 .lv .m i { display: block; height: 100%; background: var(--lc); border-radius: 99px; }
 .lv .pc { font-family: var(--mono); text-align: right; color: var(--muted); }
 .topic .layer { color: var(--lc, var(--accent)); }
+
+/* ---------- Corso reading view (6.6b): sticky bar with progress, section index, scene beside the text ---------- */
+#corso .co-top { position: sticky; top: 0; z-index: 30; background: var(--bg); padding: 8px 0 10px; margin: -8px 0 4px; }
+#corso .co-top .mbar { margin: 0; }
+.co-prog { position: relative; margin-top: 8px; }
+.co-bar { height: 4px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.co-bar i { display: block; height: 100%; width: 0; background: var(--lc, var(--accent)); transition: width .15s linear; }
+.co-secbtn { margin-top: 8px; width: 100%; min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--surface-2); font-size: 14px; text-align: left; }
+.co-secbtn > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.co-secbtn .ar { color: var(--muted); flex: none; }
+.co-seclist { position: absolute; left: 0; right: 0; top: 100%; margin-top: 6px; max-height: 60vh; overflow: auto; display: grid; gap: 2px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+.co-seclist[hidden] { display: none; }
+.co-seclist button, .co-sidetoc button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 14.5px; color: var(--ink); }
+.co-seclist button[aria-current], .co-sidetoc button[aria-current] { background: var(--surface-2); font-weight: 700; }
+.co-seclist .mk, .co-sidetoc .mk { font-family: var(--mono); font-size: 12px; width: 18px; flex: none; color: var(--muted); }
+.co-sidetoc { display: none; }
+@media (min-width: 1000px) {
+  .co-secbtn, .co-seclist { display: none; }
+  .tabs .co-sidetoc:not([hidden]) { display: grid; gap: 2px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); max-height: calc(100vh - 300px); overflow: auto; }
+  .co-sidetoc .tt { padding: 0 10px 6px; font-size: 13px; font-weight: 700; color: var(--lc, var(--accent)); }
+  .co-sidetoc button { min-height: 36px; font-size: 14px; }
+}
+/* wide PC: the open scene stays beside the text while reading */
+@media (min-width: 1400px) {
+  body.co-reading .app { margin-left: 32px; }
+  body.co-reading #corso .c-scene.on .c-schost { position: fixed; top: 24px; right: 24px; z-index: 35; width: min(520px, calc(100vw - 220px - 32px - 720px - 56px)); max-height: calc(100vh - 48px); overflow: auto; }
+  body.co-reading #corso .c-scene.on .c-scbtn { display: block; border-style: solid; }
+}

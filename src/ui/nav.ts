@@ -4,7 +4,7 @@ import { renderHome } from "./home";
 import { MPT, mapCur, mapSend, openMappa, setMapCur } from "./mappa";
 import { R, timerId, finish } from "./quiz";
 import { SC, openScene, scClose, scDock } from "./scenes/engine";
-import { coCur, openCorso } from "./corso";
+import { coCur, openCorso, secUpdate } from "./corso";
 
 /** Screens (sections of index.html); only one is visible. */
 export type Screen = "home" | "allena" | "quiz" | "results" | "mappa" | "corso";
@@ -13,6 +13,8 @@ export function show(id: Screen): void { if (id !== "corso") scDock(); SCREENS.f
 // the tab bar (bottom on the phone, left on the PC) shows only on the four main places
 export function tabSync(id: Screen): void {
   document.body.classList.toggle("has-tabs", ["home", "allena", "corso"].includes(id));
+  document.body.classList.toggle("co-reading", id === "corso" && !!coCur);
+  secUpdate();
   const cur = ({ home: "tabHome", allena: "tabQuiz", corso: "coOpen" } as Partial<Record<Screen, string>>)[id];
   document.querySelectorAll<HTMLElement>("#tabs button").forEach(b => { if (b.id === cur) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
 }

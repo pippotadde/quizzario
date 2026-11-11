@@ -126,3 +126,50 @@ test("ogni capitolo scritto si apre senza errori e senza scorrimento orizzontale
   }
   expect(errors).toEqual([]);
 });
+
+test("6.6b: barra di lettura col colore del livello, sezione corrente e indice", async ({ page }, info) => {
+  const errors = await openSite(page);
+  const pc = info.project.name === "pc";
+  await page.evaluate(() => __qz.openCorso(null));
+  await expect(page.locator("#coProg")).toBeHidden();
+  await expect(page.locator("#coToc")).toBeHidden();
+  await page.evaluate(() => __qz.openCorso("c06"));
+  await expect(page.locator("#coProg")).toBeVisible();
+  await expect(page.locator(".co-eb")).toContainText("L2");
+  const n = await page.locator(".co-ch h3[id^=co-s]").count();
+  if (pc) {
+    await expect(page.locator("#coSecBtn")).toBeHidden();
+    await expect(page.locator("#coToc [data-sec]")).toHaveCount(n);
+    await page.locator("#coToc [data-sec]").nth(4).click();
+  } else {
+    await expect(page.locator("#coToc")).toBeHidden();
+    await expect(page.locator("#coSecTxt")).toContainText("Inizio");
+    await page.locator("#coSecBtn").click();
+    await expect(page.locator("#coSecList [data-sec]")).toHaveCount(n);
+    await page.locator("#coSecList [data-sec]").nth(4).click();
+    await expect(page.locator("#coSecList")).toBeHidden();
+  }
+  const cur = pc ? page.locator("#coToc [aria-current]") : page.locator("#coSecTxt");
+  await expect(cur).toContainText(pc ? "Go-Back-N" : `Sezione 5 di ${n}`);
+  expect(await page.evaluate(() => parseFloat(document.getElementById("coFill").style.width))).toBeGreaterThan(20);
+  // leaving the chapter hides the index
+  await page.locator("#tabHome").click();
+  await expect(page.locator("#coToc")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("6.6b: su PC largo la scena aperta resta accanto al testo mentre si legge", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "wide screen only");
+  const errors = await openSite(page);
+  await page.evaluate(() => __qz.openCorso("c06"));
+  await page.locator(".c-scbtn").first().click();
+  const host = page.locator(".c-scene.on .c-schost");
+  await expect(host.locator(".console")).toBeVisible();
+  expect(await host.evaluate(el => getComputedStyle(el).position)).toBe("fixed");
+  await page.evaluate(() => window.scrollBy(0, 2500));
+  const box = await host.boundingBox(), art = await page.locator(".co-ch").boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x).toBeGreaterThanOrEqual(art.x + art.width); // beside the text, not over it
+  await expect(page.locator(".c-scene.on .c-scbtn")).toBeVisible();
+  expect(errors).toEqual([]);
+});
