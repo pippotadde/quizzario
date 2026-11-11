@@ -42,7 +42,7 @@ export function navApply(): void {
   if (cur === tgt) return;
   try {
     if (d > 0 && navStack[d - 1] === tgt) { history.back(); return; } // in-app "back" buttons reuse the entry
-    if (cur.startsWith("#scena") || (cur === "#quiz" && !/^#(mappa|scena)/.test(tgt))) { history.replaceState({ d }, "", navUrl(tgt)); navStack[d] = tgt; }
+    if (cur.startsWith("#scena") || (cur === "#quiz" && !/^#(mappa|scena|corso\/)/.test(tgt))) { history.replaceState({ d }, "", navUrl(tgt)); navStack[d] = tgt; }
     else { history.pushState({ d: d + 1 }, "", navUrl(tgt)); navStack.length = d + 1; navStack[d + 1] = tgt; }
   } catch (e) {}
 }

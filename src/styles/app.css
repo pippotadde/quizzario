@@ -417,3 +417,51 @@ body.has-tabs .toast { bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
   body.co-reading #corso .c-scene.on .c-schost { position: fixed; top: 24px; right: 24px; z-index: 35; width: min(520px, calc(100vw - 220px - 32px - 720px - 56px)); max-height: calc(100vh - 48px); overflow: auto; }
   body.co-reading #corso .c-scene.on .c-scbtn { display: block; border-style: solid; }
 }
+
+/* ---------- Quiz with theory (6.6c): phone sheet + sticky bottom bar; PC right column with grid and theory ---------- */
+kbd { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 6px; background: var(--surface); }
+.tag.thbtn { border: 0; cursor: pointer; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+#quiz .actions button { min-height: 44px; }
+.qz-grid-box { display: none; }
+.qz-veil { position: fixed; inset: 0; z-index: 44; background: rgba(0, 0, 0, .35); }
+.qz-th { display: none; }
+#quiz.th-open .qz-th { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; max-height: 78vh; overflow: auto; overscroll-behavior: contain;
+  background: var(--surface); border-top: 1px solid var(--border); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 28px rgba(0, 0, 0, .18);
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.qz-threveal { display: none; }
+.qz-thhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.qz-thhead small { font-size: 12.5px; color: var(--muted); }
+.qz-thhead h3 { margin: 2px 0 8px; font-size: 18px; line-height: 1.3; }
+.qz-thx { min-width: 44px; min-height: 44px; flex: none; }
+.qz-thbody { font-family: var(--read, "Source Serif 4", Georgia, serif); font-size: 16.5px; line-height: 1.6; }
+.qz-thbody > p { margin: 0 0 10px; }
+.qz-thgo { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.qz-thgo .btn { min-height: 44px; }
+@media (max-width: 999px) {
+  #quiz .actions { position: sticky; bottom: 0; z-index: 3; margin-inline: -16px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--border); flex-wrap: nowrap; }
+  #quiz .actions .btn { flex: 1; }
+  #quiz .actions .btn[hidden] { display: none; }
+}
+@media (min-width: 1000px) {
+  .app:has(> #quiz:not([hidden])) { max-width: 1180px; }
+  #quiz:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+  .qz-main { max-width: 760px; }
+  .qz-side { position: sticky; top: 16px; display: grid; gap: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  .qz-veil, .tag.thbtn, .qz-thx { display: none !important; }
+  .qz-grid-box, .qz-th { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+  #quiz.th-open .qz-th { position: static; max-height: none; box-shadow: none; border-radius: 16px; border: 1px solid var(--border); padding: 16px; }
+  .qz-grid-box h2 { margin: 0 0 10px; font-size: 14px; color: var(--muted); font-weight: 600; }
+  .qz-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .qz-grid button { min-height: 44px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-family: var(--mono); font-size: 14px; }
+  .qz-grid button.ok { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+  .qz-grid button.ko { border-color: var(--ko); background: var(--ko-soft); color: var(--ko); }
+  .qz-grid button.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .qz-grid button.blank { color: var(--muted); border-style: dashed; }
+  .qz-grid button.cur { border: 2px solid var(--accent); font-weight: 700; }
+  .qz-grid button:disabled { opacity: .45; cursor: default; }
+  .qz-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .qz-threveal { display: block; width: 100%; min-height: 44px; }
+  #quiz:is(.answered, .th-open) .qz-threveal { display: none; }
+  #quiz:not(.answered):not(.th-open) .qz-th > :not(.qz-threveal) { display: none; }
+  .qz-thbody { font-size: 15.5px; }
+}

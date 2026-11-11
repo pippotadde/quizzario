@@ -8,6 +8,7 @@ import { $, esc, fmt } from "./dom";
 import { renderHome } from "./home";
 import { MPT } from "./mappa";
 import { show } from "./nav";
+import { renderSide, toggleTheory } from "./quizside";
 
 /* ---------- quiz session ---------- */
 export interface RunOpt {
@@ -67,6 +68,7 @@ export function renderQ(): void {
     (q.ex ? `<span class="tag acc">${q.ex === "esame" ? "Uscita all'esame" : "Esame " + q.ex}</span>` : "") +
     (q.v === 1 ? `<span class="tag warn">risposta da verificare</span>` : q.v === 2 ? `<span class="tag warn">risposta non verificata</span>` : "") +
     (h && !sim ? `<span class="tag">già visto ${h.ok + h.ko}× · ${h.last === "ok" ? "giusto" : "sbagliato"} l'ultima volta</span>` : "") +
+    (sim ? "" : `<button type="button" class="tag thbtn" data-thopen>Teoria</button>`) +
     `<button type="button" class="tag star" id="star" aria-pressed="${isSaved(q.n)}">${isSaved(q.n) ? "★ Salvato" : "☆ Salva"}</button>`;
   $("star").onclick = () => {
     const on = !isSaved(q.n);
@@ -90,6 +92,7 @@ export function renderQ(): void {
   $("next").hidden = !(answered || sim);
   $("next").textContent = R.i < R.list.length - 1 ? "Successiva →" : sim ? "Consegna" : "Vedi il risultato";
   $<HTMLButtonElement>("prev").disabled = R.i === 0;
+  renderSide();
 }
 export function verdictHTML(q: Quiz, a: OptionKey | null): string {
   const cls = !a ? "skip" : a === q.a ? "ok" : "ko";
@@ -126,6 +129,12 @@ export function answer(k: OptionKey): void {
 }
 export function next(): void { const R = run(); if (R.i < R.list.length - 1) { R.i++; renderQ(); } else finish(); }
 export function prev(): void { const R = run(); if (R.i > 0) { R.i--; renderQ(); } }
+/** Jump from the question grid: any question in a simulation, otherwise only those already reached. */
+export function goTo(i: number): void {
+  const R = run();
+  if (i < 0 || i >= R.list.length || (!R.opt.sim && i > (R.top || 0))) return;
+  R.i = i; renderQ();
+}
 export const canGoOn = (): boolean => { const R = run(); return !$("next").hidden && R.i < R.list.length - 1; };
 export const leave = (): void => { clearInterval(timerId); run().over = true; $("quitConfirm").hidden = true; show("home"); renderHome(); };
 export function finish(stopped?: boolean): void {
@@ -193,6 +202,8 @@ export function initQuiz() {
     else if (e.key === "Enter" && !$("next").hidden && !(document.activeElement && document.activeElement.tagName === "BUTTON")) next();
     else if (e.key === "ArrowRight" && canGoOn()) next();
     else if (e.key === "ArrowLeft") prev();
+    else if (k === "T" && e.key.length === 1) toggleTheory();
+    else if (e.key === "Escape") toggleTheory(false);
   });
 
   $("home2").onclick = () => { show("home"); renderHome(); };

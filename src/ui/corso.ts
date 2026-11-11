@@ -8,7 +8,7 @@ import { $, esc, fmt, toast } from "./dom";
 import { renderHome, LEVELS } from "./home";
 import { MPT } from "./mappa";
 import { show } from "./nav";
-import { start } from "./quiz";
+import { R, start } from "./quiz";
 import { openScene, scDock } from "./scenes/engine";
 
 export let coCur: string | null = null; // null = index, otherwise chapter id
@@ -34,11 +34,17 @@ export function coMinutes(ch: Chapter): number {
   const words = JSON.stringify(ch.body).split(/\s+/).length;
   return Math.max(1, Math.round(words / 200));
 }
-export function openCorso(id: string | null): void {
+/** True while the chapter was opened from a quiz's theory: «Indietro» goes back to that quiz. */
+let coFromQuiz = false;
+/** Opens the index (null) or a chapter, optionally scrolled to section `sec` (index of its heading block). */
+export function openCorso(id: string | null, sec: number | null = null, fromQuiz = false): void {
   scDock(); // a scene borrowed by the old chapter goes home before the body is replaced
   coCur = id && CO_BY[id] && (CO_BY[id] as Chapter).body ? id : null;
+  coFromQuiz = fromQuiz && !!coCur;
+  $("coBack").textContent = coFromQuiz ? "← Torna al quiz" : "← Indietro";
   show("corso");
   if (coCur) renderChapter(CO_BY[coCur] as Chapter); else renderCourseIndex();
+  if (coCur && sec !== null) secGo(sec, "auto");
 }
 export function renderCourseIndex(): void {
   $("coBar").textContent = "Corso";
@@ -124,10 +130,10 @@ const smooth = (): ScrollBehavior => matchMedia("(prefers-reduced-motion: reduce
 /** Bottom edge of the sticky bar, and the line under it where a section counts as reached. */
 const secTop = (): number => $("corso").querySelector<HTMLElement>(".co-top")!.getBoundingClientRect().height;
 const SEC_LINE = (): number => Math.max(secTop() + 24, 140);
-function secGo(k: number): void {
+function secGo(k: number, behavior: ScrollBehavior = smooth()): void {
   const el = document.getElementById("co-s" + k);
   secMenu(false);
-  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - secTop() - 8, behavior: smooth() });
+  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - secTop() - 8, behavior });
 }
 function secMenu(open: boolean): void {
   $("coSecList").hidden = !open;
@@ -183,6 +189,9 @@ function initSections(): void {
 export function initCorso() {
   $("coOpen").onclick = () => openCorso(null);
   initSections();
-  $("coBack").onclick = () => { if (coCur) openCorso(null); else { show("home"); renderHome(); } };
+  $("coBack").onclick = () => {
+    if (coFromQuiz && R && !R.over) { coFromQuiz = false; show("quiz"); return; }
+    if (coCur) openCorso(null); else { show("home"); renderHome(); }
+  };
 
 }

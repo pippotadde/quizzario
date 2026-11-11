@@ -9,6 +9,7 @@ import { renderHome, initHome } from "./ui/home";
 import { MPT, mapReady, mapCur, mapSend, openMappa, initMappa } from "./ui/mappa";
 import { tabSync, navNow, route, initNav } from "./ui/nav";
 import { R, answer, start, initQuiz } from "./ui/quiz";
+import { initQuizSide } from "./ui/quizside";
 import { SCENES } from "./ui/scenes/index";
 import { SC, openScene, scClose, scGo, scRenderPF, scResolve, scTab, initScenesEngine } from "./ui/scenes/engine";
 import { coCur, coMark, coQuizzes, openCorso, initCorso } from "./ui/corso";
@@ -19,6 +20,7 @@ initHome();
 initMappa();
 initNav();
 initQuiz();
+initQuizSide();
 initScenesEngine();
 initCorso();
 
