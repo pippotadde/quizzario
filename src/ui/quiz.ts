@@ -9,6 +9,7 @@ import { renderHome } from "./home";
 import { MPT } from "./mappa";
 import { show } from "./nav";
 import { renderSide, toggleTheory } from "./quizside";
+import { coBackToTry } from "./corso";
 
 /* ---------- quiz session ---------- */
 export interface RunOpt {
@@ -17,6 +18,8 @@ export interface RunOpt {
   sim?: number | "corso";
   /** Time limit. */
   seconds?: number;
+  /** "Prova subito": the chapter section to go back to from the results. */
+  back?: { co: string; sec: number };
 }
 /** The quiz being played (kept after the end for the results and "Rifai gli sbagliati"). */
 export interface QuizRun {
@@ -156,6 +159,7 @@ export function finish(stopped?: boolean): void {
     : `${cut}Riportato su 33 domande: circa ${fmt(Math.round(proj * 10) / 10)} punti. ${mins ? `Tempo: ${mins}′ (${fmt(Math.round(mins * 60 / list.length))}″ a domanda; all'esame circa 110″).` : ""}`;
   $("rscore").innerHTML = [["Punti", fmt(pts)], ["Giuste", g], ["Sbagliate", w], ["In bianco", b]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
   $<HTMLButtonElement>("retryWrong").disabled = !w;
+  $("toChapter").hidden = !R.opt.back;
   $("retryWrong").onclick = () => start(shuffle(R.list.filter(q => R.ans[q.n] && R.ans[q.n] !== q.a)), { label: "Rifai gli sbagliati" });
   $("rlist").innerHTML = list.map((q, i) => {
     const a = R.ans[q.n], cls = !a ? "" : a === q.a ? "ok" : "ko";
@@ -207,5 +211,6 @@ export function initQuiz() {
   });
 
   $("home2").onclick = () => { show("home"); renderHome(); };
+  $("toChapter").onclick = () => { const b = R?.opt.back; if (b) coBackToTry(b.co, b.sec); };
 
 }

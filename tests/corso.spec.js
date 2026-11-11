@@ -173,3 +173,43 @@ test("6.6b: su PC largo la scena aperta resta accanto al testo mentre si legge",
   await expect(page.locator(".c-scene.on .c-scbtn")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("Prova subito: riquadro a fine sezione, 3 quiz al massimo, poi Torna al capitolo", async ({ page }) => {
+  const errors = await openSite(page);
+  await page.evaluate(() => __qz.openCorso("c06"));
+  const boxes = page.locator("#coBody .co-try");
+  expect(await boxes.count()).toBeGreaterThan(0);
+  // every box closes a section: the next heading (if any) comes after it, and it names that section
+  const ok = await boxes.evaluateAll(bs => bs.every(b => {
+    let h = b.previousElementSibling; while (h && h.tagName !== "H3") h = h.previousElementSibling;
+    return !!h && b.textContent.includes(h.textContent);
+  }));
+  expect(ok).toBe(true);
+  const btn = boxes.first().locator("[data-try]");
+  const sec = await btn.getAttribute("data-try");
+  await btn.click();
+  await expect(page.locator("#quiz")).toBeVisible();
+  const n = await page.evaluate(() => __qz.R.list.length);
+  expect(n).toBeGreaterThanOrEqual(1);
+  expect(n).toBeLessThanOrEqual(3);
+  expect(await page.evaluate(() => __qz.R.opt.label)).toMatch(/^Prova subito · /);
+  for (let i = 0; i < n; i++) {
+    await page.locator("#qchoices .choice").first().click();
+    await page.locator("#next").click();
+  }
+  await expect(page.locator("#results")).toBeVisible();
+  await expect(page.locator("#toChapter")).toBeVisible();
+  await page.locator("#toChapter").click();
+  await expect(page.locator("#corso")).toBeVisible();
+  await expect(page).toHaveURL(/#corso\/c06$/);
+  // back at the section's box, so the next section follows
+  const top = await page.locator(`#coBody [data-try="${sec}"]`).evaluate(el => el.closest(".co-try").getBoundingClientRect().top);
+  expect(top).toBeGreaterThanOrEqual(0);
+  expect(top).toBeLessThan(300);
+  // an ordinary quiz has no "Torna al capitolo"
+  await page.evaluate(() => __qz.start(__qz.QUIZ.slice(0, 1), { label: "t" }));
+  await page.locator("#qchoices .choice").first().click();
+  await page.locator("#next").click();
+  await expect(page.locator("#toChapter")).toBeHidden();
+  expect(errors).toEqual([]);
+});

@@ -76,6 +76,8 @@ export function initNav() {
 
   window.addEventListener("popstate", () => { navStack[navDepth()] = navNow(); route(navNow()); });
   try { history.replaceState({ d: navDepth() }, "", location.href); } catch (e) {}
+  // every screen places its own scroll (show(), openCorso with a section): the browser must not restore an old one after Back
+  try { history.scrollRestoration = "manual"; } catch (e) {}
   navStack[navDepth()] = navNow();
 
 }

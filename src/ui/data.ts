@@ -1,6 +1,7 @@
 // Content and lookups shared by the screens.
 import { bundledContent as CONTENT } from "../content/bundled";
 import type { Chapter, CourseItem, Quiz } from "../../shared/content-types";
+import { findTheory, type Theory } from "../core/theory";
 
 export const QUIZ = CONTENT.quiz;
 export const { topics: TOPICS, topicLayer: TL } = CONTENT;
@@ -17,3 +18,9 @@ QUIZ.forEach(q => { if (SCLINK[q.n]) q.sc = SCLINK[q.n]; else if (q.dup && SCLIN
 export const { courseParts: CO_PARTS, course: COURSE } = CONTENT;
 export const CO_BY: Record<string, CourseItem> = Object.fromEntries(COURSE.map(c => [c.id, c]));
 export const CO_CHAPTERS = COURSE.filter((c): c is Chapter => "n" in c && !!c.n);
+/** Course section (or chapter) explaining each quiz, computed once (6.6c theory, 6.6e "Prova subito"). */
+const THEORY = new Map<number, Theory | null>();
+export function quizTheory(q: Quiz): Theory | null {
+  if (!THEORY.has(q.n)) THEORY.set(q.n, findTheory(q, COURSE));
+  return THEORY.get(q.n)!;
+}

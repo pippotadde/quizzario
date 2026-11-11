@@ -1,8 +1,8 @@
 // Quiz side (6.6c): question grid (PC) and the theory of the current question
 // (PC: right column, open once answered; phone: sheet over the quiz). Never during a simulation.
 import type { Quiz } from "../../shared/content-types";
-import { findTheory, sectionBlocks } from "../core/theory";
-import { COURSE } from "./data";
+import { sectionBlocks } from "../core/theory";
+import { quizTheory } from "./data";
 import { SCENES } from "./scenes/index";
 import { MPT } from "./mappa";
 import { $, esc } from "./dom";
@@ -13,7 +13,7 @@ import { R, goTo } from "./quiz";
 let openFor: number | null = null;
 
 export function theoryHTML(q: Quiz): string {
-  const t = findTheory(q, COURSE);
+  const t = quizTheory(q);
   if (!t) return "";
   const { ch, k } = t;
   const head = k === null ? ch.t : String(ch.body[k][1]);

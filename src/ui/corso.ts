@@ -2,7 +2,7 @@ import type { Block, Chapter, Checkpoint, CourseItem, LayerId, Quiz } from "../.
 import type { Session } from "../../shared/state";
 import { SCENES } from "./scenes/index";
 import { shuffle } from "../core/random";
-import { CO_PARTS, COURSE, CO_BY, TL } from "./data";
+import { CO_PARTS, COURSE, CO_BY, TL, quizTheory } from "./data";
 import { S, pool, hist, isWrongNow, markSeen, sessions } from "./store";
 import { $, esc, fmt, toast } from "./dom";
 import { renderHome, LEVELS } from "./home";
@@ -89,16 +89,47 @@ export function coBlock(b: Block, k: number): string {
   }
   return "";
 }
+/* ---------- "Prova subito" (6.6e): up to 3 quizzes at the end of each section that has its own ---------- */
+const TRY_N = 3;
+/** Quizzes (in the current pool) whose theory is a section of this chapter, by heading index. */
+export function coTries(ch: Chapter): Map<number, Quiz[]> {
+  const m = new Map<number, Quiz[]>();
+  for (const q of pool()) {
+    const t = quizTheory(q);
+    if (t && t.ch === ch && t.k !== null) m.set(t.k, [...(m.get(t.k) || []), q]);
+  }
+  return m;
+}
+function tryBox(ch: Chapter, k: number, qs: Quiz[]): string {
+  const n = Math.min(TRY_N, qs.length), t = String(ch.body[k][1]);
+  return `<div class="co-try"><span><b>Prova subito</b><small>${n} quiz su ${esc(t)}</small></span>` +
+    `<button type="button" class="btn primary" data-try="${k}">${n === 1 ? "Inizia il quiz" : `Inizia i ${n} quiz`}</button></div>`;
+}
+/** Back from "Prova subito": the chapter, scrolled so that the section's box is under the bar. */
+export function coBackToTry(id: string, k: number): void {
+  openCorso(id);
+  const box = document.querySelector(`#coBody [data-try="${k}"]`)?.closest(".co-try");
+  if (box) window.scrollTo({ top: box.getBoundingClientRect().top + scrollY - secTop() - 8, behavior: "auto" });
+}
+/** The chapter body, with a "Prova subito" box closing every section that has quizzes. */
+function bodyWithTries(ch: Chapter, tries: Map<number, Quiz[]>): string {
+  let out = "", sec = -1;
+  const close = () => { const qs = sec >= 0 ? tries.get(sec) : undefined; if (qs?.length) out += tryBox(ch, sec, qs); };
+  ch.body.forEach((b, k) => { if (b[0] === "h") { close(); sec = k; } out += coBlock(b, k); });
+  close();
+  return out;
+}
 const BOX_LABEL = { trap: "Trappola da quiz", tip: "Da ricordare", warn: "Da verificare sulle slide" };
 export function renderChapter(ch: Chapter): void {
   const i = COURSE.indexOf(ch), prev = COURSE[i - 1], next = COURSE[i + 1], qn = coQuizzes(ch).length;
   $("coBar").textContent = `Capitolo ${ch.n}`;
   const secs = ch.body.map((b, k) => [b, k] as const).filter(([b]) => b[0] === "h");
+  const tries = coTries(ch);
   const layer = coLayer(ch), layerName = (LEVELS.find(([l]) => l === layer) || LEVELS[0])[1];
   const pn = (c: CourseItem | undefined, cls: string, lab: string) => !c ? "<span></span>" : `<button type="button" class="${cls}" data-go="${c.id}" ${"ck" in c || c.body ? "" : "disabled"}><small>${lab}</small>${esc("ck" in c ? c.t : c.n + ". " + c.t)}${"ck" in c || c.body ? "" : " · in preparazione"}</button>`;
   $("coBody").innerHTML = `<article class="co-ch" data-layer="${layer}" style="--lc:var(--${layer})"><div class="co-eb">${layerName} · Capitolo ${ch.n} · ${esc(CO_PARTS[ch.part].split(" · ")[0])}</div><h1>${esc(ch.t)}</h1><p class="sub">${esc(ch.sum)}</p>` +
     `<p class="co-src">${secs.length} ${secs.length === 1 ? "sezione" : "sezioni"} · circa ${coMinutes(ch)} minuti di lettura${ch.src ? ` · Fonte · ${esc(ch.src)}` : ""}</p>` +
-    ch.body.map(coBlock).join("") +
+    bodyWithTries(ch, tries) +
     `<div class="co-end"><h3>Per esercitarti</h3>` +
     (ch.maps && ch.maps.length ? `<div class="co-chips">${ch.maps.filter(m => MPT[m]).map(m => `<button type="button" data-mp="${m}">Mappa · ${esc(MPT[m])}</button>`).join("")}</div>` : "") +
     `<button type="button" class="btn primary" id="coQuiz" ${qn ? "" : "disabled"}>Fai i quiz del capitolo (${qn})</button>` +
@@ -112,6 +143,10 @@ export function renderChapter(ch: Chapter): void {
     const [, id, step, opt] = b;
     scDock(); w.classList.add("on");
     openScene(id, step, { opt: opt || undefined, step: -1, hl: [], note: "" }, w.querySelector<HTMLElement>(".c-schost"));
+  });
+  B.querySelectorAll<HTMLElement>("[data-try]").forEach(b => b.onclick = () => {
+    const k = +b.dataset.try!, qs = tries.get(k);
+    if (qs?.length) start(coOrder(qs).slice(0, TRY_N), { label: `Prova subito · ${String(ch.body[k][1])}`, back: { co: ch.id, sec: k } });
   });
   $("coQuiz").onclick = () => { const qs = coOrder(coQuizzes(ch)); if (qs.length) start(qs.slice(0, Math.max(S.prefs.count, Math.min(qs.length, 20))), { label: `Corso · capitolo ${ch.n}` }); };
   $("coDone").onclick = () => { coMark(ch); renderChapter(ch); };
