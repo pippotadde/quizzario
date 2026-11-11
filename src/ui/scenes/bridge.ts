@@ -5,7 +5,7 @@ import { esc } from "../dom";
 export function bridgePanel(pn: PanelData | undefined) {
   if (!pn) return "";
   const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
-  const HL = "#f7d154", OK = "#4fe0a8", KO = "#ff6b81", BL = "#62a8ff", PU = "#c792ea", OR = "#ffb454", MU = "var(--st-mut)", IN = "var(--st-ink)";
+  const HL = "#f7d154", OK = "#4fe0a8", KO = "#ff6b81", BL = "#62a8ff", MU = "var(--st-mut)", IN = "var(--st-ink)";
   let s = "";
   const lan = (x1: number, x2: number, y: number, c: string, lab: string, n: number, top?: string|undefined) => { s += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${c}" stroke-width="3"/>`; lab.split("|").forEach((l, k: number) => s += top ? T(top === "s" ? x1 : x2, y - 10, l, `fill:${c};font-size:9px;font-weight:700`, top === "s" ? "start" : "end") : T((x1 + x2) / 2, y + 32 + k * 12, l, `fill:${c};font-size:9px;font-weight:${k ? 400 : 700}`, "middle"));
     for (let k = 0; k < n; k++) { const x = x1 + 8 + k * (x2 - x1 - 16) / (n - 1); s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 10}" stroke="${c}"/><rect x="${x - 5}" y="${y + 10}" width="10" height="8" rx="1.5" fill="${c}" fill-opacity=".6"/>`; } };

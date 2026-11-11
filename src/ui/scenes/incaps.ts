@@ -1,4 +1,4 @@
-import type { SceneDef, Header, Frame } from "./types";
+import type { SceneDef, Header } from "./types";
 import { HB } from "./kit";
 
 /* ===== Scena 1 · Incapsulamento ===== */

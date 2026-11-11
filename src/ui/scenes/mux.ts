@@ -1,4 +1,4 @@
-import type { PanelData, SceneDef, Step, StepIn, StepTable, Frame } from "./types";
+import type { PanelData, SceneDef, Step, StepIn, StepTable } from "./types";
 import { esc } from "../dom";
 
 export function muxPanel(pn: PanelData | undefined) {

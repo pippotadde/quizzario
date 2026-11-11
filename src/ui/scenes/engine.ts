@@ -211,7 +211,6 @@ export function scTab(v: SceneState["view"]): void {
   if (v === "rete" && !C.sc.stack) scAnimate(C.sc, C.sc.steps[C.i], true);
 }
 export function scRenderPF(): void {
-  const C = cur();
   $("scPF").innerHTML = scPF();
   $("scPF").querySelectorAll<HTMLElement>("tr[data-i]").forEach(r => r.onclick = () => { scStop(); scGo(+r.dataset.i!); });
   $("scPF").querySelectorAll<HTMLElement>("[data-sn]").forEach(b => b.onclick = () => { cur().sniff = b.dataset.sn!; scRenderPF(); });

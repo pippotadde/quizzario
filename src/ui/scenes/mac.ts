@@ -15,7 +15,7 @@ export const mac: SceneDef = {
     const tl = cd ? { t0: 0, t1: 1100, ticks: [0, 100, 200, 400, 600, 800, 1000], unit: "τ = 100" } : { t0: 800, t1: 1900, ticks: [900, 1100, 1300, 1500, 1700, 1900], unit: "T = 200", slots: P === "slot" ? [800, 1000, 1200, 1400, 1600, 1800] : null };
     const bar = (r: string, a: number, b: number, k: string, to?: number|undefined) => bars.push({ r, a, b, k, from: steps.length, to: to === undefined ? 99 : to });
     const mark = (r: string, t: number, lab: string) => marks.push({ r, t, lab, from: steps.length });
-    const st0 = {}; let state: Record<string, string> = { A: "—", B: "—", C: "—" };
+    let state: Record<string, string> = { A: "—", B: "—", C: "—" };
     const S = (st: Step, stt?: { A?: string; B?: string; C?: string; }|undefined) => { if (stt) state = Object.assign({}, state, stt); st.tb = [{ id: "st", t: "Stazioni", r: ["A", "B", "C"].map(n => [n, state[n]]) }]; st.i = steps.length; steps.push(st); };
     const fr = (from: string, info: string, lost: number, t: number): Frame => ({ from, to: from === "C" ? "A" : "C", c: "data", bc: 1, lost: !!lost, seen: ["A", "B", "C"], t: String(t), src: from, dst: "tutti (broadcast)", proto: cd ? "802.3" : "ALOHA", info: info + (lost ? " · COLLISIONE" : "") });
     const mv = (from: string, lost?: number|undefined) => ({ moves: [{ p: from === "C" ? ["C", "B", "A"] : from === "A" ? ["A", "B", "C"] : ["B", "C"], c: "data", lost: !!lost }].concat(from === "B" ? [{ p: ["B", "A"], c: "data", lost: !!lost }] : []) });

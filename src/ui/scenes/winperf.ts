@@ -5,9 +5,9 @@ import { esc } from "../dom";
 export function winperfPanel(pn: PanelData | undefined) {
   if (!pn) return "";
   const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
-  const HL = "#f7d154", OK = "#4fe0a8", KO = "#ff6b81", BL = "#62a8ff", PU = "#c792ea", MU = "var(--st-mut)", IN = "var(--st-ink)";
+  const HL = "#f7d154", OK = "#4fe0a8", KO = "#ff6b81", BL = "#62a8ff", MU = "var(--st-mut)", IN = "var(--st-ink)";
   let s = "";
-  const row = (y: number, lab: string, tx: number, tp: number, W: number, X0: number, cycles: number) => { const RTT = tx + 2 * tp; let t = 0, x = X0;
+  const row = (y: number, lab: string, tx: number, tp: number, W: number, X0: number, cycles: number) => { const RTT = tx + 2 * tp; let t = 0;
     s += T(8, y + 13, lab, `fill:${IN};font-size:9.5px;font-weight:700`);
     for (let c = 0; c < cycles; c++) { for (let k = 0; k < W; k++) s += `<rect x="${X0 + t + k * tx}" y="${y}" width="${tx - 1.5}" height="18" rx="2" fill="${BL}" fill-opacity=".6"/>`;
       const busy = W * tx; if (busy < RTT) s += `<rect x="${X0 + t + busy}" y="${y}" width="${RTT - busy - 1}" height="18" rx="2" fill="${KO}" fill-opacity=".14" stroke="${KO}" stroke-opacity=".5" stroke-dasharray="3 2"/>` + (c === 0 ? T(X0 + t + busy + (RTT - busy) / 2, y + 13, "fermo", `fill:${KO};font-size:8.5px`, "middle") : "");

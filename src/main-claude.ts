@@ -27,7 +27,7 @@ if (navNow()) route(navNow());
 
 // Test hook: the only way Playwright tests reach app internals (no reliance on globals).
 // Getters for bindings that get reassigned.
-(window as any).__qz = {
+window.__qz = {
   get S() { return S; }, get R() { return R; }, get SC() { return SC; },
   get mapReady() { return mapReady; }, get mapCur() { return mapCur; }, get coCur() { return coCur; },
   QUIZ, BY, MPT, SCENES, SCLINK, SCTODO, TOPICS, COURSE, CO_BY, CO_CHAPTERS,

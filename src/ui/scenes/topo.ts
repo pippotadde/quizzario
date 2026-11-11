@@ -62,7 +62,7 @@ export function topoPanel(pn: PanelData | undefined) {
       s += T(14, y, lab, "font-size:10.5px;font-weight:700") + T(14, y + 14, `${M} canali unidirezionali · D = ${String(D).replace(".", ",")}`, "fill:var(--st-mut)") +
         `<rect x="14" y="${y + 22}" width="${w}" height="16" rx="3" fill="${k === pn.best ? "#173f30" : "#16305e"}" stroke="${k === pn.best ? "#4fe0a8" : "#62a8ff"}"/>` + T(w > 260 ? 8 + w : 20 + w, y + 34, `${String(v).replace(".", ",")} · C`, "font-size:9.5px" + (w > 260 ? ";font-weight:700" : ""), w > 260 ? "end" : ""); });
     s += lines(pn.lines, 236); }
-  else if (pn.k === "two") { const L = topoGraph("anb", 6), R2 = topoGraph("chain", 6);
+  else if (pn.k === "two") { const L = topoGraph("anb", 6);
     const sh = (P: number[][], dx: number, sc: number) => P.map(([x, y]) => [180 + (x - 180) * sc + dx, 100 + (y - 100) * sc]);
     const PL = sh(L.P, -88, .82), PR = [[195, 62], [195, 142], [240, 102], [285, 102], [330, 67], [330, 137]];
     s += `<text class="wlab" x="14" y="16">${pn.top}</text>` + T(92, 186, "T1: anello, D = 1,8", "font-size:9.5px", "middle") + T(262, 186, "T2: D ≈ 2,07", "font-size:9.5px", "middle");

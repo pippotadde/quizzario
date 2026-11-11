@@ -27,7 +27,7 @@ export function fragPanel(pn: PanelData | undefined) {
     if (pn.k === "frag") F.forEach(([o, l, mf], k) => { const y = 142 + k * 30, x = X0 + 20 * K + 8 + o * K;
       s += hdr(x - 20 * K - 8, y, 20) + bar(x, y, l * K - 2, 20, C[k], .65, l + " B") + T(8, y + 14, `off ${o / 8} · MF ${mf}`, `fill:${C[k]};font-size:9px;font-weight:700`); });
     else { const ord = pn.ord || [2, 0, 1];
-      ord.forEach((k: number, j: number) => { const [o, l] = F[k]; s += T(8, 152 + j * 16, `arriva ${j + 1}° → off ${o / 8}`, `fill:${C[k]};font-size:9px`); });
+      ord.forEach((k: number, j: number) => { const [o] = F[k]; s += T(8, 152 + j * 16, `arriva ${j + 1}° → off ${o / 8}`, `fill:${C[k]};font-size:9px`); });
       s += hdr(X0, 206, 22); F.forEach(([o, l], k) => s += bar(X0 + 20 * K + 8 + o * K, 206, l * K - 2, 22, C[k], .65, l + " B"));
       s += T(180, 244, "datagram originale: 1480 B di dati, ID 4711", "fill:var(--st-ink);font-size:9.5px", "middle"); }
   }

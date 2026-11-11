@@ -3,6 +3,8 @@ import { HB } from "./kit";
 
 /* ===== Scena 2 · LAN con ARP, ICMP (e DNS), su switch o su bus ===== */
 /** What travels in a frame of the LAN scene. */
+/** Moves and sniffer row of one frame (flood: the switch sent it to every port). */
+type LanFrame = Pick<Step, "moves" | "fr" | "flood">;
 interface LanOpts { c: string; src: string; dst: string; proto: string; info: string; mac?: string[]; keep?: string[]; bcTo?: string }
 export const lan: SceneDef = {
   id: "lan", title: "LAN: ARP, ping e sniffer", tag: "Livelli 2–3", sub: "Il metodo d'esame passo per passo: nome, AND con la maschera, ARP, traffico vero, cosa vede lo sniffer. Su switch o su bus.",
@@ -62,7 +64,7 @@ export const lan: SceneDef = {
       text: `${nome ? "R" : "H2"} risponde in **unicast** a H1. H1 salva la coppia IP–MAC nella cache ARP.|${swTxt(f, "H1")}` });
     const icmpPair = (dstName: string, dstIP: string, viaR: boolean) => {
       const toMac = viaR ? MAC.R : MAC.H2, dstLan = viaR ? "R" : "H2";
-      let g: any = lan("H1", dstLan, { c: "icmp", src: IPS.H1, dst: dstIP, proto: "ICMP", info: "Echo (ping) request", mac: [MAC.H1, toMac] });
+      let g: LanFrame = lan("H1", dstLan, { c: "icmp", src: IPS.H1, dst: dstIP, proto: "ICMP", info: "Echo (ping) request", mac: [MAC.H1, toMac] });
       S({ ...g, at: "H1", sl: "Echo Request", title: `Ping: Echo Request verso ${dstName}`, pkt: [HB.eth(MAC.H1, toMac, "0x0800 (IPv4)"), HB.ip(IPS.H1, dstIP, 64, "1 (ICMP)", "0x7c2e"), HB.icmp(0, 1), F()],
         text: `**4) Traffico vero.** H1 manda l'ICMP Echo Request: IP destinazione ${dstIP}, MAC destinazione ${viaR ? "**del gateway R**" : "di H2"}. ICMP sta **direttamente dentro IP** (Protocol = 1): niente TCP, niente UDP, niente porte.|${swTxt(g, dstLan)}` });
       if (viaR) {
@@ -79,7 +81,7 @@ export const lan: SceneDef = {
     };
     if (!nome) icmpPair("H2", IPS.H2, false);
     else {
-      let g: any = lan("H1", "R", { c: "dns", src: IPS.H1, dst: IPS.DNS, proto: "DNS", info: "Query A www.esempio.it", mac: [MAC.H1, MAC.R] });
+      let g: LanFrame = lan("H1", "R", { c: "dns", src: IPS.H1, dst: IPS.DNS, proto: "DNS", info: "Query A www.esempio.it", mac: [MAC.H1, MAC.R] });
       S({ ...g, at: "H1", sl: "DNS domanda", title: "Domanda DNS verso il gateway", pkt: [HB.eth(MAC.H1, MAC.R, "0x0800 (IPv4)"), HB.ip(IPS.H1, IPS.DNS, 64, "17 (UDP)", "0x6b10"), HB.udp(53124, 53), HB.dns(0, "www.esempio.it"), F()],
         text: "H1 manda la domanda DNS: **UDP porta 53**. IP destinazione = il server DNS, MAC destinazione = **R**, perché il DNS sta fuori dalla LAN.|" + swTxt(g, "R") });
       g = wan("R", "DNS", { c: "dns", src: IPS.H1, dst: IPS.DNS, proto: "DNS", info: "Query A www.esempio.it", mac: [MAC.RW, MAC.DNS] });

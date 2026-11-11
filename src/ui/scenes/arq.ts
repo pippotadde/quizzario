@@ -11,7 +11,7 @@ export const arq: SceneDef = {
       { id: "Rx", name: "Ricevitore", short: "Rx", sub: sw ? "finestra 1" : sr ? "Wr = 4" : "Wr = 1", x: 300, y: 54, icon: "server" }];
     const links = [{ id: "Tx-Rx", a: "Tx", b: "Rx" }];
     const N = sw ? 4 : 8, lab = (k: number) => sw ? String(k % 2) : String(k);
-    let base = 0, next = 0, exp = 0, t = 0; const acked = new Set<number>(), sent = new Set<number>(), del = new Set<number>(), buf = new Set<number>(), lost = new Set<number>();
+    let base = 0, exp = 0, t = 0; const acked = new Set<number>(), sent = new Set<number>(), del = new Set<number>(), buf = new Set<number>(), lost = new Set<number>();
     const win = () => ({
       tx: Array.from({ length: N }, (_, k) => ({ l: lab(k), s: k < base ? "ack" : k < base + W ? (sent.has(k) ? "sent" : "ok") : "out", ix: sw ? "U" + (k + 1) : "" })),
       rx: Array.from({ length: N }, (_, k) => ({ l: lab(k), s: del.has(k) ? "del" : buf.has(k) ? "buf" : k >= exp && k < exp + (sr ? 4 : 1) ? "win" : "out", ix: sw ? "U" + (k + 1) : "" })),
