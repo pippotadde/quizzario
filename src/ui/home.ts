@@ -2,8 +2,7 @@ import { shuffle } from "../core/random";
 import type { LayerId, Quiz, TopicId } from "../../shared/content-types";
 import type { Mix } from "../core/challenge";
 import { QUIZ, TOPICS, TL, CO_CHAPTERS } from "./data";
-import { mergeState, migrate } from "../../shared/state";
-import { S, save, pool, hist, isSaved, challengePick, isWrongNow } from "./store";
+import { S, pool, hist, isSaved, challengePick, isWrongNow, mergeIn, resetAll, sessions, setPref } from "./store";
 import { $, esc, fmt, toast } from "./dom";
 import { show } from "./nav";
 import { start } from "./quiz";
@@ -21,14 +20,14 @@ export function renderHome(): void {
     `<div class="stat"><b>${seen.length}<span style="font-size:14px;color:var(--muted);font-weight:400"> / ${all.length}</span></b><span>quiz visti</span></div>` +
     `<div class="stat"><b>${seen.length ? Math.round(ok / seen.length * 100) + "%" : "–"}</b><span>giusti all'ultimo tentativo</span></div>` +
     `<div class="stat"><b style="color:${wrong.length ? "var(--ko)" : "inherit"}">${wrong.length}</b><span>da ripassare</span></div>`;
-  $("count").innerHTML = [10, 20, 33].map(c => `<button type="button" data-c="${c}" aria-pressed="${S.count === c}">${c}</button>`).join("");
-  $("count").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => { S.count = +b.dataset.c!; save(); renderHome(); });
+  $("count").innerHTML = [10, 20, 33].map(c => `<button type="button" data-c="${c}" aria-pressed="${S.prefs.count === c}">${c}</button>`).join("");
+  $("count").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => { setPref({ count: +b.dataset.c! }); renderHome(); });
   const unseen = all.filter(q => !hist(q.n));
   const exam = all.filter(q => q.ex);
-  const saved = QUIZ.filter(q => isSaved(q.n) && (!S.keepSim || !q.sim)); // B11: simulations kept aside stay aside
-  const hardPick = challengePick(all, S.count); // B12: the line shows the mix of this very pick
+  const saved = QUIZ.filter(q => isSaved(q.n) && (!S.prefs.keepSim || !q.sim)); // B11: simulations kept aside stay aside
+  const hardPick = challengePick(all, S.prefs.count); // B12: the line shows the mix of this very pick
   const modes = [
-    ["lead", "rand", `${S.count} quiz a caso`, "Da tutti gli argomenti, con la soluzione subito dopo ogni risposta.", all.length],
+    ["lead", "rand", `${S.prefs.count} quiz a caso`, "Da tutti gli argomenti, con la soluzione subito dopo ogni risposta.", all.length],
     ["", "hard", "Modalità sfida", `Mescola ${hardPick.mix.weak} dove sbagli · ${hardPick.mix.due} da ripassare · ${hardPick.mix.new} nuovi. Un quiz giusto torna dopo 1, 3, 7, 14 e 30 giorni, uno sbagliato subito.`, all.length],
     ["", "wrong", "Ripassa gli errori", "I quiz sbagliati all'ultimo tentativo. Escono dalla lista quando li azzecchi.", wrong.length],
     ["", "new", "Mai visti", "Solo quiz che non hai ancora fatto.", unseen.length],
@@ -40,7 +39,7 @@ export function renderHome(): void {
     const m = b.dataset.m;
     const src = m === "wrong" ? wrong : m === "new" ? unseen : m === "exam" ? exam : m === "saved" ? saved : all;
     if (m === "hard") { start(hardPick, { label: "Modalità sfida" }); return; }
-    start(shuffle(src).slice(0, S.count), { label: MODE_LABEL[m!] });
+    start(shuffle(src).slice(0, S.prefs.count), { label: MODE_LABEL[m!] });
   });
   $("topics").innerHTML = TOPIC_ENTRIES.map(([t, [layer, name]]) => {
     const qs = all.filter(q => q.t === t), sn = qs.filter(q => hist(q.n)), okn = sn.filter(q => hist(q.n)?.last === "ok").length;
@@ -52,17 +51,17 @@ export function renderHome(): void {
   $("topics").querySelectorAll<HTMLElement>(".topic").forEach(b => b.onclick = () => {
     const t = b.dataset.t as TopicId, qs = all.filter(q => q.t === t);
     const fresh = shuffle(qs.filter(q => !hist(q.n) || isWrongNow(q.n))), rest = shuffle(qs.filter(q => hist(q.n) && !isWrongNow(q.n)));
-    start(fresh.concat(rest).slice(0, S.count), { label: TOPICS[t][1] });
+    start(fresh.concat(rest).slice(0, S.prefs.count), { label: TOPICS[t][1] });
   });
   $("sims").innerHTML = [1, 2, 3].map(k => {
-    const done = (S.sessions || []).filter(s => s.sim === k).slice(-1)[0];
+    const done = sessions().filter(s => s.sim === k).slice(-1)[0];
     return `<button type="button" class="btn" data-s="${k}">SIM${k}${done ? ` · ultimo ${fmt(done.pts)} / 27` : ""}</button>`;
   }).join("");
   $("sims").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
     const k = +b.dataset.s!;
     start(shuffle(QUIZ.filter(q => q.sim === k)), { label: "Simulazione SIM" + k, sim: k, seconds: 50 * 60 });
   });
-  $<HTMLInputElement>("optVer").checked = S.onlyVer; $<HTMLInputElement>("optSim").checked = S.keepSim;
+  $<HTMLInputElement>("optVer").checked = S.prefs.onlyVer; $<HTMLInputElement>("optSim").checked = S.prefs.keepSim;
   renderToday(all, wrong, hardPick);
 }
 export const LEVELS: [LayerId, string][] = [["gen", "Generale"], ["l1", "L1"], ["l2", "L2"], ["l3", "L3"], ["l4", "L4"], ["l7", "L7"]];
@@ -77,10 +76,10 @@ export function renderToday(all: Quiz[], wrong: Quiz[], hardPick: Quiz[] & { mix
   const read = `${nRead} / ${CO_CHAPTERS.length} capitoli letti`;
   $("nextUp").innerHTML = next
     ? `<small>Ti conviene fare adesso</small><b>Capitolo ${next.n} · ${esc(next.t)}</b><span>${read}. Poi i quiz del capitolo.</span><span class="go">Continua →</span>`
-    : `<small>Ti conviene fare adesso</small><b>Modalità sfida · ${S.count} quiz</b><span>${read}. Ora allenati sui punti deboli.</span><span class="go">Inizia →</span>`;
+    : `<small>Ti conviene fare adesso</small><b>Modalità sfida · ${S.prefs.count} quiz</b><span>${read}. Ora allenati sui punti deboli.</span><span class="go">Inizia →</span>`;
   $("nextUp").onclick = () => { if (next) openCorso(next.id); else start(hardPick, { label: "Modalità sfida" }); };
   const rows: [m: keyof typeof TODAY_IC, title: string, detail: string, n: string | number, enabled: number][] = [
-    ["hard", `Modalità sfida · ${S.count} quiz`, `${hardPick.mix.weak} deboli · ${hardPick.mix.due} da ripassare · ${hardPick.mix.new} nuovi`, "→", all.length],
+    ["hard", `Modalità sfida · ${S.prefs.count} quiz`, `${hardPick.mix.weak} deboli · ${hardPick.mix.due} da ripassare · ${hardPick.mix.new} nuovi`, "→", all.length],
     ["wrong", "Ripassa gli errori", "sbagliati all'ultimo tentativo", wrong.length, wrong.length],
     ["sim", "Simulazione d'esame", "27 quiz in 50′", "→", 1]
   ];
@@ -121,8 +120,8 @@ export async function exportProgress(): Promise<void> {
 
 /** Wiring done once at start-up, in the original order (called by main-claude.ts). */
 export function initHome() {
-  $("optVer").onchange = e => { S.onlyVer = (e.target as HTMLInputElement).checked; save(); renderHome(); };
-  $("optSim").onchange = e => { S.keepSim = (e.target as HTMLInputElement).checked; save(); renderHome(); };
+  $("optVer").onchange = e => { setPref({ onlyVer: (e.target as HTMLInputElement).checked }); renderHome(); };
+  $("optSim").onchange = e => { setPref({ keepSim: (e.target as HTMLInputElement).checked }); renderHome(); };
   $("reset").onclick = () => { $("resetConfirm").hidden = false; };
   $("resetNo").onclick = () => { $("resetConfirm").hidden = true; };
   /* ---------- export / import of progress (phase 6.3) ---------- */
@@ -136,11 +135,11 @@ export function initHome() {
     const ok = data && typeof data === "object" && !Array.isArray(data) && data.h && typeof data.h === "object" && !Array.isArray(data.h);
     if (!ok) { toast("File non valido: serve un file esportato da questo sito"); return; }
     // merge, never overwrite: the same rules as the sync between devices
-    Object.assign(S, mergeState(S, migrate(data))); save();
+    mergeIn(data);
     renderHome(); document.dispatchEvent(new Event("themesync"));
     toast("Progressi importati e uniti a quelli che avevi");
   };
-  $("resetYes").onclick = () => { S.h = {}; S.sessions = []; S.reset = Date.now(); save(); $("resetConfirm").hidden = true; renderHome(); toast("Progressi azzerati"); };
+  $("resetYes").onclick = () => { resetAll(); $("resetConfirm").hidden = true; renderHome(); toast("Progressi azzerati"); };
 
 
   $("report").onclick = () => {
@@ -150,7 +149,7 @@ export function initHome() {
       return `- ${t} ${name}: visti ${sn.length}/${qs.length}${sn.length ? `, giusti ${Math.round(okn / sn.length * 100)}%` : ""}`;
     });
     const wrong = all.filter(q => isWrongNow(q.n)).map(q => q.n);
-    const recent = (S.sessions || []).slice(-5).map(s => `- ${new Date(s.at).toLocaleDateString("it-IT")} ${s.label}: ${fmt(s.pts)} su ${s.n} (${s.g} giuste, ${s.w} sbagliate, ${s.b} vuote)`);
+    const recent = sessions().slice(-5).map(s => `- ${new Date(s.at).toLocaleDateString("it-IT")} ${s.label}: ${fmt(s.pts)} su ${s.n} (${s.g} giuste, ${s.w} sbagliate, ${s.b} vuote)`);
     const txt = `Quizzario Reti, riepilogo del ${new Date().toLocaleDateString("it-IT")}:\n${lines.join("\n")}\nDa ripassare (${wrong.length}): ${wrong.join(", ") || "nessuno"}\nUltime sessioni:\n${recent.join("\n") || "- nessuna"}`;
     const done = () => toast("Riepilogo copiato: incollalo nella chat");
     const fallback = () => { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { toast("Copia non riuscita"); } ta.remove(); };

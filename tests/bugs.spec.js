@@ -19,7 +19,7 @@ test("B02: Esci in simulazione chiede conferma e non perde le risposte", async (
   await page.locator("#quit").click();
   await page.locator("#quitSubmit").click();
   await expect(page.locator("#results")).toBeVisible();
-  expect(await page.evaluate(() => __qz.S.sessions.slice(-1)[0].sim)).toBe(1);
+  expect(await page.evaluate(() => __qz.sessions().slice(-1)[0].sim)).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -35,7 +35,7 @@ test("B02: in simulazione si può uscire senza salvare, e senza risposte si esce
   await page.locator("#quit").click();
   await page.locator("#quitDrop").click();
   await expect(page.locator("#home")).toBeVisible();
-  expect(await page.evaluate(() => (__qz.S.sessions || []).length)).toBe(0);
+  expect(await page.evaluate(() => __qz.sessions().length)).toBe(0);
   // the box is closed when a new simulation starts
   await toQuiz(page);
   await page.locator("#sims button").first().click();
@@ -55,7 +55,7 @@ test("B05: Esci a metà quiz conta solo le domande viste", async ({ page }) => {
   // now on question 4 (seen, not answered): quit
   await page.locator("#quit").click();
   await expect(page.locator("#results")).toBeVisible();
-  const s = await page.evaluate(() => __qz.S.sessions.slice(-1)[0]);
+  const s = await page.evaluate(() => __qz.sessions().slice(-1)[0]);
   expect(s.n).toBe(4);
   expect(s.g).toBe(3);
   expect(s.b).toBe(1);
@@ -82,7 +82,7 @@ test("B10: nessun carattere spurio ˙ nei testi dei quiz", async ({ page }, info
 test("B11: Salvati rispetta il filtro delle simulazioni tenute da parte", async ({ page }) => {
   await openSite(page);
   const [simQ, normQ] = await page.evaluate(() => [__qz.QUIZ.find(q => q.sim && !q.dup).n, __qz.QUIZ.find(q => !q.sim && !q.dup).n]);
-  await page.evaluate(([a, b]) => { __qz.S.keepSim = true; __qz.S.sv = { [a]: { on: 1 }, [b]: { on: 1 } }; __qz.renderHome(); }, [simQ, normQ]);
+  await page.evaluate(([a, b]) => { __qz.setPref({ keepSim: true }); __qz.markSaved(a, true); __qz.markSaved(b, true); __qz.renderHome(); }, [simQ, normQ]);
   await toQuiz(page);
   await expect(page.locator('#modes [data-m="saved"] .count')).toHaveText("1 disponibili");
   await page.locator("#tabHome").click();
@@ -110,7 +110,7 @@ for (const fresh of [false, true]) {
     await page.waitForTimeout(1200);
     expect(await page.evaluate(() => window.__writes)).toBe(0);
     // sanity check: a real change is written
-    await page.evaluate(() => { __qz.S.sv = { 5: { on: true, at: Date.now() } }; __qz.save(); });
+    await page.evaluate(() => __qz.markSaved(5, true));
     await page.waitForTimeout(1200);
     expect(await page.evaluate(() => window.__writes)).toBe(1);
   });
@@ -143,9 +143,9 @@ test("B12: mix 50/30/20, intervalli di ripasso e massimo 3 quiz per argomento og
     const day = 864e5, now = Date.now(), all = __qz.pool();
     __qz.S.h = {};
     // 20 weak (last wrong), 20 right once 2 days ago (due after 1 day), 20 right once 12 hours ago (not due)
-    all.slice(0, 20).forEach(q => __qz.S.h[q.n] = { ok: 0, ko: 1, last: "ko", at: now - day });
-    all.slice(20, 40).forEach(q => __qz.S.h[q.n] = { ok: 1, ko: 0, last: "ok", at: now - 2 * day });
-    all.slice(40, 60).forEach(q => __qz.S.h[q.n] = { ok: 1, ko: 0, last: "ok", at: now - day / 2 });
+    all.slice(0, 20).forEach(q => __qz.setHist(q.n, { ok: 0, ko: 1, last: "ko", at: now - day }));
+    all.slice(20, 40).forEach(q => __qz.setHist(q.n, { ok: 1, ko: 0, last: "ok", at: now - 2 * day }));
+    all.slice(40, 60).forEach(q => __qz.setHist(q.n, { ok: 1, ko: 0, last: "ok", at: now - day / 2 }));
     const weak = new Set(all.slice(0, 20).map(q => q.n)), due = new Set(all.slice(20, 40).map(q => q.n));
     const notDue = new Set(all.slice(40, 60).map(q => q.n));
     const runs = [];
@@ -179,11 +179,10 @@ test("B12: un quiz sbagliato torna subito, uno giusto più volte aspetta di più
   await openSite(page);
   const r = await page.evaluate(() => {
     const day = 864e5, now = Date.now(), [a, b, c] = __qz.pool();
-    __qz.S.h = {
-      [a.n]: { ok: 3, ko: 0, last: "ok", at: now - 5 * day },  // streak 3 -> waits 7 days: not due
-      [b.n]: { ok: 3, ko: 0, last: "ok", at: now - 8 * day },  // due
-      [c.n]: { ok: 3, ko: 1, last: "ko", at: now - day / 24 }   // wrong last time: weak
-    };
+    __qz.S.h = {};
+    __qz.setHist(a.n, { ok: 3, ko: 0, last: "ok", at: now - 5 * day });  // streak 3 -> waits 7 days: not due
+    __qz.setHist(b.n, { ok: 3, ko: 0, last: "ok", at: now - 8 * day });  // due
+    __qz.setHist(c.n, { ok: 3, ko: 1, last: "ko", at: now - day / 24 }); // wrong last time: weak
     const m = __qz.challengePick([a, b, c], 3).mix;
     const only = __qz.challengePick([a, b, c], 1);
     return { m, only: only[0].n === c.n };

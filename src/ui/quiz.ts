@@ -1,10 +1,9 @@
-import type { HistEntry } from "../../shared/state";
 import type { OptionKey, Quiz } from "../../shared/content-types";
 import { SCENES } from "./scenes/index";
 import { shuffle } from "../core/random";
 import { score, projectToExam } from "../core/score";
 import { TOPICS, BY } from "./data";
-import { S, save, hist, isSaved } from "./store";
+import { save, hist, isSaved, markSaved, recordOne, addRun } from "./store";
 import { $, esc, fmt } from "./dom";
 import { renderHome } from "./home";
 import { MPT } from "./mappa";
@@ -70,8 +69,8 @@ export function renderQ(): void {
     (h && !sim ? `<span class="tag">già visto ${h.ok + h.ko}× · ${h.last === "ok" ? "giusto" : "sbagliato"} l'ultima volta</span>` : "") +
     `<button type="button" class="tag star" id="star" aria-pressed="${isSaved(q.n)}">${isSaved(q.n) ? "★ Salvato" : "☆ Salva"}</button>`;
   $("star").onclick = () => {
-    S.sv = S.sv || {}; const on = !isSaved(q.n);
-    S.sv[q.n] = { on, at: Date.now() }; save();
+    const on = !isSaved(q.n);
+    markSaved(q.n, on);
     $("star").setAttribute("aria-pressed", String(on)); $("star").textContent = on ? "★ Salvato" : "☆ Salva";
   };
   $("qtext").textContent = q.q;
@@ -116,9 +115,7 @@ export function solHTML(q: Quiz, a: OptionKey | null | undefined): string {
 }
 export function record(q: Quiz, a: OptionKey | null | undefined): void {
   if (!a) return;
-  const h = S.h[q.n] = S.h[q.n] || ({ ok: 0, ko: 0 } as HistEntry);
-  const res = a === q.a ? "ok" : "ko";
-  h[res]++; h.last = res; h.at = Date.now();
+  recordOne(q.n, a === q.a);
 }
 export function answer(k: OptionKey): void {
   const R = run();
@@ -142,8 +139,7 @@ export function finish(stopped?: boolean): void {
   const w = list.filter(q => R.ans[q.n] && R.ans[q.n] !== q.a).length;
   const { blank: b, pts } = score(list.length, g, w);
   const mins = Math.round((Date.now() - R.t0) / 60000);
-  S.sessions = (S.sessions || []).concat([{ at: Date.now(), label: R.opt.label, sim: R.opt.sim || 0, n: list.length, g, w, b, pts: Math.round(pts * 100) / 100, min: mins }]).slice(-200);
-  save();
+  addRun({ at: Date.now(), label: R.opt.label, sim: R.opt.sim || 0, n: list.length, g, w, b, pts: Math.round(pts * 100) / 100, min: mins });
   $("rtitle").textContent = R.opt.label;
   const proj = projectToExam(pts, list.length);
   $("rsub").textContent = R.opt.sim

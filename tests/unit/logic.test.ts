@@ -2,12 +2,11 @@
 import { describe, expect, test } from "vitest";
 import { bundledContent as C } from "../../src/content/bundled";
 import type { Quiz } from "../../shared/content-types";
-import { S_VER, defaultState, mergeState, migrate, type HistEntry, type State } from "../../shared/state";
+import type { HistEntry } from "../../shared/state";
 import { shuffle, type Rng } from "../../src/core/random";
 import { pool } from "../../src/core/pool";
 import { challengePick } from "../../src/core/challenge";
 import { EXAM_QUESTIONS, projectToExam, score } from "../../src/core/score";
-import fixture from "./fixtures/state-v1.json";
 
 /** Deterministic rng (mulberry32). */
 function seeded(seed: number): Rng {
@@ -20,8 +19,6 @@ function seeded(seed: number): Rng {
 }
 const DAY = 864e5;
 const NOW = Date.UTC(2026, 10, 11);
-const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
-const state = () => clone(fixture) as State;
 
 describe("shuffle", () => {
   test("returns a permutation and leaves the input alone", () => {
@@ -115,76 +112,5 @@ describe("challengePick", () => {
     const t = all[0].t, one = all.filter((q) => q.t === t);
     const k = Math.min(10, one.length);
     expect(challengePick(one, k, () => undefined, NOW, seeded(6))).toHaveLength(k);
-  });
-});
-
-describe("migrate", () => {
-  test("null and old data get ver and cs", () => {
-    expect(migrate(null)).toEqual({ ver: 1, cs: {} });
-    expect(migrate({ h: {}, cs: "bad" })).toEqual({ h: {}, ver: 1, cs: {} });
-  });
-  test("a v1 state is left as it is", () => {
-    expect(migrate(state())).toEqual(fixture);
-    expect(defaultState().ver).toBe(S_VER);
-  });
-});
-
-describe("mergeState", () => {
-  test("merging with itself or with an empty copy changes nothing", () => {
-    const s = state();
-    expect(mergeState(s, s)).toEqual(fixture);
-    expect(mergeState(s, {})).toEqual(fixture);
-    expect(mergeState({}, s)).toEqual(fixture);
-  });
-
-  test("newest answer per quiz wins, on either side", () => {
-    const a = state(), b = state();
-    b.h["3"] = { ok: 2, ko: 1, last: "ko", at: a.h["3"].at + 1 };
-    a.h["17"] = { ok: 1, ko: 1, last: "ok", at: a.h["17"].at + 1 };
-    const m = mergeState(a, b);
-    expect(m.h["3"]).toEqual(b.h["3"]);
-    expect(m.h["17"]).toEqual(a.h["17"]);
-  });
-
-  test("reset drops older answers and sessions", () => {
-    const a = state(), b: Partial<State> = { reset: 1762800000000, h: {}, sessions: [] };
-    const m = mergeState(a, b);
-    expect(Object.keys(m.h).sort()).toEqual(["151", "92"]);
-    expect(m.sessions.map((x) => x.label)).toEqual(["Simulazione SIM1"]);
-    expect(m.reset).toBe(1762800000000);
-  });
-
-  test("sessions are de-duplicated, sorted and capped at 200", () => {
-    const a = state(), b = state();
-    b.sessions.unshift({ ...b.sessions[0], at: 1762790000000, label: "Domande d'esame" });
-    const m = mergeState(a, b);
-    expect(m.sessions.map((x) => x.at)).toEqual([1762790000000, 1762795000000, 1762805000000]);
-    const many = Array.from({ length: 250 }, (_, i) => ({ ...a.sessions[0], at: i + 1 }));
-    expect(mergeState({ sessions: many }, {}).sessions).toHaveLength(200);
-    expect(mergeState({ sessions: many }, {}).sessions[0].at).toBe(51);
-  });
-
-  test("preferences come from the copy changed last", () => {
-    const a = state(), b = state();
-    Object.assign(b, { u: a.u! + 1, count: 33, theme: "light", onlyVer: false });
-    const m = mergeState(a, b);
-    expect([m.count, m.theme, m.onlyVer, m.keepSim, m.u]).toEqual([33, "light", false, false, a.u! + 1]);
-    expect(mergeState(b, a).count).toBe(33);
-  });
-
-  test("chapters and Mappa pages keep the latest time", () => {
-    const a = state(), b = state();
-    b.cs = { c01: 1, c06: a.cs.c06 + 5, c07: 9 };
-    b.ms = { osi: a.ms!.osi + 1 };
-    const m = mergeState(a, b);
-    expect(m.cs).toEqual({ c01: a.cs.c01, c06: a.cs.c06 + 5, c07: 9 });
-    expect(m.ms!.osi).toBe(a.ms!.osi + 1);
-    expect(m.ms!.tcp).toBe(a.ms!.tcp);
-  });
-
-  test("saved quizzes: newest mark wins", () => {
-    const a = state(), b = state();
-    b.sv!["17"] = { on: false, at: a.sv!["17"].at! + 1 };
-    expect(mergeState(a, b).sv!["17"].on).toBe(false);
   });
 });

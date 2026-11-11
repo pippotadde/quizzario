@@ -47,7 +47,7 @@ test("simulazione con timer fino ai risultati", async ({ page }) => {
   await page.clock.runFor(50 * 60 * 1000 + 2000);
   await expect(page.locator("#results")).toBeVisible();
   await expect(page.locator("#rtitle")).toHaveText("Simulazione SIM1");
-  expect(await page.evaluate(() => __qz.S.sessions.slice(-1)[0].sim)).toBe(1);
+  expect(await page.evaluate(() => __qz.sessions().slice(-1)[0].sim)).toBe(1);
   expect(errors).toEqual([]);
 });
 
@@ -88,7 +88,7 @@ test("salvataggio e ricarica dei progressi con lo stub", async ({ page, context 
   await p2.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: "text/css", body: "" }));
   await p2.goto("/");
   await p2.waitForFunction(() => Object.keys(__qz.S.h).length === 1);
-  await page.evaluate(() => { __qz.S.sv = { 5: { on: true, at: Date.now() } }; __qz.save(); });
+  await page.evaluate(() => __qz.markSaved(5, true));
   await p2.waitForFunction(() => __qz.S.sv && __qz.S.sv[5] && __qz.S.sv[5].on, null, { timeout: 5000 });
   expect(errors).toEqual([]);
 });

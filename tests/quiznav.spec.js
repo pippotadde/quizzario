@@ -21,7 +21,7 @@ test("quiz normale: Precedente rivede la domanda senza poter cambiare risposta",
   await expect(page.locator("#next")).toHaveText("Successiva →");
   await page.locator("#next").click();
   await expect(page.locator("#qpos")).toHaveText("2 / 10");
-  expect(await page.evaluate(() => __qz.S.h[__qz.R.list[0].n].ko)).toBe(1); // recorded once
+  expect(await page.evaluate(() => __qz.hist(__qz.R.list[0].n).ko)).toBe(1); // recorded once
   expect(errors).toEqual([]);
 });
 

@@ -24,7 +24,7 @@ test("B01: Indietro da un quiz con risposte mostra i risultati, poi torna all'in
   await page.goBack();
   await expect(page.locator("#results")).toBeVisible();
   await expect.poll(() => hash(page)).toBe("#risultati");
-  expect(await page.evaluate(() => __qz.S.sessions.length)).toBe(1);
+  expect(await page.evaluate(() => __qz.sessions().length)).toBe(1);
   await page.goBack();
   await expect(page.locator("#allena")).toBeVisible();
   expect(errors).toEqual([]);

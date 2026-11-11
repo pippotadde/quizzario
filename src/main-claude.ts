@@ -1,7 +1,8 @@
 // Start-up of the claude.ai build: styles, wiring of every screen (in the order the old
 // single script ran it), first render, then the test hook.
 import "./styles/app.css";
-import { S, save, pool, challengePick, initStore } from "./ui/store";
+import { S, save, pool, challengePick, initStore, DEVICE, hist, markSaved, sessions, setPref } from "./ui/store";
+import { migrate, type HistEntry } from "../shared/state";
 import { QUIZ, BY, TOPICS, SCLINK, SCTODO, COURSE, CO_BY, CO_CHAPTERS } from "./ui/data";
 import { initTheme } from "./ui/theme";
 import { renderHome, initHome } from "./ui/home";
@@ -29,8 +30,11 @@ if (navNow()) route(navNow());
 // Getters for bindings that get reassigned.
 window.__qz = {
   get S() { return S; }, get R() { return R; }, get SC() { return SC; },
-  get mapReady() { return mapReady; }, get mapCur() { return mapCur; }, get coCur() { return coCur; },
+  get DEVICE() { return DEVICE; }, get mapReady() { return mapReady; }, get mapCur() { return mapCur; }, get coCur() { return coCur; },
   QUIZ, BY, MPT, SCENES, SCLINK, SCTODO, TOPICS, COURSE, CO_BY, CO_CHAPTERS,
   answer, challengePick, coMark, coQuizzes, mapSend, openCorso, openMappa, openScene, pool,
+  hist, markSaved, sessions, setPref,
+  /** Tests only: sets one quiz's history from a version 1 entry {ok, ko, last, at}, then saves. */
+  setHist(n: number, e: HistEntry) { S.h[n] = migrate({ h: { [n]: e } }).h[n]; save(); },
   renderHome, save, scClose, scGo, scRenderPF, scResolve, scTab, start
 };

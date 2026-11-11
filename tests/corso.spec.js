@@ -91,15 +91,16 @@ test("checkpoint con i soli argomenti già visti", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("migrazione: i progressi vecchi senza versione restano e ricevono ver e cs", async ({ page }) => {
+test("migrazione: i progressi vecchi senza versione passano alla versione 2 senza perdite", async ({ page }) => {
   const old = { h: { 5: { ok: 1, ko: 0, last: "ok", at: 1700000000000 } }, count: 20, onlyVer: false, keepSim: true, theme: "dark", sessions: [], sv: { 7: { on: true, at: 1 } }, ms: { osi: 1 } };
   const errors = await openSite(page, { state: old, stub: { noRuntime: true } });
   const S = await page.evaluate(() => __qz.S);
-  expect(S.ver).toBe(1);
+  expect(S.ver).toBe(2);
   expect(S.cs).toEqual({});
-  expect(S.h["5"].ok).toBe(1);
-  expect(S.count).toBe(20);
+  expect(await page.evaluate(() => __qz.hist(5))).toEqual({ ok: 1, ko: 0, last: "ok", at: 1700000000000 });
+  expect(S.prefs).toMatchObject({ count: 20, onlyVer: false, keepSim: true, theme: "dark" });
   expect(S.sv["7"].on).toBe(true);
+  expect(S.ms).toEqual({ osi: 1 });
   expect(errors).toEqual([]);
 });
 
@@ -111,7 +112,7 @@ test("avanzamento del corso sincronizzato fra due dispositivi", async ({ page, c
   await p2.goto("/");
   await page.evaluate(() => { __qz.coMark(__qz.CO_BY.c06); });
   await p2.waitForFunction(() => __qz.S.cs && __qz.S.cs.c06 > 0, null, { timeout: 5000 });
-  expect(await p2.evaluate(() => __qz.S.ver)).toBe(1);
+  expect(await p2.evaluate(() => __qz.S.ver)).toBe(2);
   expect(errors).toEqual([]);
 });
 

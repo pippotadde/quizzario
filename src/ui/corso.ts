@@ -3,7 +3,7 @@ import type { Session } from "../../shared/state";
 import { SCENES } from "./scenes/index";
 import { shuffle } from "../core/random";
 import { CO_PARTS, COURSE, CO_BY } from "./data";
-import { S, save, pool, hist, isWrongNow } from "./store";
+import { S, pool, hist, isWrongNow, markSeen, sessions } from "./store";
 import { $, esc, fmt, toast } from "./dom";
 import { renderHome } from "./home";
 import { MPT } from "./mappa";
@@ -13,9 +13,9 @@ import { openScene, scDock } from "./scenes/engine";
 
 export let coCur: string | null = null; // null = index, otherwise chapter id
 export const coMd = (s: string): string => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
-export const coRead = (id: string): boolean => !!(S.cs && S.cs[id]);
+export const coRead = (id: string): boolean => !!S.cs[id];
 export const coQuizzes = (ch: Chapter): Quiz[] => pool(q => (ch.maps || []).includes(q.mp) || !!(q.sc && (ch.scenes || []).includes(q.sc.id)));
-export const coLast = (c: CourseItem): Session | undefined => (S.sessions || []).filter(s => s.label === c.t).slice(-1)[0];
+export const coLast = (c: CourseItem): Session | undefined => sessions().filter(s => s.label === c.t).slice(-1)[0];
 /** Never seen or wrong last time first, then the rest; each group shuffled. */
 export function coOrder(qs: Quiz[]): Quiz[] {
   const fresh = shuffle(qs.filter(q => !hist(q.n) || isWrongNow(q.n))), rest = shuffle(qs.filter(q => hist(q.n) && !isWrongNow(q.n)));
@@ -93,7 +93,7 @@ export function renderChapter(ch: Chapter): void {
     scDock(); w.classList.add("on");
     openScene(id, step, { opt: opt || undefined, step: -1, hl: [], note: "" }, w.querySelector<HTMLElement>(".c-schost"));
   });
-  $("coQuiz").onclick = () => { const qs = coOrder(coQuizzes(ch)); if (qs.length) start(qs.slice(0, Math.max(S.count, Math.min(qs.length, 20))), { label: `Corso · capitolo ${ch.n}` }); };
+  $("coQuiz").onclick = () => { const qs = coOrder(coQuizzes(ch)); if (qs.length) start(qs.slice(0, Math.max(S.prefs.count, Math.min(qs.length, 20))), { label: `Corso · capitolo ${ch.n}` }); };
   $("coDone").onclick = () => { coMark(ch); renderChapter(ch); };
   B.querySelectorAll<HTMLElement>(".co-pn [data-go]").forEach(b => b.onclick = () => {
     const c = CO_BY[b.dataset.go!];
@@ -101,7 +101,7 @@ export function renderChapter(ch: Chapter): void {
     if ("ck" in c) coCheckpoint(c); else openCorso(c.id);
   });
 }
-export function coMark(ch: Chapter): void { S.cs = S.cs || {}; if (!S.cs[ch.id]) { S.cs[ch.id] = Date.now(); save(); } }
+export function coMark(ch: Chapter): void { markSeen("cs", ch.id); }
 
 /** Wiring done once at start-up, in the original order (called by main-claude.ts). */
 export function initCorso() {
