@@ -523,6 +523,21 @@ h2 { margin: 34px 0 12px; }
 .topic .num { text-align: left; }
 .topic:hover { border-color: var(--line); box-shadow: var(--lift); }
 
+/* ---------- "Segnala domanda": report form under the quiz tags ---------- */
+.tag.rpbtn[aria-pressed="true"] { color: var(--warn); }
+.rep { margin: 0 0 16px; padding: 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: var(--lift); display: grid; gap: 10px; }
+.rep[hidden] { display: none; }
+.rep-t { margin: 0; font-weight: 600; }
+.rep-k { display: flex; flex-wrap: wrap; gap: 8px; }
+.rep-k button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface-2); color: var(--ink); font-weight: 600; }
+.rep-k button[aria-pressed="true"] { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.rep-n { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.rep-n textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; resize: vertical; }
+.rep-n textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rep-i { margin: 0; font-size: 13.5px; color: var(--muted); }
+.rep-b { display: flex; flex-wrap: wrap; gap: 8px; }
+.rep-b .ghost { margin-left: auto; min-height: 44px; }
+
 /* ---------- E1: touch targets >= 44 px on phones (WCAG 2.5.5) ---------- */
 @media (pointer: coarse) {
   button, select, summary { min-height: 44px; }

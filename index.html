@@ -99,6 +99,20 @@
     </div>
     <div class="progress"><i id="qbar"></i></div>
     <div class="meta" id="qmeta"></div>
+    <form class="rep" id="qrep" hidden>
+      <p class="rep-t">Cosa non va in questa domanda?</p>
+      <div class="rep-k" role="group" aria-label="Tipo di segnalazione">
+        <button type="button" data-rk="err" aria-pressed="false">Risposta sbagliata</button>
+        <button type="button" data-rk="unclear" aria-pressed="false">Poco chiara</button>
+      </div>
+      <label class="rep-n">Nota, facoltativa<textarea id="qrepNote" rows="2" maxlength="500" placeholder="Per esempio: secondo le slide la giusta è B"></textarea></label>
+      <p class="rep-i">Resta nei tuoi progressi: Claude la legge quando corregge i quiz.</p>
+      <div class="rep-b">
+        <button type="submit" class="btn primary" id="qrepSend" disabled>Segnala</button>
+        <button type="button" class="btn" id="qrepNo">Annulla</button>
+        <button type="button" class="btn ghost" id="qrepDel" hidden>Togli la segnalazione</button>
+      </div>
+    </form>
     <p class="question" id="qtext"></p>
     <div class="choices" id="qchoices"></div>
     <div id="qafter"></div>

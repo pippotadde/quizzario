@@ -76,6 +76,10 @@ for (const [scheme, easy] of VARIANTS) {
     await page.locator("#topics button").first().click();
     await page.locator("#quiz").waitFor();
     P.push(...await check(page, `${v}-5-quiz`, info));
+    await page.locator("#rpOpen").click();
+    await page.locator('[data-rk="err"]').click();
+    P.push(...await check(page, `${v}-5b-segnala`, info));
+    await page.locator("#qrepNo").click();
     await page.locator("#qchoices button").first().click();
     P.push(...await check(page, `${v}-6-quiz-dopo`, info));
     // finish the session to reach results

@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import fc from "fast-check";
 import {
   LEGACY, MAX_SESSIONS, S_VER, addSession, defaultState, histView, legacySessionId, mergeState, migrate, recordAnswer,
-  resetProgress, sameState, sessionList, setPrefs, setSaved, type State,
+  resetProgress, sameState, sessionList, setPrefs, setReport, setSaved, type State,
 } from "../../shared/state";
 import fixture from "./fixtures/state-v1.json";
 
@@ -29,6 +29,7 @@ const arbState: fc.Arbitrary<State> = fc.record({
   cs: fc.dictionary(fc.constantFrom("c01", "c02", "c06"), fc.nat({ max: 9 })),
   ms: fc.dictionary(fc.constantFrom("osi", "tcp"), fc.nat({ max: 9 })),
   sv: fc.dictionary(quizKey, fc.record({ on: fc.boolean(), ...stamp })),
+  rp: fc.dictionary(quizKey, fc.record({ k: fc.constantFrom("" as const, "err" as const, "unclear" as const), note: fc.constantFrom("", "B è giusta"), at: fc.nat({ max: 9 }), ...stamp })),
   prefs: fc.record({
     count: fc.constantFrom(10, 20, 33), onlyVer: fc.boolean(), keepSim: fc.boolean(),
     theme: fc.constantFrom("auto" as const, "light" as const, "dark" as const), easy: fc.boolean(), ...stamp,
@@ -246,5 +247,35 @@ describe("prefs.easy (6.6d, added inside v2)", () => {
     expect(migrate(old).prefs.easy).toBe(false);
     expect(migrate({ ...base, prefs: { ...base.prefs, easy: true, v: 3, d: "x" } }).prefs).toMatchObject({ easy: true, v: 3 });
     expect(migrate({ ...base, prefs: { ...base.prefs, easy: "yes", v: 3, d: "x" } }).prefs.easy).toBe(false);
+  });
+});
+
+describe("rp, reported quizzes (added inside v2)", () => {
+  test("missing in an older v2 copy reads as empty; broken entries are cleaned", () => {
+    const old = clone(migrate({})) as Partial<State>;
+    delete old.rp;
+    expect(migrate(old).rp).toEqual({});
+    const r = migrate({ ...migrate({}), rp: { 5: { k: "err", note: 7, at: "x", v: 2, d: "A" }, 6: { k: "boh", v: 1, d: "A" }, 7: "x" } }).rp;
+    expect(r["5"]).toEqual({ k: "err", note: "", at: 0, v: 2, d: "A" });
+    expect(r["6"].k).toBe("");
+    expect(r["7"]).toEqual({ k: "", note: "", at: 0, v: 0, d: "" });
+  });
+  test("setReport: a newer report wins on every device, removing one is a report with k empty", () => {
+    const a = migrate({}), b = migrate({});
+    setReport(a, 12, "err", "la giusta è B", "A", T0);
+    const ab = mergeState(a, b);
+    expect(ab.rp["12"]).toMatchObject({ k: "err", note: "la giusta è B", at: T0, v: 1, d: "A" });
+    setReport(ab, 12, "", "", "B", T0 + 1);
+    expect(mergeState(a, ab).rp["12"]).toMatchObject({ k: "", v: 2, d: "B" });
+    expect(mergeState(ab, a)).toEqual(mergeState(a, ab));
+  });
+  test("an old copy of the site without rp cannot remove a report when merged", () => {
+    const a = migrate({}); setReport(a, 3, "unclear", "", "A", T0);
+    const old = clone(a) as Partial<State>; delete old.rp;
+    expect(mergeState(a, migrate(old)).rp["3"].k).toBe("unclear");
+  });
+  test("the note is trimmed and capped at 500 characters", () => {
+    const a = migrate({}); setReport(a, 1, "err", "  " + "x".repeat(600) + " ", "A", T0);
+    expect(a.rp["1"].note).toBe("x".repeat(500));
   });
 });

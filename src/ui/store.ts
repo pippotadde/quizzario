@@ -1,6 +1,6 @@
 // The app's store (src/store/store.ts) wired to the page: sync line, redraw on data from
 // another device, lifecycle events. Same names as before for the screens, __qz and the tests.
-import { histView, sessionList, type HistEntry, type NewSession, type PrefValues, type Session } from "../../shared/state";
+import { histView, sessionList, type HistEntry, type NewSession, type PrefValues, type Report, type ReportKind, type Session } from "../../shared/state";
 import type { Quiz } from "../../shared/content-types";
 import { createStore } from "../store/store";
 import { claudeRemote } from "../store/claude-remote";
@@ -36,6 +36,8 @@ export const save = (): void => store.save();
 export const pool = (extra?: (q: Quiz) => boolean): Quiz[] => poolOf(QUIZ, S.prefs, extra);
 export const hist = (n: number): HistEntry | undefined => histView(S, n);
 export const isSaved = (n: number): boolean => !!S.sv[n]?.on;
+/** The active report on a quiz, if any. */
+export const reportOf = (n: number): Report | undefined => (S.rp[n]?.k ? S.rp[n] : undefined);
 export const sessions = (): Session[] => sessionList(S);
 export const challengePick = (all: readonly Quiz[], k: number) => pickChallenge(all, k, hist);
 export const isWrongNow = (n: number): boolean => { const h = hist(n); return !!h && h.last === "ko"; };
@@ -43,6 +45,7 @@ export const isWrongNow = (n: number): boolean => { const h = hist(n); return !!
 // Changes
 export const setPref = (patch: Partial<PrefValues>): void => store.setPref(patch);
 export const markSaved = (n: number, on: boolean): void => store.markSaved(n, on);
+export const report = (n: number, k: ReportKind, note: string): void => store.report(n, k, note);
 export const recordOne = (n: number, ok: boolean): void => store.recordOne(n, ok);
 export const addRun = (x: NewSession): void => store.addRun(x);
 export const resetAll = (): void => store.resetAll();

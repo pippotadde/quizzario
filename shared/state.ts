@@ -39,6 +39,11 @@ export type NewSession = Omit<Session, "id">;
 
 /** A quiz marked "da rivedere". */
 export interface SavedFlag extends Stamp { on: boolean }
+/** A quiz reported by the student ("segnala domanda"): k "" = report removed. Added inside v2:
+ *  a copy without rp reads as {}, no version change. */
+export type ReportKind = "" | "err" | "unclear";
+export interface Report extends Stamp { k: ReportKind; note: string; at: number }
+export const NOTE_MAX = 500;
 /** easy = "Lettura facilitata" (6.6d); added inside v2: a missing value reads as false, no version change. */
 export interface PrefValues { count: number; onlyVer: boolean; keepSim: boolean; theme: Theme; easy: boolean }
 export type Prefs = PrefValues & Stamp;
@@ -56,6 +61,8 @@ export interface State {
   /** Mappa pages seen {id: first time}. */
   ms: Record<string, number>;
   sv: Record<string, SavedFlag>;
+  /** Reported quizzes by number (kept by reset, like saved quizzes). */
+  rp: Record<string, Report>;
   prefs: Prefs;
 }
 
@@ -65,7 +72,7 @@ export interface HistEntry { ok: number; ko: number; last: "ok" | "ko"; at: numb
 export const DEFAULT_PREFS: PrefValues = { count: 10, onlyVer: true, keepSim: true, theme: "auto", easy: false };
 
 export const defaultState = (): State => ({
-  ver: S_VER, epoch: 0, h: {}, sessions: {}, cs: {}, ms: {}, sv: {}, prefs: { ...DEFAULT_PREFS, v: 0, d: "" },
+  ver: S_VER, epoch: 0, h: {}, sessions: {}, cs: {}, ms: {}, sv: {}, rp: {}, prefs: { ...DEFAULT_PREFS, v: 0, d: "" },
 });
 
 /* ---------- order and merge ---------- */
@@ -128,7 +135,7 @@ function unionMin(a: Record<string, number>, b: Record<string, number>): Record<
   return out;
 }
 
-function mergeFlags(a: State["sv"], b: State["sv"]): State["sv"] {
+function mergeFlags<T extends Stamp>(a: Record<string, T>, b: Record<string, T>): Record<string, T> {
   const out = { ...a };
   for (const [k, y] of Object.entries(b)) out[k] = out[k] ? newer(out[k], y) : y;
   return out;
@@ -142,7 +149,7 @@ export function mergeState(a: State, b: State): State {
   const sessions = same ? mergeSessions(a.sessions, b.sessions) : trimSessions(Object.values(aWins ? a.sessions : b.sessions));
   const out: State = {
     ver: S_VER, epoch: Math.max(a.epoch, b.epoch), h, sessions,
-    cs: unionMin(a.cs, b.cs), ms: unionMin(a.ms, b.ms), sv: mergeFlags(a.sv, b.sv), prefs: newer(a.prefs, b.prefs),
+    cs: unionMin(a.cs, b.cs), ms: unionMin(a.ms, b.ms), sv: mergeFlags(a.sv, b.sv), rp: mergeFlags(a.rp, b.rp), prefs: newer(a.prefs, b.prefs),
   };
   return JSON.parse(JSON.stringify(out)) as State;
 }
@@ -160,6 +167,11 @@ export function recordAnswer(s: State, q: number | string, ok: boolean, d: Devic
 export function setSaved(s: State, q: number | string, on: boolean, d: DeviceId): void {
   const k = String(q);
   s.sv[k] = { on, v: (s.sv[k]?.v ?? 0) + 1, d };
+}
+
+export function setReport(s: State, q: number | string, k: ReportKind, note: string, d: DeviceId, now: number): void {
+  const key = String(q);
+  s.rp[key] = { k, note: note.trim().slice(0, NOTE_MAX), at: now, v: (s.rp[key]?.v ?? 0) + 1, d };
 }
 
 export function setPrefs(s: State, patch: Partial<PrefValues>, d: DeviceId): void {
@@ -265,6 +277,10 @@ export function migrate(raw: unknown): State {
   for (const [q, x] of Object.entries(obj(o.sv))) {
     const e = obj(x);
     s.sv[q] = typeof e.v === "number" ? { on: !!e.on, v: nat(e.v), d: str(e.d) } : { on: !!e.on, v: 1, d: LEGACY };
+  }
+  for (const [q, x] of Object.entries(obj(o.rp))) {
+    const e = obj(x);
+    s.rp[q] = { k: e.k === "err" || e.k === "unclear" ? e.k : "", note: str(e.note).slice(0, NOTE_MAX), at: num(e.at), v: nat(e.v), d: str(e.d) };
   }
   const p = obj(o.prefs);
   if (typeof p.v === "number") s.prefs = { ...readPrefs(p), v: nat(p.v), d: str(p.d) };

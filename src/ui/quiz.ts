@@ -1,9 +1,10 @@
 import type { OptionKey, Quiz } from "../../shared/content-types";
+import type { ReportKind } from "../../shared/state";
 import { SCENES } from "./scenes/index";
 import { shuffle } from "../core/random";
 import { score, projectToExam } from "../core/score";
 import { TOPICS, BY } from "./data";
-import { save, hist, isSaved, markSaved, recordOne, addRun } from "./store";
+import { save, hist, isSaved, markSaved, recordOne, addRun, report, reportOf } from "./store";
 import { $, esc, fmt } from "./dom";
 import { renderHome } from "./home";
 import { MPT } from "./mappa";
@@ -72,7 +73,10 @@ export function renderQ(): void {
     (q.v === 1 ? `<span class="tag warn">risposta da verificare</span>` : q.v === 2 ? `<span class="tag warn">risposta non verificata</span>` : "") +
     (h && !sim ? `<span class="tag">già visto ${h.ok + h.ko}× · ${h.last === "ok" ? "giusto" : "sbagliato"} l'ultima volta</span>` : "") +
     (sim ? "" : `<button type="button" class="tag thbtn" data-thopen>Teoria</button>`) +
-    `<button type="button" class="tag star" id="star" aria-pressed="${isSaved(q.n)}">${isSaved(q.n) ? "★ Salvato" : "☆ Salva"}</button>`;
+    `<button type="button" class="tag star" id="star" aria-pressed="${isSaved(q.n)}">${isSaved(q.n) ? "★ Salvato" : "☆ Salva"}</button>` +
+    (sim ? "" : `<button type="button" class="tag star rpbtn" id="rpOpen" aria-pressed="${!!reportOf(q.n)}" aria-expanded="false" aria-controls="qrep">${reportOf(q.n) ? "⚑ Segnalata" : "⚑ Segnala"}</button>`);
+  repClose();
+  if (!sim) $("rpOpen").onclick = () => ($("qrep").hidden ? repOpen(q.n) : repClose());
   $("star").onclick = () => {
     const on = !isSaved(q.n);
     markSaved(q.n, on);
@@ -97,6 +101,41 @@ export function renderQ(): void {
   $<HTMLButtonElement>("prev").disabled = R.i === 0;
   renderSide();
 }
+/* ---------- "Segnala domanda": the report form under the tags ---------- */
+let repKind: ReportKind = "";
+function repPick(k: ReportKind): void {
+  repKind = k;
+  $("qrep").querySelectorAll<HTMLElement>("[data-rk]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rk === k)));
+  $<HTMLButtonElement>("qrepSend").disabled = !k;
+}
+function repOpen(n: number): void {
+  const r = reportOf(n);
+  repPick(r ? r.k : "");
+  $<HTMLTextAreaElement>("qrepNote").value = r ? r.note : "";
+  $("qrepSend").textContent = r ? "Aggiorna" : "Segnala";
+  $("qrepDel").hidden = !r;
+  $("qrep").hidden = false;
+  $("rpOpen").setAttribute("aria-expanded", "true");
+  $<HTMLElement>("qrep").querySelector<HTMLElement>("[data-rk]")!.focus();
+}
+function repClose(): void {
+  $("qrep").hidden = true;
+  const b = document.getElementById("rpOpen");
+  if (b) b.setAttribute("aria-expanded", "false");
+}
+function repDone(n: number): void {
+  const r = reportOf(n), b = $("rpOpen");
+  b.setAttribute("aria-pressed", String(!!r)); b.textContent = r ? "⚑ Segnalata" : "⚑ Segnala";
+  repClose(); b.focus();
+}
+function initReport(): void {
+  const cur = (): number => { const R = run(); return R.list[R.i].n; };
+  $("qrep").querySelectorAll<HTMLElement>("[data-rk]").forEach(b => b.onclick = () => repPick(b.dataset.rk as ReportKind));
+  $("qrep").onsubmit = e => { e.preventDefault(); if (!repKind) return; report(cur(), repKind, $<HTMLTextAreaElement>("qrepNote").value); repDone(cur()); };
+  $("qrepNo").onclick = () => { repClose(); $("rpOpen").focus(); };
+  $("qrepDel").onclick = () => { report(cur(), "", ""); repDone(cur()); };
+}
+
 export function verdictHTML(q: Quiz, a: OptionKey | null): string {
   const cls = !a ? "skip" : a === q.a ? "ok" : "ko";
   const txt = !a ? `In bianco · la risposta giusta è ${q.a}` : a === q.a ? "Giusto · +1" : `Sbagliato · −⅓ · la risposta giusta è ${q.a}`;
@@ -171,6 +210,7 @@ export function finish(stopped?: boolean): void {
 
 /** Wiring done once at start-up, in the original order (called by main-claude.ts). */
 export function initQuiz() {
+  initReport();
   $("skip").onclick = () => {
     const R = run(), q = R.list[R.i];
     if (R.opt.sim) { if (R.ans[q.n]) { delete R.ans[q.n]; renderQ(); } else next(); return; }
@@ -183,7 +223,7 @@ export function initQuiz() {
     let x0: number | null = null, y0 = 0;
     $("quiz").addEventListener("touchstart", e => { if (e.touches.length !== 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
     $("quiz").addEventListener("touchend", e => {
-      if (x0 === null || !R) return;
+      if (x0 === null || !R || (e.target as Element).closest("#qrep")) { x0 = null; return; } // no swipe while writing a report
       const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
       if (Math.abs(dx) < 60 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
       if (dx < 0) { if (canGoOn()) next(); } else prev();
@@ -199,6 +239,7 @@ export function initQuiz() {
   $("quitDrop").onclick = leave;
   document.addEventListener("keydown", e => {
     if ($("quiz").hidden || !$("scena").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!$("qrep").hidden) { if (e.key === "Escape") { repClose(); $("rpOpen").focus(); } return; } // typing a note: no shortcuts
     const k = e.key.toUpperCase();
     const R = run(), q = R.list[R.i];
     if ("ABCDE".includes(k) && k.length === 1 && isOpt(q, k) && q.o[k]) answer(k);
