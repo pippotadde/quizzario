@@ -14,11 +14,43 @@
   window.addEventListener("storage", e => {
     if (e.key && e.key.startsWith(PREFIX) && e.key !== PREFIX + "config") fire(e.key.slice(PREFIX.length), false);
   });
+  // config.serverDb: the document lives in dev/serve.js (/__db/...), shared by separate browser
+  // contexts; changes arrive by polling every 100 ms. window.__stubSetCount counts set() calls.
+  const serverDoc = path => {
+    const url = "/__db/" + encodeURIComponent(path);
+    const wrap = d => ({ exists: d !== null, data: () => (d === null ? undefined : JSON.parse(JSON.stringify(d))), metadata: { fromCache: false, hasPendingWrites: false } });
+    return {
+      onSnapshot(cb, err) {
+        let rev = -1, stop = false;
+        const tick = async () => {
+          if (stop) return;
+          if (!cfg().offline) {
+            try {
+              const r = await fetch(url, { cache: "no-store" });
+              const d = await r.json();
+              if (d.rev !== rev) { rev = d.rev; cb(wrap(d.data)); }
+            } catch (e) { if (err) err(e); return; }
+          }
+          setTimeout(tick, 100);
+        };
+        tick();
+        return () => { stop = true; };
+      },
+      async set(obj) {
+        if (cfg().offline) throw new Error("stub offline");
+        window.__stubSetCount = (window.__stubSetCount || 0) + 1;
+        const r = await fetch(url, { method: "PUT", body: JSON.stringify(obj), keepalive: true });
+        if (!r.ok) throw new Error("stub put " + r.status);
+      },
+      async delete() { throw new Error("not supported by the server stub"); }
+    };
+  };
   const db = {
     doc(path) {
       // Same grammar as the real runtime: a document path has an even number of segments.
       const n = String(path).split("/").length;
       if (n % 2) throw new TypeError(`document path needs an even number of segments, got ${n}: ${path}`);
+      if (cfg().serverDb) return serverDoc(path);
       return {
         onSnapshot(cb, err) {
           const c = cfg();
@@ -30,6 +62,7 @@
         async get() { return snap(path, false); },
         async set(obj) {
           if (cfg().offline) throw new Error("stub offline");
+          window.__stubSetCount = (window.__stubSetCount || 0) + 1;
           try { localStorage.setItem(PREFIX + path, JSON.stringify(obj)); } catch (e) { throw e; }
           fire(path, true); setTimeout(() => fire(path, false), 0);
         },
