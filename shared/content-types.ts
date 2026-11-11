@@ -55,7 +55,8 @@ export type Block =
   | ["p", string]
   | ["def", string, string]
   | ["ul", string[]]
-  | ["trap" | "tip" | "warn", string]
+  | ["trap" | "warn", string]
+  | ["tip", string | string[]]
   | ["f", string, string]
   | ["tbl", string[], string[][]]
   | ["scene", string, number, SceneOpt | null, string];

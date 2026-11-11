@@ -331,6 +331,7 @@ h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacin
 .co-box.trap { background: var(--ko-soft); } .co-box.trap .lab { color: var(--ko); }
 .co-box.tip { background: var(--ok-soft); } .co-box.tip .lab { color: var(--ok); }
 .co-box.warn { background: var(--warn-soft); } .co-box.warn .lab { color: var(--warn); }
+.co-box ul { margin: 2px 0 0; padding-left: 18px; } .co-box li { margin: 2px 0; }
 .co-f { font-family: var(--mono); font-size: 14.5px; background: var(--surface-2); border-radius: 10px; padding: 10px 13px; margin: 10px 0; overflow-x: auto; }
 .co-f small { display: block; font-family: var(--sans); color: var(--muted); font-size: 13px; margin-top: 4px; }
 .co-tbl { overflow-x: auto; margin: 10px 0; } .co-tbl table { border-collapse: collapse; font-size: 14px; width: 100%; }

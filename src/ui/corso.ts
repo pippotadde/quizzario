@@ -78,8 +78,10 @@ export function coBlock(b: Block, k: number): string {
     case "p": return `<p>${coMd(b[1])}</p>`;
     case "def": return `<div class="co-def"><b>${esc(b[1])}</b> · ${coMd(b[2])}</div>`;
     case "ul": return `<ul>${b[1].map(x => `<li>${coMd(x)}</li>`).join("")}</ul>`;
-    case "trap": case "tip": case "warn":
-      return `<div class="co-box ${b[0]}"><span class="lab">${BOX_LABEL[b[0]]}</span>${coMd(b[1])}</div>`;
+    case "trap": case "tip": case "warn": {
+      const md = b[1], inner = Array.isArray(md) ? `<ul>${md.map(x => `<li>${coMd(x)}</li>`).join("")}</ul>` : coMd(md);
+      return `<div class="co-box ${b[0]}"><span class="lab">${BOX_LABEL[b[0]]}</span>${inner}</div>`;
+    }
     case "f": return `<div class="co-f">${esc(b[1])}${b[2] ? `<small>${coMd(b[2])}</small>` : ""}</div>`;
     case "tbl": return `<div class="co-tbl"><table><thead><tr>${b[1].map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(x => `<td>${coMd(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     case "scene": {

@@ -12,7 +12,7 @@ export const { sceneLinks: SCLINK, sceneTodo: SCTODO } = CONTENT;
 QUIZ.forEach(q => { if (SCLINK[q.n]) q.sc = SCLINK[q.n]; else if (q.dup && SCLINK[q.dup]) q.sc = SCLINK[q.dup]; });
 /* ---------- corso ----------
    COURSE is the ordered list of chapters and checkpoints. A chapter with `body` is ready; without it, it is listed as "in preparazione".
-   Blocks in body: ["h", title] section · ["p", md] · ["def", term, md] · ["ul", [md]] · ["trap"|"tip"|"warn", md]
+   Blocks in body: ["h", title] section · ["p", md] · ["def", term, md] · ["ul", [md]] · ["trap"|"warn", md] · ["tip", md | [md]]
    ["f", formula, caption] · ["tbl", [head], [[cells]]] · ["scene", id, step, opt|null, caption]. md = text with **bold**.
    Chapter quizzes = quizzes whose Mappa card is in `maps` or whose scene is in `scenes`. Progress: S.cs = {id: timestamp}. */
 export const { courseParts: CO_PARTS, course: COURSE } = CONTENT;
