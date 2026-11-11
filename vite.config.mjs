@@ -18,7 +18,7 @@ function inlineScriptSafe() {
 }
 
 export default defineConfig({
-  root: __dirname,
+  root: import.meta.dirname,
   base: "./",
   publicDir: false,
   plugins: [inlineScriptSafe(), viteSingleFile()],
@@ -27,7 +27,7 @@ export default defineConfig({
     emptyOutDir: true,
     minify: false,
     modulePreload: { polyfill: false },
-    rollupOptions: { input: "index.html" },
+    rolldownOptions: { input: "index.html" },
   },
   test: { include: ["tests/unit/**/*.test.ts"] },
 });
