@@ -14,7 +14,8 @@ export interface HistEntry {
 export interface Session {
   at: number;
   label: string;
-  sim: number;
+  /** Simulation number (0 = not a simulation), or "corso" for an exam-like course checkpoint. */
+  sim: number | "corso";
   n: number;
   g: number;
   w: number;

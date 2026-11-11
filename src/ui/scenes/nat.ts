@@ -1,7 +1,8 @@
+import type { SceneDef, Step, StepTable, Header, Frame } from "./types";
 import { HB } from "./kit";
 
 /* ===== Scena 22 · NAT: indirizzi privati, traduzione IP/porta, port forwarding (fase 4, blocco 17) ===== */
-export const nat: any = (() => {
+export const nat: SceneDef = (() => {
   const MAC = { H1: "02:00:00:00:00:0a", H2: "02:00:00:00:00:0b", RL: "02:00:00:00:00:01", RW: "02:00:00:00:01:01", ISP: "02:00:00:00:09:01" };
   const P = { H1: "192.168.1.10", H2: "192.168.1.11", RL: "192.168.1.1", PUB: "203.0.113.5", W: "198.51.100.80", X: "198.51.100.66" };
   const nodes = [
@@ -12,13 +13,13 @@ export const nat: any = (() => {
     { id: "W", name: "Server web", short: "W", sub: ".80", x: 318, y: 82, icon: "server" },
     { id: "X", name: "Esterno X", short: "X", sub: ".66", x: 312, y: 240, icon: "pc" }];
   const links = [{ id: "H1-R", a: "H1", b: "R" }, { id: "H2-R", a: "H2", b: "R" }, { id: "R-I", a: "R", b: "I" }, { id: "I-W", a: "I", b: "W" }, { id: "I-X", a: "I", b: "X" }];
-  const ip = (s, d, ttl, chk) => HB.ip(s, d, ttl, "6 (TCP)", chk);
-  const tcp = (sp, dp, fl, chk) => ({ k: "TCP", L: 4, b: 20, name: "TCP", sum: `porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", String(sp)], ["dp", "Porta destinazione", String(dp)], ["fl", "Flag", fl], ["chk", "Checksum", chk + " (con pseudo-header IP)"]] });
-  const http = (resp) => ({ k: "HTTP", L: 7, b: 60, name: "HTTP", sum: resp ? "200 OK" : "GET / (Host: www.esempio.it)", f: resp ? [["st", "Stato", "HTTP/1.1 200 OK"]] : [["rq", "Richiesta", "GET / HTTP/1.1"], ["host", "Host", "www.esempio.it"]] });
-  const NT = (rows, extra?) => [{ id: "nat", t: "Tabella NAT di R", r: rows.length ? rows : [["(vuota)", "nessuna connessione in corso"]] }].concat(extra || []);
+  const ip = (s: string, d: string, ttl: number, chk: string) => HB.ip(s, d, ttl, "6 (TCP)", chk);
+  const tcp = (sp: number, dp: number, fl: string, chk: string): Header => ({ k: "TCP", L: 4, b: 20, name: "TCP", sum: `porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", String(sp)], ["dp", "Porta destinazione", String(dp)], ["fl", "Flag", fl], ["chk", "Checksum", chk + " (con pseudo-header IP)"]] });
+  const http = (resp: number): Header => ({ k: "HTTP", L: 7, b: 60, name: "HTTP", sum: resp ? "200 OK" : "GET / (Host: www.esempio.it)", f: resp ? [["st", "Stato", "HTTP/1.1 200 OK"]] : [["rq", "Richiesta", "GET / HTTP/1.1"], ["host", "Host", "www.esempio.it"]] });
+  const NT = (rows: StepTable["r"], extra?: { id: string; t: string; r: (string|boolean)[][]; }[]|undefined) => [{ id: "nat", t: "Tabella NAT di R", r: rows.length ? rows : [["(vuota)", "nessuna connessione in corso"]] }].concat(extra || []);
   const E1 = [P.H1 + " : 50000", P.PUB + " : 62001 ↔ W:80"], E2 = [P.H2 + " : 50000", P.PUB + " : 62002 ↔ W:80"];
-  const FR = (from, to, t, src, dst, info, seen, mac, c?) => ({ from, to, c: c || "http", t, src, dst, proto: c === "tcp" ? "TCP" : "HTTP", info, seen, mac });
-  const steps = [
+  const FR = (from: string, to: string, t: string, src: string, dst: string, info: string, seen: string[], mac: string[], c?: string|undefined): Frame => ({ from, to, c: c || "http", t, src, dst, proto: c === "tcp" ? "TCP" : "HTTP", info, seen, mac });
+  const steps: Step[] = [
     { at: "R", sl: "rete privata", title: "Una rete privata dietro un solo indirizzo pubblico", pkt: [], sx: "Nessun pacchetto ancora: guarda gli indirizzi dei nodi.",
       tb: NT([], [{ id: "t", t: "Indirizzi in gioco", r: [["H1, H2", "192.168.1.x: privati, non instradati in Internet"], ["R verso Internet", P.PUB + ": l'unico indirizzo pubblico"], ["Server W", P.W + ":80"], ["Cosa fa il NAT", "riscrive gli indirizzi IP (e le porte) dei pacchetti che attraversano R", true]] }]),
       text: "In casa o in azienda gli host hanno indirizzi **privati** (192.168.x.x, 10.x.x.x, 172.16–31.x.x). Questi indirizzi **non sono instradati in Internet**: tante reti diverse li usano uguali.|Il router **R** ha un solo indirizzo **pubblico**, " + P.PUB + ". Per far uscire tutti con quell'indirizzo, R fa **NAT** (Network Address Translation): **riscrive gli indirizzi IP**, e di solito anche le **porte**, dei pacchetti che lo attraversano, e si segna ogni traduzione in una **tabella**.|All'inizio la tabella è vuota." },

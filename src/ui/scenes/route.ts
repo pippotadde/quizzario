@@ -1,13 +1,14 @@
+import type { PanelData, SceneDef, Step, StepTable, Frame } from "./types";
 
 /* ===== Scena 10 · Instradamento: link state, distance vector, BGP (fase 4, blocco 5) ===== */
-export function routePanel(pn) {
+export function routePanel(pn: PanelData | undefined) {
   if (!pn) return "";
-  const P = { A: [36, 112], B: [136, 50], C: [136, 178], D: [250, 50], E: [250, 178] };
+  const P: Record<string, number[]> = { A: [36, 112], B: [136, 50], C: [136, 178], D: [250, 50], E: [250, 178] };
   const L = [["A", "B", 2], ["A", "C", 5], ["B", "C", 1], ["B", "D", 4], ["C", "E", 3], ["D", "E", 1]];
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${t}</text>`;
-  const key = (a, b) => [a, b].sort().join("");
+  const T = (x: number, y: number, t: string, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${t}</text>`;
+  const key = (a: string|number, b: string|number) => [a, b].sort().join("");
   const cost = Object.assign({}, ...L.map(([a, b, c]) => ({ [key(a, b)]: c })), pn.cost || {});
-  const path = new Set((pn.path || []).slice(1).map((v, k) => key(pn.path[k], v)));
+  const path = new Set((pn.path || []).slice(1).map((v: string|number, k: string|number) => key(pn.path[k], v)));
   let s = "";
   if (pn.as) s += `<rect x="6" y="14" width="168" height="222" rx="12" fill="none" stroke="#62a8ff" stroke-dasharray="5 4"/><rect x="204" y="14" width="96" height="222" rx="12" fill="none" stroke="#ffb454" stroke-dasharray="5 4"/>` +
     T(14, 230, "AS 1 · dentro: OSPF", "fill:#62a8ff;font-weight:700") + T(212, 230, "AS 2 · dentro: RIP", "fill:#ffb454;font-weight:700") + T(193, 40, "BGP", "fill:#f7d154;font-weight:700", "middle") + T(193, 170, "BGP", "fill:#f7d154;font-weight:700", "middle");
@@ -16,20 +17,20 @@ export function routePanel(pn) {
     const mx = (x1 + x2) / 2 - uy * 11, my = (y1 + y2) / 2 + ux * 11, ch = pn.cost && pn.cost[k] !== undefined;
     s += `<rect x="${mx - 10}" y="${my - 9}" width="20" height="15" rx="4" fill="${ch ? "#3d2a10" : "#0e1730"}" stroke="${ch ? "#ffb454" : "#2a3e6e"}"/>` + T(mx, my + 2.5, String(cost[k]), `font-size:10px;font-weight:700;fill:${ch ? "#ffb454" : "var(--st-ink)"}`, "middle"); }
   for (const [n, t] of Object.entries<string>(pn.dist || {})) { const [x, y] = P[n]; s += `<rect x="${x + 16}" y="${y - 30}" width="${t.length * 5.6 + 8}" height="14" rx="4" fill="#173f30" stroke="#4fe0a8"/>` + T(x + 20, y - 20, t, "font-size:9px;fill:#4fe0a8"); }
-  (pn.lines || []).forEach((l, k) => s += T(10, 256 + k * 15, l, k === pn.lines.length - 1 ? "fill:#4fe0a8;font-weight:700" : ""));
+  (pn.lines || []).forEach((l: string, k: number) => s += T(10, 256 + k * 15, l, k === pn.lines.length - 1 ? "fill:#4fe0a8;font-weight:700" : ""));
   return s;
 }
-export const route: any = (() => {
+export const route: SceneDef = (() => {
   const nodes = [{ id: "A", name: "A", sub: "", x: 36, y: 112, icon: "router" }, { id: "B", name: "B", sub: "", x: 136, y: 50, icon: "router" }, { id: "C", name: "C", sub: "", x: 136, y: 178, icon: "router" },
     { id: "D", name: "D", sub: "", x: 250, y: 50, icon: "router" }, { id: "E", name: "E", sub: "", x: 250, y: 178, icon: "router" }];
   const links = [["A", "B"], ["A", "C"], ["B", "C"], ["B", "D"], ["C", "E"], ["D", "E"]].map(([a, b]) => ({ id: a + "-" + b, a, b }));
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const FR = (from, to, c, t, proto, info) => ({ from, to, c, t, src: from, dst: to, proto, info });
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const FR = (from: string, to: string, c: string, t: string, proto: string, info: string): Frame => ({ from, to, c, t, src: from, dst: to, proto, info });
   const lsa = [{ k: "LSA", L: 3, b: 14, name: "Annuncio link state (LSA)", sum: "lo stato dei link di A, inviato a tutta la rete", f: [["orig", "Chi lo genera", "A"], ["l1", "Link verso B", "costo 2"], ["l2", "Link verso C", "costo 5"], ["dest", "A chi va", "a tutti i nodi (flooding)"]] }];
   const dv = [{ k: "DV", L: 3, b: 14, name: "Vettore delle distanze di B", sum: "B dice ai vicini quanto dista da ogni destinazione", f: [["A", "Verso A", "2"], ["C", "Verso C", "1"], ["D", "Verso D", "4"], ["E", "Verso E", "4 (via C)"], ["dest", "A chi va", "solo ai vicini A, C, D"]] }];
   const RTA = [["verso B", "prossimo salto B, costo 2"], ["verso C", "prossimo salto B, costo 3"], ["verso D", "prossimo salto B, costo 6"], ["verso E", "prossimo salto B, costo 6", true]];
   const PATH = ["A", "B", "C", "E"];
-  const steps = [
+  const steps: Step[] = [
     { at: "A", sl: "metrica", title: "La metrica: un costo per ogni link", pkt: [], sx: "Nessun pacchetto: prima i costi dei link.",
       pn: { lines: ["Il numero su ogni link è il suo costo (metrica)", "Costo di un cammino = somma dei costi dei suoi link", "Si sceglie il cammino a costo minimo"] },
       tb: tab("Metrica (costo)", [["Cos'è", "il peso di un link nella scelta del cammino", true], ["Esempi", "1 per tutti (conta i salti), ritardo, inverso della capacità, carico"], ["Non è", "la complessità dell'algoritmo né una probabilità"]]),

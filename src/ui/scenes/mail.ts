@@ -1,27 +1,29 @@
+import type { PanelData, SceneDef, Step, StepTable, Header, Frame } from "./types";
 import { esc } from "../dom";
 
-export function mailPanel(pn) {
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
-  const L = [[75, "SMTP", "push · TCP 25/587"], [180, "SMTP", "push · TCP 25"], [285, "POP3", "pull · TCP 110"]];
+export function mailPanel(pn: PanelData | undefined) {
+  if (!pn) return "";
+  const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
+  const L: [number, string, string][] = [[75, "SMTP", "push · TCP 25/587"], [180, "SMTP", "push · TCP 25"], [285, "POP3", "pull · TCP 110"]];
   let s = "";
   L.forEach(([x, p, d], k) => { const on = (pn.on || []).includes(k), c = on ? (p === "POP3" ? "#82e0ff" : "#f78c6c") : "var(--st-mut)";
     s += T(x, 84, p, `fill:${c};font-weight:700;font-size:11px`, "middle") + T(x, 96, d, `fill:${c};font-size:8.5px`, "middle"); });
   s += T(128, 190, "push: chi spedisce spinge", "fill:#f78c6c;font-size:9.5px", "middle") + T(290, 190, "pull: Bob preleva", "fill:#82e0ff;font-size:9.5px", "middle");
   if (pn.cmd) { s += T(10, 212, pn.ct || "Dialogo", "fill:#f7d154;font-weight:700;font-size:11px");
-    pn.cmd.forEach(([w, t], k) => s += T(14, 230 + k * 13, (w === "C" ? "C: " : "S: ") + t, `font-family:var(--mono,monospace);font-size:9.5px;fill:${w === "C" ? "var(--st-ink)" : "#4fe0a8"}`)); }
+    pn.cmd.forEach(([w, t]: [string, string], k: number) => s += T(14, 230 + k * 13, (w === "C" ? "C: " : "S: ") + t, `font-family:var(--mono,monospace);font-size:9.5px;fill:${w === "C" ? "var(--st-ink)" : "#4fe0a8"}`)); }
   return s;
 }
-export const mail: any = (() => {
+export const mail: SceneDef = (() => {
   const nodes = [{ id: "A", name: "Alice", sub: "", x: 26, y: 132, icon: "pc" }, { id: "SA", name: "mail.a.it", sub: "server di Alice", x: 128, y: 132, icon: "server" },
     { id: "SB", name: "mail.b.it", sub: "server di Bob", x: 232, y: 132, icon: "server" }, { id: "B", name: "Bob", sub: "", x: 334, y: 132, icon: "pc" }];
   const links = [["A", "SA"], ["SA", "SB"], ["SB", "B"]].map(([a, b]) => ({ id: a + "-" + b, a, b, name: a + "–" + b }));
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const FR = (from, to, src, dst, proto, info, t) => ({ from, to, c: "mail", t, src, dst, proto, info });
-  const tcp = (sp, dp) => ({ k: "TCP", L: 4, b: 14, name: "TCP", sum: `porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", String(sp)], ["dp", "Porta destinazione", String(dp) + (dp === 110 ? " (POP3)" : " (SMTP)")], ["aff", "Servizio", "affidabile, orientato alla connessione"]] });
-  const smtp = (sum, f) => ({ k: "SMTP", L: 7, b: 30, name: "SMTP", sum, f });
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const FR = (from: string, to: string, src: string, dst: string, proto: string, info: string, t: string): Frame => ({ from, to, c: "mail", t, src, dst, proto, info });
+  const tcp = (sp: number, dp: number): Header => ({ k: "TCP", L: 4, b: 14, name: "TCP", sum: `porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", String(sp)], ["dp", "Porta destinazione", String(dp) + (dp === 110 ? " (POP3)" : " (SMTP)")], ["aff", "Servizio", "affidabile, orientato alla connessione"]] });
+  const smtp = (sum: string, f: string[][]): Header => ({ k: "SMTP", L: 7, b: 30, name: "SMTP", sum, f });
   const MSG = { k: "Msg", L: 7, b: 34, name: "Messaggio (RFC 822 + MIME)", sum: "intestazioni, riga vuota, corpo", f: [["from", "From:", "alice@a.it"], ["to", "To:", "bob@b.it"], ["mime", "MIME-Version:", "1.0"], ["ct", "Content-Type:", "multipart/mixed (più parti)"], ["p1", "Parte 1", "text/plain, codifica 7bit"], ["p2", "Parte 2", "image/jpeg, codifica base64"]] };
   const C1 = [["S", "220 mail.a.it pronto"], ["C", "HELO pc-alice"], ["C", "MAIL FROM:<alice@a.it>"], ["C", "RCPT TO:<bob@b.it>"], ["C", "DATA … ."], ["S", "250 OK, messaggio accettato"]];
-  const steps = [
+  const steps: Step[] = [
     { at: "SA", sl: "chi c'è", title: "La posta: client, server e due protocolli", pkt: [], sx: "Ancora nessun messaggio: prima chi fa cosa.", pn: { on: [] },
       tb: tab("Gli attori", [["User agent (client)", "il programma di posta sul PC o sul telefono"], ["Mail server", "tiene le caselle e spedisce la posta"], ["SMTP", "spedisce: client → server e server → server (push)", true], ["POP3 / IMAP", "il destinatario scarica dal suo server (pull)", true]]),
       text: "Alice vuole scrivere a Bob. Ognuno ha un **client di posta** (user agent) e una casella su un **mail server**.|Per **spedire** si usa **SMTP**: Alice lo usa verso il suo server, e il suo server lo usa verso il server di Bob. È un protocollo **push**: chi ha il messaggio lo spinge.|Bob invece non riceve direttamente: quando vuole, **preleva** la posta dal suo server con **POP3** (o IMAP). È **pull**." },

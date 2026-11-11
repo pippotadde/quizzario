@@ -1,7 +1,8 @@
+import type { SceneDef, Step, Header } from "./types";
 import { HB } from "./kit";
 
 /* ===== Scena 12 · DHCP: Discover, Offer, Request, ACK (fase 4, blocco 7) ===== */
-export const dhcp: any = (() => {
+export const dhcp: SceneDef = (() => {
   const MAC = { C: "02:00:00:00:00:0c", H: "02:00:00:00:00:14", S1: "02:00:00:00:00:21", S2: "02:00:00:00:00:22", R: "02:00:00:00:00:01" }, BC = "ff:ff:ff:ff:ff:ff";
   const nodes = [
     { id: "C", name: "C", sub: "senza IP", x: 46, y: 70, icon: "pc" },
@@ -12,14 +13,14 @@ export const dhcp: any = (() => {
     { id: "R", name: "Router", short: "R", sub: ".1 gateway", x: 300, y: 258, icon: "router" }];
   const links = ["C", "H", "S1", "S2", "R"].map(n => ({ id: n + "-S", a: n, b: "S" }));
   const ALL = ["C", "H", "S1", "S2", "R"];
-  const udp = (sp, dp) => ({ k: "UDP", L: 4, b: 8, name: "UDP", sum: `porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", sp + (sp === 68 ? " (client DHCP)" : " (server DHCP)")], ["dp", "Porta destinazione", dp + (dp === 67 ? " (server DHCP)" : " (client DHCP)")]] });
-  const ip = (s, d) => ({ k: "IP", L: 3, b: 20, name: "IPv4", sum: `${s} → ${d}`, f: [["src", "Indirizzo IP sorgente", s], ["dst", "Indirizzo IP destinazione", d], ["proto", "Protocol", "17 (UDP)"]] });
-  const dh = (tipo, sum, f) => ({ k: "DHCP", L: 7, b: 30, name: "DHCP " + tipo, sum, f: [["t", "Tipo di messaggio", tipo]].concat(f) });
-  const cfg = (o) => [{ id: "cfg", t: "Configurazione di C", r: [["Indirizzo IP", o.ip || "nessuno (0.0.0.0)", !!o.nw], ["Maschera", o.ip ? "255.255.255.0" : "—", !!o.nw], ["Default gateway", o.ip ? "192.168.1.1" : "—", !!o.nw], ["Server DNS", o.ip ? "192.168.1.53" : "—", !!o.nw], ["Lease", o.lease || "—", !!o.nwl]] }];
-  const OF = (srv, a) => [["ip", "Indirizzo proposto (yiaddr)", a], ["mask", "Maschera", "255.255.255.0"], ["gw", "Default gateway (router)", "192.168.1.1"], ["dns", "Server DNS", "192.168.1.53"], ["lease", "Durata del prestito (lease)", "1 ora"], ["sid", "Identificativo del server", srv]];
-  const bcast = (keep) => ALL.filter(n => n !== "C").map(n => ({ p: ["C", "S", n], c: "dhcp", drop: !keep.includes(n) }));
-  const FR = (from, to, t, src, dst, info, extra) => Object.assign({ from, to, c: "dhcp", t, src, dst, proto: "DHCP", info }, extra || {});
-  const steps = [
+  const udp = (sp: number, dp: number): Header => ({ k: "UDP", L: 4, b: 8, name: "UDP", sum: `porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", sp + (sp === 68 ? " (client DHCP)" : " (server DHCP)")], ["dp", "Porta destinazione", dp + (dp === 67 ? " (server DHCP)" : " (client DHCP)")]] });
+  const ip = (s: string, d: string): Header => ({ k: "IP", L: 3, b: 20, name: "IPv4", sum: `${s} → ${d}`, f: [["src", "Indirizzo IP sorgente", s], ["dst", "Indirizzo IP destinazione", d], ["proto", "Protocol", "17 (UDP)"]] });
+  const dh = (tipo: string, sum: string, f: ConcatArray<string[]>): Header => ({ k: "DHCP", L: 7, b: 30, name: "DHCP " + tipo, sum, f: [["t", "Tipo di messaggio", tipo]].concat(f) });
+  const cfg = (o: { ip?: string; nw?: number; lease?: string; nwl?: number }) => [{ id: "cfg", t: "Configurazione di C", r: [["Indirizzo IP", o.ip || "nessuno (0.0.0.0)", !!o.nw], ["Maschera", o.ip ? "255.255.255.0" : "—", !!o.nw], ["Default gateway", o.ip ? "192.168.1.1" : "—", !!o.nw], ["Server DNS", o.ip ? "192.168.1.53" : "—", !!o.nw], ["Lease", o.lease || "—", !!o.nwl]] }];
+  const OF = (srv: string, a: string) => [["ip", "Indirizzo proposto (yiaddr)", a], ["mask", "Maschera", "255.255.255.0"], ["gw", "Default gateway (router)", "192.168.1.1"], ["dns", "Server DNS", "192.168.1.53"], ["lease", "Durata del prestito (lease)", "1 ora"], ["sid", "Identificativo del server", srv]];
+  const bcast = (keep: string|string[]) => ALL.filter(n => n !== "C").map(n => ({ p: ["C", "S", n], c: "dhcp", drop: !keep.includes(n) }));
+  const FR = (from: string, to: string, t: string, src: string, dst: string, info: string, extra: { bc?: number; seen: string[]; mac: string[]; }) => Object.assign({ from, to, c: "dhcp", t, src, dst, proto: "DHCP", info }, extra || {});
+  const steps: Step[] = [
     { at: "C", sl: "C senza indirizzo", title: "C si collega: nessun indirizzo, nessuna configurazione", pkt: [], sx: "C non ha ancora spedito niente: prima di parlare IP gli serve una configurazione.",
       tb: cfg({}).concat([{ id: "t", t: "Cosa fa DHCP", r: [["Scopo", "configurazione automatica di una stazione IP", true], ["Dà", "indirizzo IP, maschera, gateway, DNS, durata"], ["Indirizzi", "privati o pubblici: dipende da come è configurato il server"], ["Non fa", "tradurre nomi in indirizzi (quello è il DNS)"]] }]),
       text: "Il portatile **C** si collega alla LAN. Non ha **nessun indirizzo IP** (usa 0.0.0.0), non conosce la maschera, il gateway né il DNS: non può ancora comunicare in IP.|**DHCP** (Dynamic Host Configuration Protocol) serve proprio alla **configurazione automatica di una stazione IP**: un server gli presta un indirizzo e gli comunica tutti i parametri della rete locale.|Gli indirizzi che dà possono essere **privati o pubblici**, a seconda di come è configurato il server. Attenzione: tradurre un **nome** in indirizzo IP è il lavoro del **DNS**, non di DHCP. Lo scambio ha quattro messaggi: **Discover, Offer, Request, ACK** (DORA)." },

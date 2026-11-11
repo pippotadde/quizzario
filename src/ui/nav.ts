@@ -6,19 +6,22 @@ import { R, timerId, finish } from "./quiz";
 import { SC, openScene, scClose, scDock } from "./scenes/engine";
 import { coCur, openCorso } from "./corso";
 
-export function show(id) { if (id !== "corso") scDock(); ["home", "allena", "quiz", "results", "mappa", "corso"].forEach(s => $(s).hidden = s !== id); tabSync(id); if (id !== "mappa") window.scrollTo(0, 0); navSync(); }
+/** Screens (sections of index.html); only one is visible. */
+export type Screen = "home" | "allena" | "quiz" | "results" | "mappa" | "corso";
+const SCREENS: Screen[] = ["home", "allena", "quiz", "results", "mappa", "corso"];
+export function show(id: Screen): void { if (id !== "corso") scDock(); SCREENS.forEach(s => $(s).hidden = s !== id); tabSync(id); if (id !== "mappa") window.scrollTo(0, 0); navSync(); }
 // the tab bar (bottom on the phone, left on the PC) shows only on the four main places
-export function tabSync(id) {
+export function tabSync(id: Screen): void {
   document.body.classList.toggle("has-tabs", ["home", "allena", "corso"].includes(id));
-  const cur = { home: "tabHome", allena: "tabQuiz", corso: "coOpen" }[id];
+  const cur = ({ home: "tabHome", allena: "tabQuiz", corso: "coOpen" } as Partial<Record<Screen, string>>)[id];
   document.querySelectorAll<HTMLElement>("#tabs button").forEach(b => { if (b.id === cur) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
 }
 /* ---------- navigation: one history entry per screen (B01, phase 6.2) ---------- */
 // Hashes: "" home (Oggi), #allenati (Quiz tab), #quiz, #risultati, #corso[/cNN], #mappa[/node], #scena/id (full-screen scene only).
 // history.state.d is the depth; navStack[d] remembers the hash of each entry seen in this page.
-const navStack = [];
-let navT = 0;
-export function navHash() {
+const navStack: string[] = [];
+let navT: ReturnType<typeof setTimeout> | undefined;
+export function navHash(): string {
   if (!$("scena").hidden && SC) return "#scena/" + SC.sc.id;
   const v = ["quiz", "results", "mappa", "corso", "allena"].find(x => !$(x).hidden);
   if (v === "allena") return "#allenati";
@@ -28,11 +31,11 @@ export function navHash() {
   if (v === "mappa") return "#mappa" + (mapCur ? "/" + mapCur : "");
   return "";
 }
-export const navNow = () => location.hash === "#" ? "" : location.hash;
-export const navDepth = () => { const st = history.state; return st && typeof st.d === "number" ? st.d : 0; };
-export const navUrl = h => h || location.pathname + location.search;
-export function navSync() { clearTimeout(navT); navT = setTimeout(navApply, 0); }
-export function navApply() {
+export const navNow = (): string => location.hash === "#" ? "" : location.hash;
+export const navDepth = (): number => { const st = history.state; return st && typeof st.d === "number" ? st.d : 0; };
+export const navUrl = (h: string): string => h || location.pathname + location.search;
+export function navSync(): void { clearTimeout(navT); navT = setTimeout(navApply, 0); }
+export function navApply(): void {
   const cur = navNow(), tgt = navHash(), d = navDepth();
   if (cur === tgt) return;
   try {
@@ -41,7 +44,7 @@ export function navApply() {
     else { history.pushState({ d: d + 1 }, "", navUrl(tgt)); navStack.length = d + 1; navStack[d + 1] = tgt; }
   } catch (e) {}
 }
-export function route(h) {
+export function route(h: string): void {
   h = h === "#" ? "" : h || "";
   if (h === navHash()) return;
   const [v, a] = h.slice(1).split("/");

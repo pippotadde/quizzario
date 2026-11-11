@@ -1,8 +1,9 @@
+import type { PanelData, SceneDef, Step, StepTable } from "./types";
 import { $, esc } from "../dom";
 
 /* ===== Scena 14 · Codifiche di linea (fase 4, blocco 9) ===== */
-export const LCN = { uni: "Unipolare (on-off)", nrz: "NRZ polare", rz: "RZ polare", ami: "Bipolare AMI", man: "Manchester" };
-export function lcWave(code, bits) {
+export const LCN: Record<string, string> = { uni: "Unipolare (on-off)", nrz: "NRZ polare", rz: "RZ polare", ami: "Bipolare AMI", man: "Manchester" };
+export function lcWave(code: string, bits: number[]) {
   let s = 1; const o = [];
   for (const b of bits) {
     if (code === "uni") o.push(b ? [1, 1] : [0, 0]);
@@ -13,44 +14,44 @@ export function lcWave(code, bits) {
   }
   return o;
 }
-export function lcInfo(code, bits) {
+export function lcInfo(code: string, bits: number[]) {
   const w = lcWave(code, bits).flat(); let tr = 0, run = 0, maxRun = 0, inSym = 0;
   for (let k = 1; k < w.length; k++) { if (w[k] !== w[k - 1]) { tr++; run = 0; if (k % 2) inSym++; } else { run++; maxRun = Math.max(maxRun, run); } }
   const dc = w.reduce((a, b) => a + b, 0) / w.length;
   return { tr, inSym, still: Math.ceil(maxRun / 2), dc, sym: code === "man" ? 2 : 1 };
 }
-export function codePanel(pn) {
+export function codePanel(pn: PanelData | undefined) {
   if (!pn) return "";
   if (pn.k === "calc") pn = { code: LCC.code, bits: LCC.bits, lines: lcLines(LCC.code, LCC.bits) };
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
+  const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
   let s = "";
   if (pn.code) {
-    const bits = pn.bits.split("").map(Number), N = bits.length, x0 = 40, W = 310, w = W / N, Y = { 1: 150, 0: 180, "-1": 210 };
+    const bits = pn.bits.split("").map(Number), N = bits.length, x0 = 40, W = 310, w = W / N, Y: Record<number, number> = { 1: 150, 0: 180, "-1": 210 };
     s += T(8, 104, LCN[pn.code], "fill:#f7d154;font-weight:700;font-size:11px");
     s += T(8, 153, "+V", "fill:var(--st-mut);font-size:9px") + T(8, 183, "0", "fill:var(--st-mut);font-size:9px") + T(8, 213, "−V", "fill:var(--st-mut);font-size:9px");
     s += `<line x1="${x0}" y1="180" x2="${x0 + W}" y2="180" stroke="#22325a"/>`;
-    bits.forEach((b, k) => { s += `<line x1="${x0 + k * w}" y1="118" x2="${x0 + k * w}" y2="222" stroke="#22325a" stroke-dasharray="2 3"/>` + T(x0 + k * w + w / 2, 128, String(b), "font-family:var(--mono);font-weight:700;fill:var(--st-ink);font-size:11px", "middle"); });
+    bits.forEach((b: number, k: number) => { s += `<line x1="${x0 + k * w}" y1="118" x2="${x0 + k * w}" y2="222" stroke="#22325a" stroke-dasharray="2 3"/>` + T(x0 + k * w + w / 2, 128, String(b), "font-family:var(--mono);font-weight:700;fill:var(--st-ink);font-size:11px", "middle"); });
     s += `<line x1="${x0 + W}" y1="118" x2="${x0 + W}" y2="222" stroke="#22325a" stroke-dasharray="2 3"/>`;
-    const lv = lcWave(pn.code, bits).flat(); let d = "", prev = null;
+    const lv = lcWave(pn.code, bits).flat(); let d = "", prev: number | null = null;
     lv.forEach((l, k) => { const xa = x0 + k * w / 2, xb = xa + w / 2, y = Y[l]; d += prev === null ? `M${xa},${y}` : (prev !== y ? `L${xa},${y}` : ""); d += `L${xb},${y}`; prev = y; });
     s += `<path d="${d}" fill="none" stroke="#4fe0a8" stroke-width="2.4" stroke-linejoin="round"/>`;
-    if (pn.mark) pn.mark.forEach(([a, b, lab]) => { s += `<rect x="${x0 + a * w + 1}" y="134" width="${(b - a + 1) * w - 2}" height="90" rx="5" fill="#ff6b6b" fill-opacity=".1" stroke="#ff6b6b" stroke-dasharray="4 3"/>` + T(x0 + (a + b + 1) * w / 2, 236, lab, "fill:#ff6b6b;font-size:9px", "middle"); });
+    if (pn.mark) pn.mark.forEach(([a, b, lab]: [number, number, string]) => { s += `<rect x="${x0 + a * w + 1}" y="134" width="${(b - a + 1) * w - 2}" height="90" rx="5" fill="#ff6b6b" fill-opacity=".1" stroke="#ff6b6b" stroke-dasharray="4 3"/>` + T(x0 + (a + b + 1) * w / 2, 236, lab, "fill:#ff6b6b;font-size:9px", "middle"); });
   }
   if (pn.bars) {
     s += T(8, 104, "Bit rate di linea per 1 bit/s di informazione", "fill:#f7d154;font-weight:700;font-size:11px");
-    pn.bars.forEach(([lab, r, hl], k) => { const y = 116 + k * 22, w = r * 100;
+    pn.bars.forEach(([lab, r, hl]: [string, number, boolean], k: number) => { const y = 116 + k * 22, w = r * 100;
       s += T(8, y + 12, lab, `font-size:10px;fill:${hl ? "#4fe0a8" : "var(--st-ink)"};font-weight:${hl ? 700 : 400}`) + `<rect x="96" y="${y + 2}" width="${w}" height="13" rx="3" fill="${hl ? "#4fe0a8" : r >= 2 ? "#ff8fb1" : "#62a8ff"}" fill-opacity=".85"/>` + T(102 + w, y + 12, (r === 2 ? "2" : r.toFixed(r === 1 ? 0 : r < 1.1 ? 3 : 2)).replace(".", ",") + " ×", "font-family:var(--mono);fill:var(--st-ink)"); });
   }
   if (pn.spec) {
-    const ax = (x, y, lab) => `<line x1="${x}" y1="${y}" x2="${x + 150}" y2="${y}" stroke="#7d8fb8"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y - 80}" stroke="#7d8fb8"/>` + T(x + 150, y + 12, "f", "fill:var(--st-mut)", "end") + T(x, y + 12, "0", "fill:var(--st-mut)", "middle") + T(x + 75, y - 88, lab, "fill:#f7d154;font-weight:700", "middle");
+    const ax = (x: number, y: number, lab: string) => `<line x1="${x}" y1="${y}" x2="${x + 150}" y2="${y}" stroke="#7d8fb8"/><line x1="${x}" y1="${y}" x2="${x}" y2="${y - 80}" stroke="#7d8fb8"/>` + T(x + 150, y + 12, "f", "fill:var(--st-mut)", "end") + T(x, y + 12, "0", "fill:var(--st-mut)", "middle") + T(x + 75, y - 88, lab, "fill:#f7d154;font-weight:700", "middle");
     s += ax(16, 210, "Banda base") + `<path d="M16,140 C40,140 60,206 90,210 L16,210 Z" fill="#62a8ff" fill-opacity=".3" stroke="#62a8ff" stroke-width="2"/>` + T(30, 228, "intorno a 0 Hz", "fill:#62a8ff;font-size:9px");
     s += ax(196, 210, "Modulato") + `<path d="M226,210 C246,208 254,140 271,140 C288,140 296,208 316,210 Z" fill="#ffb454" fill-opacity=".3" stroke="#ffb454" stroke-width="2"/><line x1="271" y1="210" x2="271" y2="132" stroke="#ffb454" stroke-dasharray="3 3"/>` + T(271, 228, "intorno alla portante f₀", "fill:#ffb454;font-size:9px", "middle");
   }
   const n = (pn.lines || []).length, y0 = 300 - n * 15;
-  (pn.lines || []).forEach((l, k) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
+  (pn.lines || []).forEach((l: unknown, k: number) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
   return s;
 }
-export function lcLines(code, bitStr) {
+export function lcLines(code: string, bitStr: string) {
   const i = lcInfo(code, bitStr.split("").map(Number));
   return [`Simboli per bit: ${i.sym} · transizioni: ${i.tr}`, i.still ? `Tratto più lungo senza transizioni: ${i.still} bit` : "Mai fermo: c'è sempre una transizione", Math.abs(i.dc) < 0.01 ? "Valor medio zero: niente componente continua" : `Valor medio ${i.dc > 0 ? "+" : ""}${i.dc.toFixed(2).replace(".", ",")} V: c'è componente continua`];
 }
@@ -64,14 +65,14 @@ export const CODECALC = {
     $("lcB").oninput = go; $("lcC").onchange = go;
   }
 };
-export const linecode: any = (() => {
+export const linecode: SceneDef = (() => {
   const nodes = [{ id: "T", name: "Trasmettitore", short: "Tx", sub: "", x: 56, y: 46, icon: "pc" }, { id: "R", name: "Ricevitore", short: "Rx", sub: "", x: 304, y: 46, icon: "pc" }];
   const links = [{ id: "T-R", a: "T", b: "R" }];
-  const tab = (t, r) => [{ id: "t", t, r }];
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
   const B = "1011000010";
   const BARS = [["NRZ, AMI", 1], ["64B66B", 66 / 64, 1], ["4B5B", 1.25], ["8B10B", 1.25], ["12B15B", 1.25], ["Manchester", 2]];
-  const W = (code, mark, lines, extra) => Object.assign({ at: "T", pkt: [], sx: "Nessuna trama: qui conta solo la forma del segnale.", pn: { code, bits: B, mark, lines } }, extra);
-  const steps = [
+  const W = (code: string, mark: (string|number)[][]|null, lines: string[], extra: { sl: string; title: string; sx?: string; tb: StepTable[]; text: string; }) => Object.assign({ at: "T", pkt: [], sx: "Nessuna trama: qui conta solo la forma del segnale.", pn: { code, bits: B, mark, lines } }, extra);
+  const steps: Step[] = [
     W("nrz", null, ["Bit → segnale elettrico (o luminoso) sul mezzo", "Il ricevitore deve ritrovare l'orologio dalle transizioni"], { sl: "cos'è", title: "Codifica di linea: dai bit al segnale", sx: "Nessuna trama: qui guardiamo il segnale fisico.",
       tb: tab("Cosa si chiede a una codifica di linea", [["Sincronismo", "transizioni frequenti: il ricevitore ci aggancia il suo orologio", true], ["Niente componente continua", "valor medio zero: passa nei trasformatori e nei condensatori"], ["Banda", "meno simboli per bit = bit rate di linea più basso"], ["Rilevare errori", "alcune codifiche vietano certe sequenze"]]),
       text: "Il livello fisico trasforma i bit in un **segnale in banda base** sul mezzo: livelli di tensione sul rame, accensione e spegnimento della luce in fibra. La regola che associa bit e livelli è la **codifica di linea**.|Il ricevitore non ha l'orologio del trasmettitore: lo ricava dalle **transizioni** del segnale. Senza transizioni per molti bit di fila perde il conto. Si vuole anche **niente componente continua** (valor medio zero) e un **bit rate di linea** il più basso possibile.|Usiamo sempre gli stessi bit, 1011000010: guarda come cambia il segnale da una codifica all'altra." }),

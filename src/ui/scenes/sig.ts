@@ -1,15 +1,16 @@
+import type { PanelData, SceneDef, Step, StepIn, StepTable } from "./types";
 import { esc } from "../dom";
 
 /* ===== Scena 24 · Segnali: campionamento, quantizzazione, modulazione (fase 4, blocco 19) ===== */
-export function sigPanel(pn) {
+export function sigPanel(pn: PanelData | undefined) {
   if (!pn) return "";
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
+  const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
   const HL = "#f7d154", OK = "#4fe0a8", KO = "#ff6b81", BL = "#62a8ff", PU = "#c792ea", MU = "var(--st-mut)", IN = "var(--st-ink)";
-  const sig = t => .55 * Math.sin(2 * Math.PI * t * 1.3) + .3 * Math.sin(2 * Math.PI * t * 2.9 + .6);
+  const sig = (t: number) => .55 * Math.sin(2 * Math.PI * t * 1.3) + .3 * Math.sin(2 * Math.PI * t * 2.9 + .6);
   let s = "";
   if (pn.chain) {
     s += T(8, 104, "Da analogico a digitale in quattro passi", `fill:${HL};font-weight:700;font-size:11px`);
-    const box = (x, w, t, sub, c) => `<rect x="${x}" y="122" width="${w}" height="40" rx="6" fill="${c}" fill-opacity=".16" stroke="${c}"/>` + T(x + w / 2, 139, t, `fill:${c};font-weight:700`, "middle") + T(x + w / 2, 153, sub, `fill:${MU};font-size:8.5px`, "middle");
+    const box = (x: number, w: number, t: string, sub: string, c: string) => `<rect x="${x}" y="122" width="${w}" height="40" rx="6" fill="${c}" fill-opacity=".16" stroke="${c}"/>` + T(x + w / 2, 139, t, `fill:${c};font-weight:700`, "middle") + T(x + w / 2, 153, sub, `fill:${MU};font-size:8.5px`, "middle");
     s += box(8, 76, "Campiona", "nel tempo", BL) + box(96, 82, "Quantizza", "nei valori", KO) + box(190, 70, "Codifica", "in bit", OK) + box(272, 80, "Modula", "su portante", PU);
     [84, 178, 260].forEach(x => s += T(x + 6, 146, "→", `fill:${MU};font-size:12px`, "middle"));
     s += T(46, 186, "reversibile", `fill:${OK};font-size:9px`, "middle") + T(46, 198, "(se fc ≥ 2B)", `fill:${MU};font-size:8.5px`, "middle");
@@ -18,7 +19,7 @@ export function sigPanel(pn) {
     s += T(8, 230, "Esempio: voce telefonica 8000 campioni/s × 8 bit = 64 kbit/s", `fill:${IN};font-size:9.5px`);
   }
   if (pn.samp || pn.quant) {
-    const q = !!pn.quant, X = t => 40 + t * 290, Y = v => 176 - v * 56, lv = 8, step = 2 / lv;
+    const q = !!pn.quant, X = (t: number) => 40 + t * 290, Y = (v: number) => 176 - v * 56, lv = 8, step = 2 / lv;
     s += T(8, 104, q ? "Quantizzazione: ogni campione va al livello più vicino" : "Campionamento: valori presi a intervalli regolari", `fill:${HL};font-weight:700;font-size:11px`);
     s += `<line x1="40" y1="${Y(0)}" x2="334" y2="${Y(0)}" stroke="#7d8fb8" stroke-opacity=".5"/>`;
     if (q) for (let k = 0; k <= lv; k++) { const v = -1 + k * step; s += `<line x1="40" y1="${Y(v)}" x2="334" y2="${Y(v)}" stroke="${KO}" stroke-opacity=".18" stroke-dasharray="2 3"/>`; }
@@ -31,7 +32,7 @@ export function sigPanel(pn) {
   }
   if (pn.spec) {
     s += T(8, 104, "Banda base o banda passante?", `fill:${HL};font-weight:700;font-size:11px`);
-    const X = f => 40 + f * 290, y = 212;
+    const X = (f: number) => 40 + f * 290, y = 212;
     s += `<line x1="36" y1="${y}" x2="340" y2="${y}" stroke="#7d8fb8"/>` + T(340, y + 14, "frequenza →", `fill:${MU};font-size:9px`, "end") + T(X(0), y + 14, "0", `fill:${MU};font-size:9px`, "middle");
     let d = `M${X(0)},${y}`; for (let i = 0; i <= 40; i++) { const f = i / 40 * .26; d += `L${X(f)},${y - 62 * Math.exp(-(((f - .07) / .09) ** 2))}`; } d += `L${X(.26)},${y}Z`;
     s += `<path d="${d}" fill="${KO}" fill-opacity=".35" stroke="${KO}"/>` + T(X(.1), y - 72, "codifica di linea", `fill:${KO};font-weight:700;font-size:9.5px`, "middle") + T(X(.1), y - 61, "(Manchester, nBmB…)", `fill:${MU};font-size:8.5px`, "middle");
@@ -51,15 +52,15 @@ export function sigPanel(pn) {
     s += T(222, 234, "Rb = b × Rs", `fill:${OK};font-weight:700`);
   }
   const n = (pn.lines || []).length, y0 = 300 - n * 15;
-  (pn.lines || []).forEach((l, k) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
+  (pn.lines || []).forEach((l: unknown, k: number) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
   return s;
 }
-export const sig: any = (() => {
+export const sig: SceneDef = (() => {
   const nodes = [{ id: "S", name: "Sorgente", short: "Src", sub: "microfono", x: 44, y: 46, icon: "pc" }, { id: "T", name: "Trasmettitore", short: "Tx", sub: "ADC + modulatore", x: 180, y: 46, icon: "router" }, { id: "R", name: "Ricevitore", short: "Rx", sub: "via radio", x: 316, y: 46, icon: "pc" }];
   const links = [{ id: "S-T", a: "S", b: "T" }, { id: "T-R", a: "T", b: "R" }];
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const st = (o) => Object.assign({ at: "T", pkt: [], sx: "Qui si guarda il segnale, non le trame." }, o);
-  const steps = [
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const st = (o: StepIn): Step => Object.assign({ at: "T", pkt: [], sx: "Qui si guarda il segnale, non le trame." }, o);
+  const steps: Step[] = [
     st({ sl: "la catena", title: "Da un segnale analogico a bit trasmessi via radio", pn: { chain: 1, lines: ["Campiona, quantizza, codifica in bit, modula", "Solo la quantizzazione perde informazione"] },
       tb: tab("La catena", [["Campionamento", "prende il valore del segnale a istanti regolari"], ["Quantizzazione", "arrotonda ogni valore a uno fra pochi livelli"], ["Codifica", "scrive il livello in bit"], ["Modulazione", "porta i bit su una portante, nella banda giusta"]]),
       text: "Per mandare la **voce** su una rete numerica e poi via **radio** servono quattro passi. Si **campiona** il segnale nel tempo, si **quantizza** ogni campione a un numero finito di livelli, si **codificano** i livelli in **bit**, e infine si **modula** una portante per trasmetterli nella banda assegnata.|Per esempio la voce telefonica: 8000 campioni al secondo, 8 bit per campione, quindi **64 kbit/s**." }),

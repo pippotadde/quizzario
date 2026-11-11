@@ -1,12 +1,13 @@
+import type { PanelData, SceneDef, Step, StepIn, StepTable } from "./types";
 import { esc } from "../dom";
 
 /* ===== Scena 26 · Finestre: efficienza, velocità e PDU errate (fase 4, blocco 21) ===== */
-export function winperfPanel(pn) {
+export function winperfPanel(pn: PanelData | undefined) {
   if (!pn) return "";
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
+  const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
   const HL = "#f7d154", OK = "#4fe0a8", KO = "#ff6b81", BL = "#62a8ff", PU = "#c792ea", MU = "var(--st-mut)", IN = "var(--st-ink)";
   let s = "";
-  const row = (y, lab, tx, tp, W, X0, cycles) => { const RTT = tx + 2 * tp; let t = 0, x = X0;
+  const row = (y: number, lab: string, tx: number, tp: number, W: number, X0: number, cycles: number) => { const RTT = tx + 2 * tp; let t = 0, x = X0;
     s += T(8, y + 13, lab, `fill:${IN};font-size:9.5px;font-weight:700`);
     for (let c = 0; c < cycles; c++) { for (let k = 0; k < W; k++) s += `<rect x="${X0 + t + k * tx}" y="${y}" width="${tx - 1.5}" height="18" rx="2" fill="${BL}" fill-opacity=".6"/>`;
       const busy = W * tx; if (busy < RTT) s += `<rect x="${X0 + t + busy}" y="${y}" width="${RTT - busy - 1}" height="18" rx="2" fill="${KO}" fill-opacity=".14" stroke="${KO}" stroke-opacity=".5" stroke-dasharray="3 2"/>` + (c === 0 ? T(X0 + t + busy + (RTT - busy) / 2, y + 13, "fermo", `fill:${KO};font-size:8.5px`, "middle") : "");
@@ -23,7 +24,7 @@ export function winperfPanel(pn) {
   }
   if (pn.thr) {
     s += T(8, 104, "Throughput al crescere della velocità C (Wt e RTT fissi)", `fill:${HL};font-weight:700;font-size:11px`);
-    const X = c => 52 + c * 270, Y = v => 236 - v * 110;
+    const X = (c: number) => 52 + c * 270, Y = (v: number) => 236 - v * 110;
     s += `<line x1="52" y1="236" x2="330" y2="236" stroke="#7d8fb8"/><line x1="52" y1="236" x2="52" y2="118" stroke="#7d8fb8"/>` + T(330, 250, "velocità C →", `fill:${MU};font-size:9px`, "end") + T(48, 122, "bit/s", `fill:${MU};font-size:9px`, "end");
     const knee = .38;
     s += `<path d="M${X(0)},${Y(0)} L${X(knee)},${Y(.8)} L${X(1)},${Y(.8)}" fill="none" stroke="${OK}" stroke-width="2.4"/>`;
@@ -34,7 +35,7 @@ export function winperfPanel(pn) {
     s += T(8, 104, pn.err === 1 ? "Go-Back-N: la PDU 2 arriva con errori" : "Selective Repeat: la PDU 2 arriva con errori", `fill:${HL};font-weight:700;font-size:11px`);
     const XT = 60, XR = 240;
     s += `<line x1="${XT}" y1="116" x2="${XT}" y2="262" stroke="#7d8fb8"/><line x1="${XR}" y1="116" x2="${XR}" y2="262" stroke="#7d8fb8"/>` + T(XT, 114, "Tx", `fill:${MU};font-size:9px`, "middle") + T(XR, 114, "Rx", `fill:${MU};font-size:9px`, "middle");
-    const ar = (y1, y2, c, back?) => { const x1 = back ? XR : XT, x2 = back ? XT : XR, a = Math.atan2(y2 - y1, x2 - x1), h = 6; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="1.6"/><polygon points="${x2},${y2} ${x2 - h * Math.cos(a - .4)},${y2 - h * Math.sin(a - .4)} ${x2 - h * Math.cos(a + .4)},${y2 - h * Math.sin(a + .4)}" fill="${c}"/>`; };
+    const ar = (y1: number, y2: number, c: string, back?: number|undefined) => { const x1 = back ? XR : XT, x2 = back ? XT : XR, a = Math.atan2(y2 - y1, x2 - x1), h = 6; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="1.6"/><polygon points="${x2},${y2} ${x2 - h * Math.cos(a - .4)},${y2 - h * Math.sin(a - .4)} ${x2 - h * Math.cos(a + .4)},${y2 - h * Math.sin(a + .4)}" fill="${c}"/>`; };
     [[0, 122], [1, 140], [2, 158], [3, 176]].forEach(([n, y]) => { s += ar(y, y + 30, n === 2 ? KO : BL) + T(XT - 6, y + 3, "D" + n, `fill:${n === 2 ? KO : BL};font-size:9px;font-weight:700`, "end"); });
     s += ar(152, 168, OK, 1) + T(XR + 6, 155, "ACK D0", `fill:${OK};font-size:8.5px`) + ar(170, 186, OK, 1) + T(XR + 6, 173, "ACK D1", `fill:${OK};font-size:8.5px`);
     s += `<circle cx="${XR}" cy="188" r="6" fill="${KO}"/>` + T(XR + 10, 192, "CRC errato", `fill:${KO};font-size:9px;font-weight:700`) + T(XR + 10, 204, "scarta, nessun ACK", `fill:${KO};font-size:8.5px`);
@@ -43,15 +44,15 @@ export function winperfPanel(pn) {
     s += T(XT + 6, 256, "il timeout (o gli ACK) faranno ritrasmettere D2", `fill:${HL};font-size:9px`);
   }
   const n = (pn.lines || []).length, y0 = 300 - n * 15;
-  (pn.lines || []).forEach((l, k) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
+  (pn.lines || []).forEach((l: unknown, k: number) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
   return s;
 }
-export const winperf: any = (() => {
+export const winperf: SceneDef = (() => {
   const nodes = [{ id: "T", name: "Trasmettitore", short: "Tx", sub: "finestra Wt", x: 56, y: 46, icon: "pc" }, { id: "R", name: "Ricevitore", short: "Rx", sub: "", x: 304, y: 46, icon: "pc" }];
   const links = [{ id: "T-R", a: "T", b: "R" }];
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const st = (o) => Object.assign({ at: "T", pkt: [], sx: "Qui conta il tempo, non i campi della trama." }, o);
-  const steps = [
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const st = (o: StepIn): Step => Object.assign({ at: "T", pkt: [], sx: "Qui conta il tempo, non i campi della trama." }, o);
+  const steps: Step[] = [
     st({ sl: "il ciclo della finestra", title: "Quando una finestra tiene il canale sempre pieno", pn: { cyc: 1, lines: ["Il primo ACK arriva dopo tx + 2tp", "Se la finestra dura almeno tanto, il canale non si ferma mai"] },
       tb: tab("Efficienza di un protocollo a finestra", [["tx", "tempo per trasmettere una PDU = L / C"], ["Primo ACK", "arriva dopo circa tx + 2tp (andata e ritorno)"], ["Efficienza", "η = Wt·tx / (tx + 2tp), al massimo 1"], ["Canale sempre pieno", "Wt ≥ 1 + 2tp/tx"]]),
       text: "Il trasmettitore può spedire **Wt** PDU senza aspettare riscontri. La prima PDU impiega **tx** a partire e **tp** ad arrivare, l'ACK altri **tp** a tornare: il primo riscontro arriva dopo circa **tx + 2tp**.|Se nel frattempo la finestra non si è esaurita, cioè se **Wt·tx ≥ tx + 2tp**, il trasmettitore **non si ferma mai** e l'efficienza è 1. Altrimenti resta **fermo** in attesa degli ACK." }),

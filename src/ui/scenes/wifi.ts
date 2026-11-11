@@ -1,14 +1,15 @@
+import type { PanelData, SceneDef, Step, StepTable, Header, Frame } from "./types";
 import { esc } from "../dom";
 
 /* ===== Scena 13 · Wi-Fi: ACK, terminale nascosto, RTS/CTS e NAV (fase 4, blocco 8) ===== */
-export function wifiPanel(pn) {
+export function wifiPanel(pn: PanelData | undefined) {
   if (!pn) return "";
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
-  const COL = { data: "#f7d154", ack: "#4fe0a8", ctl: "#62a8ff", col: "#ff6b6b", idle: "#2a3e6e", wait: "#2a3e6e" };
+  const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
+  const COL: Record<string, string> = { data: "#f7d154", ack: "#4fe0a8", ctl: "#62a8ff", col: "#ff6b6b", idle: "#2a3e6e", wait: "#2a3e6e" };
   let s = `<ellipse cx="56" cy="86" rx="138" ry="62" fill="#62a8ff" fill-opacity=".05" stroke="#62a8ff" stroke-opacity=".45" stroke-dasharray="5 4"/><ellipse cx="304" cy="86" rx="138" ry="62" fill="#ffb454" fill-opacity=".05" stroke="#ffb454" stroke-opacity=".45" stroke-dasharray="5 4"/>` +
     T(12, 34, "portata di A", "fill:#62a8ff;font-size:9px") + T(348, 34, "portata di B", "fill:#ffb454;font-size:9px", "end");
   if (pn.hid) s += `<line x1="80" y1="140" x2="280" y2="140" stroke="#ff6b6b" stroke-dasharray="4 4"/>` + T(180, 154, "A e B non si sentono", "fill:#ff6b6b;font-weight:700", "middle");
-  const Y = { A: 184, AP: 208, B: 232 }, X = t => 40 + t * 3.12;
+  const Y: Record<string, number> = { A: 184, AP: 208, B: 232 }, X = (t: number) => 40 + t * 3.12;
   s += T(8, 170, "Canale nel tempo →", "fill:var(--st-mut);font-size:9px");
   for (const [n, y] of Object.entries(Y)) s += T(8, y + 13, n, "fill:var(--st-ink);font-weight:700") + `<line x1="40" y1="${y + 9}" x2="352" y2="${y + 9}" stroke="#22325a"/>`;
   for (const [n, a, l, lab, c] of pn.tl || []) {
@@ -17,22 +18,22 @@ export function wifiPanel(pn) {
     else if (c === "wait") s += `<rect x="${x}" y="${y + 4}" width="${w}" height="10" rx="3" fill="none" stroke="#7d8fb8" stroke-dasharray="2 2"/>` + T(x + w / 2, y + 12, lab, "fill:#9fb0d6;font-size:8.5px", "middle");
     else s += `<rect x="${x}" y="${y + 1}" width="${w}" height="16" rx="3" fill="${COL[c]}"/>` + T(x + w / 2, y + 12.5, lab, `fill:#0a1124;font-size:9px;font-weight:700`, "middle");
   }
-  (pn.lines || []).forEach((l, k) => s += T(10, 266 + k * 15, l, k === pn.lines.length - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
+  (pn.lines || []).forEach((l: unknown, k: number) => s += T(10, 266 + k * 15, l, k === pn.lines.length - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
   return s;
 }
-export const wifi: any = (() => {
+export const wifi: SceneDef = (() => {
   const nodes = [{ id: "A", name: "A", sub: "stazione", x: 56, y: 86, icon: "pc" }, { id: "AP", name: "AP", sub: "access point", x: 180, y: 86, icon: "router" }, { id: "B", name: "B", sub: "stazione", x: 304, y: 86, icon: "pc" }];
   const links = [{ id: "A-AP", a: "A", b: "AP" }, { id: "AP-B", a: "AP", b: "B" }];
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const FR = (from, to, c, t, proto, info, seen?) => ({ from, to, c, t, src: from, dst: to, proto, info, seen: seen || [to] });
-  const H = (tipo, dur, a1, a2) => ({ k: "802.11", L: 2, b: tipo === "Dati" ? 24 : 10, name: "Intestazione 802.11 · " + tipo, sum: `${a2} → ${a1}`, f: [["fc", "Tipo di trama", tipo], ["dur", "Duration (tempo prenotato, per il NAV)", dur], ["a1", "Indirizzo 1: chi riceve", a1], ["a2", "Indirizzo 2: chi trasmette", a2]] });
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const FR = (from: string, to: string, c: string, t: string, proto: string, info: string, seen?: string[]|undefined): Frame => ({ from, to, c, t, src: from, dst: to, proto, info, seen: seen || [to] });
+  const H = (tipo: string, dur: string, a1: string, a2: string): Header => ({ k: "802.11", L: 2, b: tipo === "Dati" ? 24 : 10, name: "Intestazione 802.11 · " + tipo, sum: `${a2} → ${a1}`, f: [["fc", "Tipo di trama", tipo], ["dur", "Duration (tempo prenotato, per il NAV)", dur], ["a1", "Indirizzo 1: chi riceve", a1], ["a2", "Indirizzo 2: chi trasmette", a2]] });
   const FCS = { k: "FCS", L: 2, b: 4, tr: 1, name: "FCS (coda)", sum: "CRC: il ricevitore controlla la trama", f: [["crc", "Frame Check Sequence", "CRC-32"]] };
   const IPD = { k: "IP", L: 3, b: 20, name: "Datagram IP", sum: "i dati di A", f: [["d", "Contenuto", "intestazione IP + dati"]] };
-  const DATA = dur => [H("Dati", dur, "AP", "A"), IPD, FCS], ACK = [H("ACK", "0", "A", "AP"), FCS];
+  const DATA = (dur: string) => [H("Dati", dur, "AP", "A"), IPD, FCS], ACK = [H("ACK", "0", "A", "AP"), FCS];
   const RTS = [H("RTS", "tempo per CTS + dati + ACK", "AP", "A"), FCS], CTS = [H("CTS", "tempo per dati + ACK", "A", "AP"), FCS];
   const base = [["A", 0, 8, "DIFS", "wait"]];
   const hs = base.concat([["A", 8, 8, "RTS", "ctl"], ["AP", 19, 8, "CTS", "ctl"], ["B", 27, 68, "NAV: zitto", "nav"]]);
-  const steps = [
+  const steps: Step[] = [
     { at: "AP", sl: "dati + ACK", title: "Wi-Fi: ogni trama unicast corretta va confermata con un ACK", pkt: DATA("tempo per l'ACK"), add: ["802.11"],
       moves: [{ p: ["A", "AP"], c: "data" }], fr: FR("A", "AP", "data", "0,000", "802.11", "Dati A → AP"),
       pn: { tl: base.concat([["A", 8, 42, "DATI", "data"], ["AP", 50, 4, "", "wait"], ["AP", 54, 8, "ACK", "ack"]]), lines: ["Chi trasmette via radio non sente le collisioni", "ACK dopo un SIFS, se la trama è corretta"] },

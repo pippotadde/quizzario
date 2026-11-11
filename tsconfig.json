@@ -11,6 +11,5 @@
     "skipLibCheck": true,
     "types": ["vite/client"]
   },
-  "include": ["content", "shared", "src", "tests/unit"],
-  "exclude": ["src/ui", "src/main-claude.ts"]
+  "include": ["content", "shared", "src", "tests/unit"]
 }

@@ -1,12 +1,13 @@
+import type { SceneDef, Header, Frame } from "./types";
 import { HB } from "./kit";
 
 /* ===== Scena 1 · Incapsulamento ===== */
-export const incaps: any = (() => {
+export const incaps: SceneDef = (() => {
   const M = { A: "02:00:00:00:00:0a", R0: "02:00:00:00:00:01", R1: "02:00:00:00:01:01", B: "02:00:00:00:01:50", BC: "ff:ff:ff:ff:ff:ff", Z: "00:00:00:00:00:00" };
   const IA = "192.168.1.10", IR0 = "192.168.1.1", IB = "10.0.0.80";
   const HTTP = { k: "HTTP", L: 7, b: 37, name: "HTTP", sum: "GET / HTTP/1.1", f: [["met", "Riga di richiesta", "GET / HTTP/1.1"], ["host", "Host", "b.example"], ["len", "Lunghezza", "37 byte"]] };
   const TCP = { k: "TCP", L: 4, b: 20, name: "TCP", sum: "porta 50123 → 80, Seq 1001, Ack 5001", f: [["sp", "Porta sorgente", "50123"], ["dp", "Porta destinazione", "80 (server web)"], ["seq", "Sequence number", "1001"], ["ack", "Acknowledgment number", "5001"], ["hlen", "Lunghezza intestazione", "20 byte (variabile: con le opzioni arriva fino a 60)"], ["flags", "Flag", "PSH, ACK"], ["win", "Window (rwnd)", "64240"], ["chk", "Checksum", "0x1c46 (su intestazione e dati)"]] };
-  const IP = (ttl, chk) => ({ k: "IP", L: 3, b: 20, name: "IPv4", sum: `${IA} → ${IB}, TTL ${ttl}`, f: [["ver", "Versione", "4"], ["ihl", "Lunghezza intestazione", "20 byte"], ["tot", "Lunghezza totale", "77 byte"], ["id", "Identification", "0x3a1f"], ["frag", "Flag e Fragment offset", "DF, offset 0"], ["ttl", "Time to live (TTL)", String(ttl)], ["proto", "Protocol", "6 (TCP)"], ["chk", "Header checksum", chk + " (solo intestazione)"], ["src", "Indirizzo IP sorgente", IA], ["dst", "Indirizzo IP destinazione", IB]] });
+  const IP = (ttl: number, chk: string): Header => ({ k: "IP", L: 3, b: 20, name: "IPv4", sum: `${IA} → ${IB}, TTL ${ttl}`, f: [["ver", "Versione", "4"], ["ihl", "Lunghezza intestazione", "20 byte"], ["tot", "Lunghezza totale", "77 byte"], ["id", "Identification", "0x3a1f"], ["frag", "Flag e Fragment offset", "DF, offset 0"], ["ttl", "Time to live (TTL)", String(ttl)], ["proto", "Protocol", "6 (TCP)"], ["chk", "Header checksum", chk + " (solo intestazione)"], ["src", "Indirizzo IP sorgente", IA], ["dst", "Indirizzo IP destinazione", IB]] });
   const ip64 = IP(64, "0xb1e2"), ip63 = IP(63, "0xb2e2");
   const e1 = HB.eth(M.A, M.R0, "0x0800 (IPv4)"), e2 = HB.eth(M.R1, M.B, "0x0800 (IPv4)");
   const f1 = HB.fcs("0x8f3a91c2"), f2 = HB.fcs("0x27d4e05b");

@@ -1,10 +1,10 @@
 // Content and lookups shared by the screens.
 import { bundledContent as CONTENT } from "../content/bundled";
-import type { Chapter } from "../../shared/content-types";
+import type { Chapter, CourseItem, Quiz } from "../../shared/content-types";
 
 export const QUIZ = CONTENT.quiz;
 export const { topics: TOPICS, topicLayer: TL } = CONTENT;
-export const BY = Object.fromEntries(QUIZ.map(q => [q.n, q]));
+export const BY: Record<string, Quiz> = Object.fromEntries(QUIZ.map(q => [q.n, q]));
 
 /* collegamenti quiz → scena (fase 3 li estenderà a tutti i quiz) */
 export const { sceneLinks: SCLINK, sceneTodo: SCTODO } = CONTENT;
@@ -15,5 +15,5 @@ QUIZ.forEach(q => { if (SCLINK[q.n]) q.sc = SCLINK[q.n]; else if (q.dup && SCLIN
    ["f", formula, caption] · ["tbl", [head], [[cells]]] · ["scene", id, step, opt|null, caption]. md = text with **bold**.
    Chapter quizzes = quizzes whose Mappa card is in `maps` or whose scene is in `scenes`. Progress: S.cs = {id: timestamp}. */
 export const { courseParts: CO_PARTS, course: COURSE } = CONTENT;
-export const CO_BY = Object.fromEntries(COURSE.map(c => [c.id, c]));
+export const CO_BY: Record<string, CourseItem> = Object.fromEntries(COURSE.map(c => [c.id, c]));
 export const CO_CHAPTERS = COURSE.filter((c): c is Chapter => "n" in c && !!c.n);

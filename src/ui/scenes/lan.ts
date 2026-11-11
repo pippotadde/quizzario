@@ -1,15 +1,18 @@
+import type { SceneDef, Step, Header } from "./types";
 import { HB } from "./kit";
 
 /* ===== Scena 2 · LAN con ARP, ICMP (e DNS), su switch o su bus ===== */
-export const lan: any = {
+/** What travels in a frame of the LAN scene. */
+interface LanOpts { c: string; src: string; dst: string; proto: string; info: string; mac?: string[]; keep?: string[]; bcTo?: string }
+export const lan: SceneDef = {
   id: "lan", title: "LAN: ARP, ping e sniffer", tag: "Livelli 2–3", sub: "Il metodo d'esame passo per passo: nome, AND con la maschera, ARP, traffico vero, cosa vede lo sniffer. Su switch o su bus.",
   vars: [["scen", "Scenario", [["stessa", "Stessa LAN"], ["nome", "Nome, oltre il gateway"], ["web", "Pagina web"]]], ["med", "Mezzo", [["sw", "Switch"], ["bus", "Bus (hub)"]]]],
   def: { scen: "stessa", med: "sw" },
   build(o) {
     const sw = o.med === "sw", nome = o.scen !== "stessa", web = o.scen === "web";
-    const MAC = { H1: "02:00:00:00:00:0a", H2: "02:00:00:00:00:14", H3: "02:00:00:00:00:1e", R: "02:00:00:00:00:01", RW: "02:00:00:00:01:01", DNS: "02:00:00:00:01:35", WEB: "02:00:00:00:01:50" };
-    const IPS = { H1: "192.168.1.10", H2: "192.168.1.20", H3: "192.168.1.30", R: "192.168.1.1", DNS: "10.0.0.53", WEB: "10.0.0.80" };
-    const PORT = { H1: 1, H2: 2, H3: 3, R: 4 }, LANH = ["H1", "H2", "H3", "R"], BC = "ff:ff:ff:ff:ff:ff";
+    const MAC: Record<string, string> = { H1: "02:00:00:00:00:0a", H2: "02:00:00:00:00:14", H3: "02:00:00:00:00:1e", R: "02:00:00:00:00:01", RW: "02:00:00:00:01:01", DNS: "02:00:00:00:01:35", WEB: "02:00:00:00:01:50" };
+    const IPS: Record<string, string> = { H1: "192.168.1.10", H2: "192.168.1.20", H3: "192.168.1.30", R: "192.168.1.1", DNS: "10.0.0.53", WEB: "10.0.0.80" };
+    const PORT: Record<string, number> = { H1: 1, H2: 2, H3: 3, R: 4 }, LANH = ["H1", "H2", "H3", "R"], BC = "ff:ff:ff:ff:ff:ff";
     const nodes = [
       { id: "H1", name: "H1", sub: ".10", x: 46, y: 62, icon: "pc" },
       { id: "H3", name: "H3 sniffer", sub: ".30", x: 46, y: 160, icon: "sniff" },
@@ -20,26 +23,26 @@ export const lan: any = {
       { id: "DNS", name: "DNS", sub: "10.0.0.53", x: 300, y: 50, icon: "server" },
       { id: "WEB", name: "www.esempio.it", short: "WEB", sub: "10.0.0.80", x: 300, y: 268, icon: "server" }];
     const links = [["H1", "S"], ["H2", "S"], ["H3", "S"], ["R", "S"], ["R", "C"], ["C", "DNS"], ["C", "WEB"]].map(([a, b]) => ({ id: a + "-" + b, a, b }));
-    const arpH1 = [], swT = [], newRows = new Set();
+    const arpH1: string[][] = [], swT: [string, number][] = [], newRows = new Set<string>();
     const tb = () => { const t = [{ id: "arp", t: "Cache ARP di H1", r: arpH1.map(r => [...r, newRows.has("arp" + r[0])]) }];
       if (sw) t.push({ id: "sw", t: "Tabella dello switch (MAC → porta)", r: swT.map(r => [r[0], "porta " + r[1], newRows.has("sw" + r[0])]) });
       newRows.clear(); return t; };
-    const learn = n => { if (sw && !swT.some(r => r[0] === MAC[n])) { swT.push([MAC[n], PORT[n]]); newRows.add("sw" + MAC[n]); } };
-    const arpAdd = n => { arpH1.push([IPS[n], MAC[n]]); newRows.add("arp" + IPS[n]); };
+    const learn = (n: string) => { if (sw && !swT.some(r => r[0] === MAC[n])) { swT.push([MAC[n], PORT[n]]); newRows.add("sw" + MAC[n]); } };
+    const arpAdd = (n: string) => { arpH1.push([IPS[n], MAC[n]]); newRows.add("arp" + IPS[n]); };
     let t = 0; const T = () => (t += 0.137 + (t * 7 % 0.09)).toFixed(3).replace(".", ",");
     /* trama sulla LAN: chi la riceve dipende dal mezzo e dalla tabella dello switch */
-    const lan = (src, dst, opts) => {
+    const lan = (src: string, dst: string, opts: LanOpts) => {
       const bc = dst === "BC", known = sw && !bc && swT.some(r => r[0] === MAC[dst]);
       learn(src);
       const to = bc || !known ? LANH.filter(n => n !== src) : [dst];
       const keep = opts.keep || (bc ? [] : [dst]);
       const moves = to.map(n => ({ p: [src, "S", n], c: opts.c, drop: !keep.includes(n) }));
-      return { moves, fr: { from: src, to: bc ? opts.bcTo : dst, c: opts.c, bc: bc ? 1 : 0, on: "lan", seen: to, t: T(), src: opts.src, dst: opts.dst, proto: opts.proto, info: opts.info, mac: opts.mac }, flood: to.length > 1 };
+      return { moves, fr: { from: src, to: bc && opts.bcTo ? opts.bcTo : dst, c: opts.c, bc: bc ? 1 : 0, on: "lan", seen: to, t: T(), src: opts.src, dst: opts.dst, proto: opts.proto, info: opts.info, mac: opts.mac }, flood: to.length > 1 };
     };
-    const wan = (a, b, opts) => ({ moves: [{ p: a === "R" ? ["R", "C", b] : [a, "C", "R"], c: opts.c }], fr: { from: a, to: b, c: opts.c, on: "wan", seen: [b], t: T(), src: opts.src, dst: opts.dst, proto: opts.proto, info: opts.info, mac: opts.mac } });
-    const swTxt = (f, dst) => sw ? (f.flood ? `Lo switch impara da quale porta arriva il MAC sorgente e, ${dst === "BC" ? "visto il MAC destinazione broadcast" : "non conoscendo ancora la porta della destinazione"}, inoltra la trama su **tutte le porte tranne quella di arrivo** (flooding).` : `Lo switch conosce la porta del MAC di destinazione (lo ha imparato prima): inoltra la trama **solo su quella porta**. Le altre porte non la vedono.`) : `Sul bus il segnale arriva **fisicamente a tutti** gli host: ognuno legge il MAC di destinazione e scarta la trama se non è sua.`;
-    const steps = [];
-    const S = st => { st.tb = tb(); steps.push(st); };
+    const wan = (a: string, b: string, opts: LanOpts) => ({ moves: [{ p: a === "R" ? ["R", "C", b] : [a, "C", "R"], c: opts.c }], fr: { from: a, to: b, c: opts.c, on: "wan", seen: [b], t: T(), src: opts.src, dst: opts.dst, proto: opts.proto, info: opts.info, mac: opts.mac } });
+    const swTxt = (f: Partial<Step>, dst: string) => sw ? (f.flood ? `Lo switch impara da quale porta arriva il MAC sorgente e, ${dst === "BC" ? "visto il MAC destinazione broadcast" : "non conoscendo ancora la porta della destinazione"}, inoltra la trama su **tutte le porte tranne quella di arrivo** (flooding).` : `Lo switch conosce la porta del MAC di destinazione (lo ha imparato prima): inoltra la trama **solo su quella porta**. Le altre porte non la vedono.`) : `Sul bus il segnale arriva **fisicamente a tutti** gli host: ognuno legge il MAC di destinazione e scarta la trama se non è sua.`;
+    const steps: Step[] = [];
+    const S = (st: Step) => { st.tb = tb(); steps.push(st); };
     const fcsv = ["0x6a1d2f90", "0x13c0b7e4", "0x9e44a0c1", "0x2b7f19d3", "0xd05c6e28", "0x71aa03bf"]; let fi = 0;
     const F = () => HB.fcs(fcsv[fi++ % fcsv.length]);
     const target = nome ? "R" : "H2";
@@ -57,7 +60,7 @@ export const lan: any = {
     arpAdd(target);
     S({ ...f, at: target, sl: "ARP risposta", title: `${nome ? "R" : "H2"} risponde con il suo MAC`, pkt: [HB.eth(MAC[target], MAC.H1, "0x0806 (ARP)"), HB.arp(2, MAC[target], IPS[target], MAC.H1, IPS.H1), F()],
       text: `${nome ? "R" : "H2"} risponde in **unicast** a H1. H1 salva la coppia IP–MAC nella cache ARP.|${swTxt(f, "H1")}` });
-    const icmpPair = (dstName, dstIP, viaR) => {
+    const icmpPair = (dstName: string, dstIP: string, viaR: boolean) => {
       const toMac = viaR ? MAC.R : MAC.H2, dstLan = viaR ? "R" : "H2";
       let g: any = lan("H1", dstLan, { c: "icmp", src: IPS.H1, dst: dstIP, proto: "ICMP", info: "Echo (ping) request", mac: [MAC.H1, toMac] });
       S({ ...g, at: "H1", sl: "Echo Request", title: `Ping: Echo Request verso ${dstName}`, pkt: [HB.eth(MAC.H1, toMac, "0x0800 (IPv4)"), HB.ip(IPS.H1, dstIP, 64, "1 (ICMP)", "0x7c2e"), HB.icmp(0, 1), F()],
@@ -91,10 +94,10 @@ export const lan: any = {
       S({ at: "H1", sl: "AND: fuori rete", title: "Ora H1 ha l'IP: di nuovo il metodo", pkt: [],
         text: "**2) 10.0.0.80 è nella mia rete?** No: va al gateway R.|**3) Conosco il MAC di R?** Sì, è già nella cache ARP. **Niente nuova richiesta ARP.** Si passa subito " + (web ? "alla connessione TCP." : "al ping.") });
       if (web) {
-        const tH = (sp, dp, seq, ack, flags) => ({ k: "TCP", L: 4, b: 20, name: "TCP", sum: `[${flags}] porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", String(sp)], ["dp", "Porta destinazione", String(dp)], ["seq", "Sequence number", String(seq)], ["ack", "Acknowledgment number", ack ? String(ack) : "— (flag ACK spento)"], ["flags", "Flag", flags]] });
+        const tH = (sp: number, dp: number, seq: number, ack: number, flags: string): Header => ({ k: "TCP", L: 4, b: 20, name: "TCP", sum: `[${flags}] porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", String(sp)], ["dp", "Porta destinazione", String(dp)], ["seq", "Sequence number", String(seq)], ["ack", "Acknowledgment number", ack ? String(ack) : "— (flag ACK spento)"], ["flags", "Flag", flags]] });
         const GET = { k: "HTTP", L: 7, b: 30, name: "HTTP", sum: "GET / HTTP/1.1", f: [["met", "Riga di richiesta", "GET / HTTP/1.1"], ["host", "Host", "www.esempio.it"]] };
         const OK = { k: "HTTP", L: 7, b: 40, name: "HTTP", sum: "HTTP/1.1 200 OK", f: [["st", "Riga di stato", "HTTP/1.1 200 OK"], ["ct", "Content-Type", "text/html"]] };
-        const hop = (up, onLan, c, info, l4, app, sl, title, text) => {
+        const hop = (up: number, onLan: number, c: string, info: string, l4: Header, app: { k: string; L: number; b: number; name: string; sum: string; f: string[][]; }|null, sl: string, title: string, text: string) => {
           const proto = c === "http" ? "HTTP" : "TCP", ttl = onLan === up ? 64 : 63;
           const ipS = up ? IPS.H1 : IPS.WEB, ipD = up ? IPS.WEB : IPS.H1;
           let g, m;
@@ -115,10 +118,10 @@ export const lan: any = {
         hop(0, 1, "http", "HTTP/1.1 200 OK", tH(80, 50123, 5001, 1038, "PSH, ACK"), OK, "R consegna la pagina", "La pagina arriva a H1", "R consegna la risposta a H1: il browser mostra la pagina. Poi H1 conferma con un ACK e prima o poi la connessione si chiude con i FIN.");
       } else icmpPair("www.esempio.it", IPS.WEB, true);
     }
-    const h3 = steps.filter(s => s.fr && s.fr.on === "lan" && s.fr.seen.includes("H3")).length, tot = steps.filter(s => s.fr && s.fr.on === "lan").length;
+    const h3 = steps.filter(s => s.fr && s.fr.on === "lan" && (s.fr.seen || []).includes("H3")).length, tot = steps.filter(s => s.fr && s.fr.on === "lan").length;
     S({ at: "H3", sl: "cosa vede H3", title: "5) Cosa ha visto lo sniffer su H3?", pkt: [],
       text: sw ? `Con lo **switch** H3 ha visto **${h3} trama su ${tot}** passate sulla LAN: solo la richiesta ARP in broadcast. Tutte le altre erano unicast verso MAC che lo switch aveva già imparato, quindi sono uscite solo dalla porta giusta.|Lo switch separa i domini di collisione ed elabora tutte le trame che riceve, ma inoltra in modo selettivo.` : `Con il **bus** (o un hub) H3 ha visto **tutte le ${tot} trame** passate sulla LAN: il mezzo è condiviso, il segnale arriva a tutti. Lo sniffer in modalità promiscua le legge anche se non sono sue.|Le trame fuori dalla LAN (oltre il router) non le vede mai: il router non inoltra i broadcast e separa le LAN.` });
     return { nodes, links, steps, lanes: nome ? ["H1", "H2", "H3", "R", "DNS", "WEB"] : ["H1", "H2", "H3", "R"],
-      sniff: [{ id: "H3", label: "H3", test: fr => fr.seen.includes("H3") }, { id: "H2", label: "H2", test: fr => fr.seen.includes("H2") }, { id: "all", label: "Tutto", test: () => true }], defSniff: "H3", topo: true };
+      sniff: [{ id: "H3", label: "H3", test: fr => (fr.seen || []).includes("H3") }, { id: "H2", label: "H2", test: fr => (fr.seen || []).includes("H2") }, { id: "all", label: "Tutto", test: () => true }], defSniff: "H3", topo: true };
   }
 };

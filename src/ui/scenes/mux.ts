@@ -1,10 +1,11 @@
+import type { PanelData, SceneDef, Step, StepIn, StepTable, Frame } from "./types";
 import { esc } from "../dom";
 
-export function muxPanel(pn) {
+export function muxPanel(pn: PanelData | undefined) {
   if (!pn) return "";
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
+  const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
   const C = ["#62a8ff", "#ffb454", "#4fe0a8"], H = "fill:#f7d154;font-weight:700;font-size:11px";
-  const AR = (x1, y1, x2, y2, c, dash?) => { const a = Math.atan2(y2 - y1, x2 - x1), hx = x2 - 7 * Math.cos(a), hy = y2 - 7 * Math.sin(a);
+  const AR = (x1: number, y1: number, x2: number, y2: number, c: string, dash?: number|undefined) => { const a = Math.atan2(y2 - y1, x2 - x1), hx = x2 - 7 * Math.cos(a), hy = y2 - 7 * Math.sin(a);
     return `<line x1="${x1}" y1="${y1}" x2="${hx}" y2="${hy}" stroke="${c}" stroke-width="2"${dash ? ` stroke-dasharray="4 3"` : ""}/><path d="M${x2},${y2}L${hx - 4 * Math.sin(a)},${hy + 4 * Math.cos(a)}L${hx + 4 * Math.sin(a)},${hy - 4 * Math.cos(a)}z" fill="${c}"/>`; };
   let s = "";
   if (pn.k === "def") {
@@ -60,21 +61,21 @@ export function muxPanel(pn) {
     [["Switch → porta d'uscita", "multiplazione", 225], ["Stazione base → terminali", "un trasmettitore", 210], ["Satellite TV a tutti", "diffusione", 210], ["Centrale telefonica", "commutazione", 210]].forEach(([t, w, q], k) => s += T(188, 128 + k * 26, "✕ " + t, `fill:var(--st-ink);font-weight:${q === pn.q ? 700 : 400}`) + T(200, 140 + k * 26, w, "fill:var(--st-mut);font-size:8.5px"));
   }
   const n = (pn.lines || []).length, y0 = 300 - n * 15;
-  (pn.lines || []).forEach((l, k) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
+  (pn.lines || []).forEach((l: unknown, k: number) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
   return s;
 }
-export const MUXQ = { items: [["Smartphone che trasmettono verso la stazione base", "a", "Tanti trasmettitori in punti diversi sullo stesso canale verso un ricevitore."], ["Stazione base che trasmette verso i terminali", "n", "Un solo trasmettitore verso molti: è diffusione (o multiplazione), non accesso multiplo."], ["Switch che trasmette sulla sua porta di uscita", "n", "Lo switch è l'unico trasmettitore su quel link: mette in fila i pacchetti, quindi è multiplazione."], ["Stazioni ALOHA che trasmettono verso il master", "a", "Più stazioni condividono lo stesso canale radio: serve il protocollo ALOHA per regolare l'accesso."], ["PC con Wi-Fi che trasmettono verso l'access point", "a", "Più stazioni sullo stesso canale radio, regolate da CSMA/CA."], ["Satellite che trasmette la TV a tutti", "n", "Un solo trasmettitore che irradia verso tutti: diffusione."], ["Centrale locale di telefonia fissa", "n", "La centrale commuta le chiamate: è commutazione, non condivisione di un canale."]], sel: {},
+export const MUXQ: { items: [string, string, string][]; sel: Record<number, string | undefined>; html(): string; bind(): void } = { items: [["Smartphone che trasmettono verso la stazione base", "a", "Tanti trasmettitori in punti diversi sullo stesso canale verso un ricevitore."], ["Stazione base che trasmette verso i terminali", "n", "Un solo trasmettitore verso molti: è diffusione (o multiplazione), non accesso multiplo."], ["Switch che trasmette sulla sua porta di uscita", "n", "Lo switch è l'unico trasmettitore su quel link: mette in fila i pacchetti, quindi è multiplazione."], ["Stazioni ALOHA che trasmettono verso il master", "a", "Più stazioni condividono lo stesso canale radio: serve il protocollo ALOHA per regolare l'accesso."], ["PC con Wi-Fi che trasmettono verso l'access point", "a", "Più stazioni sullo stesso canale radio, regolate da CSMA/CA."], ["Satellite che trasmette la TV a tutti", "n", "Un solo trasmettitore che irradia verso tutti: diffusione."], ["Centrale locale di telefonia fissa", "n", "La centrale commuta le chiamate: è commutazione, non condivisione di un canale."]], sel: {},
   html() { return `<div class="muxq">${this.items.map(([t, a, e], k) => { const v = this.sel[k];
     return `<div class="r"><p>${esc(t)}</p><div class="bb"><button type="button" data-k="${k}" data-v="a" aria-pressed="${v === "a"}">Accesso multiplo</button><button type="button" data-k="${k}" data-v="n" aria-pressed="${v === "n"}">Non lo è</button></div>${v ? `<div class="${v === a ? "ok" : "ko"}">${v === a ? "Giusto. " : "No. "}${esc(e)}</div>` : ""}</div>`; }).join("")}</div>`; },
-  bind() { document.querySelectorAll<HTMLElement>(".muxq button").forEach(b => b.onclick = () => { MUXQ.sel[+b.dataset.k] = b.dataset.v; const box = b.closest(".muxq"); box.outerHTML = MUXQ.html(); MUXQ.bind(); }); }
+  bind() { document.querySelectorAll<HTMLElement>(".muxq button").forEach(b => b.onclick = () => { MUXQ.sel[+b.dataset.k!] = b.dataset.v; const box = b.closest(".muxq")!; box.outerHTML = MUXQ.html(); MUXQ.bind(); }); }
 };
-export const mux: any = (() => {
+export const mux: SceneDef = (() => {
   const nodes = [{ id: "T", name: "Sorgenti", short: "Sorg.", sub: "", x: 56, y: 46, icon: "pc" }, { id: "R", name: "Ricevitore", short: "Rx", sub: "", x: 304, y: 46, icon: "pc" }];
   const links = [{ id: "T-R", a: "T", b: "R" }];
-  const tab = (t, r) => [{ id: "t", t, r }];
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
   const D = [{ p: ["T", "R"], c: "data" }];
-  const st = o => Object.assign({ at: "T", pkt: [], sx: "Nessuna trama: qui conta come si divide il canale." }, o);
-  const steps = [
+  const st = (o: StepIn): Step => Object.assign({ at: "T", pkt: [], sx: "Nessuna trama: qui conta come si divide il canale." }, o);
+  const steps: Step[] = [
     st({ sl: "due problemi", title: "Multiplazione e accesso multiplo: due problemi diversi", pn: { k: "def", lines: ["Multiplazione: i flussi si incontrano in un punto solo", "Accesso multiplo: i trasmettitori sono sparsi"] },
       tb: tab("La differenza", [["Multiplazione", "più flussi su un canale, con UN trasmettitore che li mette insieme", true], ["Accesso multiplo", "più trasmettitori, in punti diversi, sullo stesso canale", true], ["Chi decide", "multiplazione: il multiplatore · accesso multiplo: un protocollo MAC"], ["Commutazione", "altra cosa: come si attraversa la rete da nodo a nodo"]]),
       text: "Più sorgenti vogliono usare **lo stesso canale**. Ci sono due casi diversi.|**Multiplazione**: i flussi arrivano tutti in **un punto solo** (un multiplatore, un nodo, uno switch) e lì **un solo trasmettitore** li mette sul canale. Sa tutto di tutti, quindi organizza lui.|**Accesso multiplo**: i trasmettitori sono **tanti, in punti diversi**, e condividono lo stesso canale verso un ricevitore. Nessuno vede le code degli altri: serve un **protocollo di accesso** (ALOHA, CSMA…) per non sovrapporsi.|Non confondere con la **commutazione**, che riguarda come i dati attraversano la rete da un nodo all'altro." }),

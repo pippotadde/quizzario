@@ -1,14 +1,15 @@
+import type { PanelData, SceneDef, Step, StepIn, StepTable } from "./types";
 import { esc } from "../dom";
 
 /* ===== Scena 27 · Bridge: partizione della LAN e bridge in parallelo a un router (fase 4, blocco 22) ===== */
-export function bridgePanel(pn) {
+export function bridgePanel(pn: PanelData | undefined) {
   if (!pn) return "";
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
+  const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
   const HL = "#f7d154", OK = "#4fe0a8", KO = "#ff6b81", BL = "#62a8ff", PU = "#c792ea", OR = "#ffb454", MU = "var(--st-mut)", IN = "var(--st-ink)";
   let s = "";
-  const lan = (x1, x2, y, c, lab, n, top?) => { s += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${c}" stroke-width="3"/>`; lab.split("|").forEach((l, k) => s += top ? T(top === "s" ? x1 : x2, y - 10, l, `fill:${c};font-size:9px;font-weight:700`, top === "s" ? "start" : "end") : T((x1 + x2) / 2, y + 32 + k * 12, l, `fill:${c};font-size:9px;font-weight:${k ? 400 : 700}`, "middle"));
+  const lan = (x1: number, x2: number, y: number, c: string, lab: string, n: number, top?: string|undefined) => { s += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${c}" stroke-width="3"/>`; lab.split("|").forEach((l, k: number) => s += top ? T(top === "s" ? x1 : x2, y - 10, l, `fill:${c};font-size:9px;font-weight:700`, top === "s" ? "start" : "end") : T((x1 + x2) / 2, y + 32 + k * 12, l, `fill:${c};font-size:9px;font-weight:${k ? 400 : 700}`, "middle"));
     for (let k = 0; k < n; k++) { const x = x1 + 8 + k * (x2 - x1 - 16) / (n - 1); s += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 10}" stroke="${c}"/><rect x="${x - 5}" y="${y + 10}" width="10" height="8" rx="1.5" fill="${c}" fill-opacity=".6"/>`; } };
-  const box = (x, y, w, t, c) => `<rect x="${x - w / 2}" y="${y - 11}" width="${w}" height="22" rx="5" fill="var(--st-bg)"/><rect x="${x - w / 2}" y="${y - 11}" width="${w}" height="22" rx="5" fill="${c}" fill-opacity=".2" stroke="${c}"/>` + T(x, y + 4, t, `fill:${c};font-weight:700;font-size:9.5px`, "middle");
+  const box = (x: number, y: number, w: number, t: string, c: string) => `<rect x="${x - w / 2}" y="${y - 11}" width="${w}" height="22" rx="5" fill="var(--st-bg)"/><rect x="${x - w / 2}" y="${y - 11}" width="${w}" height="22" rx="5" fill="${c}" fill-opacity=".2" stroke="${c}"/>` + T(x, y + 4, t, `fill:${c};font-weight:700;font-size:9.5px`, "middle");
   if (pn.part) {
     s += T(8, 104, "Una LAN da 10 nodi divisa in due da un bridge", `fill:${HL};font-weight:700;font-size:11px`);
     lan(16, 152, 150, BL, "segmento 1|dominio di collisione 1", 5); lan(208, 344, 150, OK, "segmento 2|dominio di collisione 2", 5);
@@ -17,7 +18,7 @@ export function bridgePanel(pn) {
   }
   if (pn.loc) {
     s += T(8, 104, "Il guadagno dipende da dove va il traffico", `fill:${HL};font-weight:700;font-size:11px`);
-    const bar = (y, lab, loc, c) => { const W = 170; s += T(8, y + 12, lab, `fill:${IN};font-size:9.5px;font-weight:700`);
+    const bar = (y: number, lab: string, loc: number, c: string) => { const W = 170; s += T(8, y + 12, lab, `fill:${IN};font-size:9.5px;font-weight:700`);
       s += `<rect x="112" y="${y}" width="${W * loc}" height="16" rx="3" fill="${OK}" fill-opacity=".55"/><rect x="${112 + W * loc}" y="${y}" width="${W * (1 - loc)}" height="16" rx="3" fill="${KO}" fill-opacity=".45"/>`;
       s += T(112, y + 30, `locale ${Math.round(loc * 100)}% · attraversa il bridge ${Math.round((1 - loc) * 100)}%`, `fill:${MU};font-size:8.5px`) + T(338, y + 12, c, `fill:${loc > .5 ? OK : KO};font-weight:700;font-size:9.5px`, "end"); };
     bar(122, "traffico locale", .85, "meglio");
@@ -39,15 +40,15 @@ export function bridgePanel(pn) {
     s += T(180, toR ? 118 : 254, toR ? "filtra: il MAC del router sta sulla LAN A" : "ignora: il MAC non è il suo", `fill:${MU};font-size:9px`, "middle");
   }
   const n = (pn.lines || []).length, y0 = 300 - n * 15;
-  (pn.lines || []).forEach((l, k) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
+  (pn.lines || []).forEach((l: unknown, k: number) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
   return s;
 }
-export const bridge: any = (() => {
+export const bridge: SceneDef = (() => {
   const nodes = [{ id: "A", name: "LAN A", short: "A", sub: "segmento 1", x: 48, y: 46, icon: "switch" }, { id: "B", name: "Bridge", short: "Br", sub: "trasparente", x: 180, y: 46, icon: "switch" }, { id: "C", name: "LAN B", short: "B", sub: "segmento 2", x: 312, y: 46, icon: "switch" }];
   const links = [{ id: "A-B", a: "A", b: "B" }, { id: "B-C", a: "B", b: "C" }];
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const st = (o) => Object.assign({ at: "B", pkt: [], sx: "Qui conta dove passa il traffico, non i campi della trama." }, o);
-  const steps = [
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const st = (o: StepIn): Step => Object.assign({ at: "B", pkt: [], sx: "Qui conta dove passa il traffico, non i campi della trama." }, o);
+  const steps: Step[] = [
     st({ sl: "partizione con bridge", title: "Dividere una LAN con un bridge trasparente", pn: { part: 1, lines: ["Due segmenti, due domini di collisione", "Il bridge aggiunge un ritardo, i nodi non si accorgono di nulla"] },
       tb: tab("Cosa cambia con il bridge", [["Domini di collisione", "separati: uno per segmento"], ["Ritardo", "in più per le trame che attraversano il bridge (store-and-forward)"], ["Configurazione dei nodi", "nessuna modifica: il bridge è trasparente"], ["Dominio di broadcast", "uno solo: i broadcast passano"]]),
       text: "Una LAN Ethernet condivisa con **10 nodi** viene divisa in **due segmenti** collegati da un **bridge trasparente**.|Il bridge **separa i domini di collisione**: due nodi di segmenti diversi possono trasmettere insieme senza collidere. Riceve ogni trama per intero, la controlla e solo dopo la inoltra: le trame che lo attraversano subiscono un **ritardo in più**.|È **trasparente**: impara da solo dove stanno gli indirizzi MAC, quindi i nodi **non vanno riconfigurati**." }),

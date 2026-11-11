@@ -1,9 +1,13 @@
+import type { PanelData, SceneDef, Step, StepTable } from "./types";
 import { $, esc } from "../dom";
 
 /* ===== Scena 8 · Topologie (fase 4, blocco 3) ===== */
 export const TOPO = { kind: "anu", n: 10 };
-export function topoGraph(kind, n) {
-  const P = [], E = [], R = n > 7 ? 70 : 64, cx = 180, cy = 100;
+/** Options of the topology drawing: links to highlight or remove, nodes on, node radius, animated path. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type TopoDraw = Record<string, any>;
+export function topoGraph(kind: string, n: number) {
+  const P: number[][] = [], E: number[][] = [], R = n > 7 ? 70 : 64, cx = 180, cy = 100;
   const circ = () => { for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + 2 * Math.PI * i / n; P.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); } };
   if (kind === "full") { circ(); for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) E.push([i, j]); }
   else if (kind === "anu" || kind === "anb") { circ(); for (let i = 0; i < n; i++) E.push([i, (i + 1) % n]); }
@@ -11,40 +15,40 @@ export function topoGraph(kind, n) {
   else if (kind === "star") { P.push([cx, cy]); for (let i = 1; i < n; i++) { const a = -Math.PI / 2 + 2 * Math.PI * (i - 1) / (n - 1); P.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); E.push([0, i]); } }
   return { P, E, dir: kind === "anu" };
 }
-export function topoDist(n, E, dir) {
-  const adj = Array.from({ length: n }, () => []);
+export function topoDist(n: number, E: number[][], dir: boolean) {
+  const adj: number[][] = Array.from({ length: n }, () => []);
   for (const [a, b] of E) { adj[a].push(b); if (!dir) adj[b].push(a); }
   let sum = 0, cnt = 0;
   for (let s = 0; s < n; s++) { const d = Array(n).fill(-1); d[s] = 0; const q = [s];
-    while (q.length) { const u = q.shift(); for (const v of adj[u]) if (d[v] < 0) { d[v] = d[u] + 1; q.push(v); } }
+    while (q.length) { const u = q.shift()!; for (const v of adj[u]) if (d[v] < 0) { d[v] = d[u] + 1; q.push(v); } }
     for (let t = 0; t < n; t++) if (t !== s) { sum += d[t]; cnt++; } }
   return sum / cnt;
 }
-export const TK = { full: "Maglia completa", anu: "Anello unidirezionale", anb: "Anello bidirezionale", chain: "Albero a catena", star: "Stella (albero)" };
-export function topoInfo(kind, n) {
+export const TK: Record<string, string> = { full: "Maglia completa", anu: "Anello unidirezionale", anb: "Anello bidirezionale", chain: "Albero a catena", star: "Stella (albero)" };
+export function topoInfo(kind: string, n: number): { g: ReturnType<typeof topoGraph>; rows: [string, string][] } {
   const g = topoGraph(kind, n), D = topoDist(n, g.E, g.dir), M = g.E.length * (g.dir ? 1 : 2);
-  const f = x => (Math.round(x * 100) / 100).toString().replace(".", ",");
-  return { g, rows: [["Canali", `${g.E.length}${g.dir ? " unidirezionali" : " bidirezionali"}`], ["Formula", { full: "N(N−1)/2", anu: "N", anb: "N", chain: "N−1", star: "N−1" }[kind]],
-    ["Distanza media D", f(D) + " canali"], ["Traffico massimo M·C/D", `${f(M / D)} · C`], ["Guasto di un canale", { full: "nessun problema: restano altri percorsi", anu: "la rete si blocca: c'è un solo verso", anb: "regge: si gira dall'altra parte", chain: "la rete si divide in due", star: "un nodo resta isolato (se si rompe il centro, tutti)" }[kind]],
-    ["Instradamento", { full: "facile: c'è il canale diretto", anu: "banale: c'è una sola strada", anb: "facile: destra o sinistra", chain: "facile: un solo percorso", star: "facile: tutto passa dal centro" }[kind]]] };
+  const f = (x: number) => (Math.round(x * 100) / 100).toString().replace(".", ",");
+  return { g, rows: [["Canali", `${g.E.length}${g.dir ? " unidirezionali" : " bidirezionali"}`], ["Formula", ({ full: "N(N−1)/2", anu: "N", anb: "N", chain: "N−1", star: "N−1" } as Record<string, string>)[kind]],
+    ["Distanza media D", f(D) + " canali"], ["Traffico massimo M·C/D", `${f(M / D)} · C`], ["Guasto di un canale", ({ full: "nessun problema: restano altri percorsi", anu: "la rete si blocca: c'è un solo verso", anb: "regge: si gira dall'altra parte", chain: "la rete si divide in due", star: "un nodo resta isolato (se si rompe il centro, tutti)" } as Record<string, string>)[kind]],
+    ["Instradamento", ({ full: "facile: c'è il canale diretto", anu: "banale: c'è una sola strada", anb: "facile: destra o sinistra", chain: "facile: un solo percorso", star: "facile: tutto passa dal centro" } as Record<string, string>)[kind]]] };
 }
-export function topoPanel(pn) {
+export function topoPanel(pn: PanelData | undefined) {
   if (!pn) return "";
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${t}</text>`;
-  const draw = (P, E, o) => { o = o || {}; let s = `<defs><marker id="tpar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#62a8ff"/></marker></defs>`;
-    const key = (a, b) => Math.min(a, b) + "-" + Math.max(a, b), hl = new Set((o.hl || []).map(([a, b]) => key(a, b))), rm = new Set((o.rm || []).map(([a, b]) => key(a, b))), r = o.r || 10;
-    const seg = ([a, b], st, mk?) => { const [x1, y1] = P[a], [x2, y2] = P[b], L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+  const T = (x: number, y: number, t: string, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${t}</text>`;
+  const draw = (P: number[][], E: number[][], o?: TopoDraw) => { o = o || {}; let s = `<defs><marker id="tpar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#62a8ff"/></marker></defs>`;
+    const key = (a: number, b: number) => Math.min(a, b) + "-" + Math.max(a, b), hl = new Set((o.hl || []).map(([a, b]: number[]) => key(a, b))), rm = new Set((o.rm || []).map(([a, b]: number[]) => key(a, b))), r = o.r || 10;
+    const seg = ([a, b]: number[], st: string, mk?: string) => { const [x1, y1] = P[a], [x2, y2] = P[b], L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
       return `<line x1="${x1 + ux * r}" y1="${y1 + uy * r}" x2="${x2 - ux * (r + (mk ? 2 : 0))}" y2="${y2 - uy * (r + (mk ? 2 : 0))}" ${st}${mk ? ' marker-end="url(#tpar)"' : ""}/>`; };
     for (const e of E) { const k = key(e[0], e[1]);
       s += rm.has(k) ? seg(e, `stroke="#ff6b6b" stroke-width="2" stroke-dasharray="4 3"`) : seg(e, `stroke="${hl.has(k) ? "#4fe0a8" : "#3a5a9a"}" stroke-width="${hl.has(k) ? 3 : 1.6}"`, o.dir); }
     for (const e of (o.add || [])) s += seg(e, `stroke="#ffb454" stroke-width="3"`);
     for (const e of (o.rm || [])) { const [x1, y1] = P[e[0]], [x2, y2] = P[e[1]]; s += T((x1 + x2) / 2 + 4, (y1 + y2) / 2 - 4, "✕", "font-size:13px;fill:#ff6b6b;font-weight:700"); }
-    P.forEach(([x, y], i) => { const on = (o.on || []).includes(i);
+    P.forEach(([x, y]: number[], i: number) => { const on = (o.on || []).includes(i);
       s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${on ? "#173f30" : "#16305e"}" stroke="${on ? "#4fe0a8" : "#62a8ff"}" stroke-width="1.5"/>` + (o.lab === false ? "" : T(x, y + 3.5, o.lab ? o.lab[i] : String(i + 1), "font-size:9px", "middle")); });
-    if (o.path && !matchMedia("(prefers-reduced-motion: reduce)").matches) { const d = "M" + o.path.map(i => P[i].join(",")).join(" L");
+    if (o.path && !matchMedia("(prefers-reduced-motion: reduce)").matches) { const d = "M" + o.path.map((i: number) => P[i].join(",")).join(" L");
       s += `<circle r="5" fill="#ffb454"><animateMotion dur="${0.55 * (o.path.length - 1) + 0.6}s" repeatCount="indefinite" path="${d}"/></circle>`; }
     return s; };
-  const lines = (ls, y0?) => (ls || []).map((l, k) => T(14, (y0 || 214) + k * 16, l, k === ls.length - 1 ? "fill:#4fe0a8;font-weight:700" : "")).join("");
+  const lines = (ls: string[] | undefined, y0?: number) => (ls || []).map((l: string, k: number) => T(14, (y0 || 214) + k * 16, l, k === ls!.length - 1 ? "fill:#4fe0a8;font-weight:700" : "")).join("");
   let s = "";
   if (pn.k === "g") { const g = pn.P ? { P: pn.P, E: pn.E, dir: pn.dir } : topoGraph(pn.kind, pn.n);
     s += `<text class="wlab" x="14" y="16">${pn.top}</text>` + draw(g.P, pn.E2 || g.E, { dir: g.dir, hl: pn.hl, rm: pn.rm, add: pn.add, on: pn.on, path: pn.path, lab: pn.lab }) + lines(pn.lines); }
@@ -54,12 +58,12 @@ export function topoPanel(pn) {
       s += `<rect x="${x + 3}" y="${232 - h}" width="${bw - 6}" height="${h}" rx="2" fill="${d === 5 ? "#173f30" : "#16305e"}" stroke="${d === 5 ? "#4fe0a8" : "#62a8ff"}"/>` + T(x + bw / 2, 244, String(d), "font-size:9px;fill:var(--st-mut)", "middle"); }
     s += T(14, 258, "salti dal nodo 1 verso i nodi 2…10 (uno per barra)", "font-size:9.5px;fill:var(--st-mut)") + lines(pn.lines, 276); }
   else if (pn.k === "cap") { s += `<text class="wlab" x="14" y="16">${pn.top}</text>`;
-    pn.bars.forEach(([lab, M, D, v], k) => { const y = 40 + k * 62, w = Math.min(320, v / pn.max * 320);
+    pn.bars.forEach(([lab, M, D, v]: [string, number, number, number], k: number) => { const y = 40 + k * 62, w = Math.min(320, v / pn.max * 320);
       s += T(14, y, lab, "font-size:10.5px;font-weight:700") + T(14, y + 14, `${M} canali unidirezionali · D = ${String(D).replace(".", ",")}`, "fill:var(--st-mut)") +
         `<rect x="14" y="${y + 22}" width="${w}" height="16" rx="3" fill="${k === pn.best ? "#173f30" : "#16305e"}" stroke="${k === pn.best ? "#4fe0a8" : "#62a8ff"}"/>` + T(w > 260 ? 8 + w : 20 + w, y + 34, `${String(v).replace(".", ",")} · C`, "font-size:9.5px" + (w > 260 ? ";font-weight:700" : ""), w > 260 ? "end" : ""); });
     s += lines(pn.lines, 236); }
   else if (pn.k === "two") { const L = topoGraph("anb", 6), R2 = topoGraph("chain", 6);
-    const sh = (P, dx, sc) => P.map(([x, y]) => [180 + (x - 180) * sc + dx, 100 + (y - 100) * sc]);
+    const sh = (P: number[][], dx: number, sc: number) => P.map(([x, y]) => [180 + (x - 180) * sc + dx, 100 + (y - 100) * sc]);
     const PL = sh(L.P, -88, .82), PR = [[195, 62], [195, 142], [240, 102], [285, 102], [330, 67], [330, 137]];
     s += `<text class="wlab" x="14" y="16">${pn.top}</text>` + T(92, 186, "T1: anello, D = 1,8", "font-size:9.5px", "middle") + T(262, 186, "T2: D ≈ 2,07", "font-size:9.5px", "middle");
     s += draw(PL, L.E, { r: 9, on: [0, 3], hl: [[0, 1], [1, 2], [2, 3]], path: [0, 1, 2, 3] });
@@ -79,14 +83,14 @@ export const TOPOCALC = {
   }
 };
 export function topoCalcOut() { return `<dl>${topoInfo(TOPO.kind, TOPO.n).rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>`; }
-export const topo: any = (() => {
+export const topo: SceneDef = (() => {
   const nodes = [{ id: "T", name: "Rete", short: "Rete", sub: "", x: -80, y: -80, icon: "none" }];
-  const links = [];
+  const links: never[] = [];
   const SX = "Nessun pacchetto da analizzare: qui conta la forma della rete.";
-  const tab = (t, r) => [{ id: "t", t, r }];
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
   const TREE = { P: [[180, 34], [110, 84], [250, 84], [70, 140], [150, 140], [290, 140]], E: [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5]] };
   const MESH = { P: [[60, 50], [180, 34], [300, 50], [60, 140], [180, 150], [300, 140]], E: [[0, 1], [1, 2], [0, 3], [1, 3], [1, 4], [1, 5], [2, 5], [3, 4], [4, 5], [0, 4]] };
-  const steps = [
+  const steps: Step[] = [
     { at: "T", sl: "maglia completa", title: "Maglia completamente connessa: tutti con tutti", pkt: [], sx: SX,
       pn: { k: "g", kind: "full", n: 5, on: [0, 2], hl: [[0, 2]], path: [0, 2], top: "MAGLIA COMPLETA, N = 5", lines: ["Ogni nodo ha N − 1 = 4 canali, uno per ogni altro nodo", "N · (N − 1) conta ogni canale due volte (da un capo e dall'altro)", "Canali = N(N − 1)/2 = 5 · 4 / 2 = 10"] },
       tb: tab("Maglia completa", [["Canali", "N(N−1)/2: tanti", true], ["Guasti", "ottima tolleranza: ci sono altri percorsi"], ["Instradamento", "facile: si usa il canale diretto"]]),

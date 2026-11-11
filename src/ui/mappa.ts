@@ -4,19 +4,21 @@ import MAPPA_HTML from "../mappa/mappa.html?raw";
 import { S, save, pool, hist, isWrongNow } from "./store";
 import { $, toast } from "./dom";
 import { renderHome } from "./home";
-import { show, navSync } from "./nav";
+import { show, navSync, type Screen } from "./nav";
 import { start } from "./quiz";
+
+import type { FromMappa, ToMappa } from "../../shared/mappa-messages";
 
 /* ---------- mappa dei protocolli (sezione con i dati dell'amica, in un iframe) ---------- */
 export const MPT = CONTENT.mappaTitles;
 export const MP_TOTAL = Object.keys(MPT).length;
-let mapFrame = null, mapPending = null, mapFrom = "home";
-export let mapReady = false, mapCur = null;
-export const setMapCur = id => { mapCur = id; };
-export function mapSend(o) { if (mapFrame && mapReady) mapFrame.contentWindow.postMessage(Object.assign({ qzMap: 1 }, o), "*"); }
-export function openMappa(id) {
-  const cur = ["home", "allena", "quiz", "results", "corso"].find(x => !$(x).hidden) || "home";
-  if (cur !== "mappa") mapFrom = cur;
+let mapFrame: HTMLIFrameElement | null = null, mapPending: string | null = null, mapFrom: Screen = "home";
+export let mapReady = false, mapCur: string | null = null;
+export const setMapCur = (id: string | null): void => { mapCur = id; };
+export function mapSend(o: ToMappa): void { if (mapFrame && mapReady) mapFrame.contentWindow!.postMessage(Object.assign({ qzMap: 1 }, o), "*"); }
+export function openMappa(id: string | null): void {
+  const cur = (["home", "allena", "quiz", "results", "corso"] as const).find(x => !$(x).hidden) || "home";
+  mapFrom = cur;
   if (id) mapCur = id;
   show("mappa");
   if (!mapFrame) {
@@ -33,10 +35,10 @@ export function openMappa(id) {
 export function initMappa() {
   window.addEventListener("message", e => {
     if (!mapFrame || e.source !== mapFrame.contentWindow) return;
-    const d = e.data || {}; if (!d.qzMap) return;
+    const d: FromMappa = e.data || {}; if (!d.qzMap) return;
     if (d.type === "ready") { mapReady = true; mapSend({ type: "init", theme: S.theme, seen: Object.keys(S.ms || {}), open: mapPending }); mapPending = null; }
-    else if (d.type === "nav") { mapCur = d.id && MPT[d.id] ? d.id : null; if (!$("mappa").hidden) navSync(); }
-    else if (d.type === "seen" && d.id) { S.ms = S.ms || {}; if (!S.ms[d.id]) { S.ms[d.id] = Date.now(); save(); } }
+    else if (d.type === "nav") { mapCur = typeof d.id === "string" && MPT[d.id] ? d.id : null; if (!$("mappa").hidden) navSync(); }
+    else if (d.type === "seen" && typeof d.id === "string" && d.id) { S.ms = S.ms || {}; if (!S.ms[d.id]) { S.ms[d.id] = Date.now(); save(); } }
     else if (d.type === "quiz" && Array.isArray(d.ids)) {
       const ids = new Set(d.ids), qs = pool(q => ids.has(q.n));
       if (!qs.length) { toast("Nessun quiz disponibile con le impostazioni attuali"); return; }
@@ -46,5 +48,5 @@ export function initMappa() {
   });
   $("mapBack").onclick = () => { if (mapFrom === "home" || mapFrom === "allena") { show(mapFrom); renderHome(); } else show(mapFrom); };
   $("mapOpen").onclick = () => openMappa(null);
-  document.addEventListener("click", e => { const b = (e.target as Element).closest && (e.target as Element).closest<HTMLElement>("[data-mp]"); if (b) openMappa(b.dataset.mp); });
+  document.addEventListener("click", e => { const b = (e.target as Element).closest && (e.target as Element).closest<HTMLElement>("[data-mp]"); if (b) openMappa(b.dataset.mp ?? null); });
 }

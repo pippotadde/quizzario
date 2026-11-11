@@ -1,6 +1,7 @@
+import type { SceneDef, Step, StepTable, Header, Frame } from "./types";
 
 /* ===== Scena 23 · Web: DNS gerarchico, cookie e HEAD (fase 4, blocco 18) ===== */
-export const web: any = (() => {
+export const web: SceneDef = (() => {
   const A = { B: "192.168.1.10", L: "192.168.1.53", RT: "192.0.2.1", TLD: "192.0.2.30", AU: "192.0.2.53", W: "198.51.100.80" }, N = "www.esempio.it";
   const nodes = [
     { id: "B", name: "Browser", short: "B", sub: ".10", x: 44, y: 170, icon: "pc" },
@@ -10,18 +11,18 @@ export const web: any = (() => {
     { id: "AU", name: "Autoritativo", short: "Aut", sub: "zona esempio.it", x: 300, y: 214, icon: "server" },
     { id: "W", name: "Server web", short: "W", sub: N, x: 170, y: 262, icon: "server" }];
   const links = [{ id: "B-L", a: "B", b: "L" }, { id: "L-RT", a: "L", b: "RT" }, { id: "L-TLD", a: "L", b: "TLD" }, { id: "L-AU", a: "L", b: "AU" }, { id: "B-W", a: "B", b: "W" }];
-  const ip = (s, d, p) => ({ k: "IP", L: 3, b: 20, name: "IPv4", sum: `${s} → ${d}`, f: [["src", "Indirizzo IP sorgente", s], ["dst", "Indirizzo IP destinazione", d], ["proto", "Protocol", p]] });
-  const udp = (sp, dp) => ({ k: "UDP", L: 4, b: 8, name: "UDP", sum: `porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", String(sp)], ["dp", "Porta destinazione", String(dp)]] });
-  const tcp = (sp, dp) => ({ k: "TCP", L: 4, b: 20, name: "TCP", sum: `porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", String(sp)], ["dp", "Porta destinazione", String(dp)]] });
-  const dq = (rd) => ({ k: "DNS", L: 7, b: 32, name: "DNS", sum: `Domanda: ${N}, tipo A`, f: [["id", "Transaction ID", "0x5c3e"], ["fl", "Tipo", "domanda (query)"], ["rd", "Ricorsione richiesta", rd ? "sì" : "no (iterativa)"], ["q", "Domanda", N + ", tipo A"]] });
-  const dr = (sum, f) => ({ k: "DNS", L: 7, b: 60, name: "DNS", sum, f: [["id", "Transaction ID", "0x5c3e"], ["fl", "Tipo", "risposta"], ["q", "Domanda", N + ", tipo A"]].concat(f) });
-  const DNSP = (s, d, sp, dp, x) => [ip(s, d, "17 (UDP)"), udp(sp, dp), x];
-  const ht = (sum, f, b?) => ({ k: "HTTP", L: 7, b: b || 80, name: "HTTP", sum, f });
-  const HP = (s, d, sp, dp, x) => [ip(s, d, "6 (TCP)"), tcp(sp, dp), x];
-  const FR = (from, to, t, src, dst, c, info, seen) => ({ from, to, c, t, src, dst, proto: c === "dns" ? "DNS" : "HTTP", info, seen });
-  const CA = (rows) => [{ id: "ca", t: "Cache del DNS locale", r: rows.length ? rows : [["(vuota)", "non ricorda ancora niente"]] }];
-  const JAR = (v, nw?) => [{ id: "jar", t: "Cookie salvati dal browser", r: v ? [["esempio.it", "id=1678 (salvato su disco)", !!nw]] : [["(nessuno)", "per esempio.it non c'è ancora un cookie"]] }];
-  const steps = [
+  const ip = (s: string, d: string, p: string): Header => ({ k: "IP", L: 3, b: 20, name: "IPv4", sum: `${s} → ${d}`, f: [["src", "Indirizzo IP sorgente", s], ["dst", "Indirizzo IP destinazione", d], ["proto", "Protocol", p]] });
+  const udp = (sp: number, dp: number): Header => ({ k: "UDP", L: 4, b: 8, name: "UDP", sum: `porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", String(sp)], ["dp", "Porta destinazione", String(dp)]] });
+  const tcp = (sp: number, dp: number): Header => ({ k: "TCP", L: 4, b: 20, name: "TCP", sum: `porta ${sp} → ${dp}`, f: [["sp", "Porta sorgente", String(sp)], ["dp", "Porta destinazione", String(dp)]] });
+  const dq = (rd: number): Header => ({ k: "DNS", L: 7, b: 32, name: "DNS", sum: `Domanda: ${N}, tipo A`, f: [["id", "Transaction ID", "0x5c3e"], ["fl", "Tipo", "domanda (query)"], ["rd", "Ricorsione richiesta", rd ? "sì" : "no (iterativa)"], ["q", "Domanda", N + ", tipo A"]] });
+  const dr = (sum: string, f: ConcatArray<string[]>): Header => ({ k: "DNS", L: 7, b: 60, name: "DNS", sum, f: [["id", "Transaction ID", "0x5c3e"], ["fl", "Tipo", "risposta"], ["q", "Domanda", N + ", tipo A"]].concat(f) });
+  const DNSP = (s: string, d: string, sp: number, dp: number, x: Header) => [ip(s, d, "17 (UDP)"), udp(sp, dp), x];
+  const ht = (sum: string, f: string[][], b?: number|undefined): Header => ({ k: "HTTP", L: 7, b: b || 80, name: "HTTP", sum, f });
+  const HP = (s: string, d: string, sp: number, dp: number, x: Header) => [ip(s, d, "6 (TCP)"), tcp(sp, dp), x];
+  const FR = (from: string, to: string, t: string, src: string, dst: string, c: string, info: string, seen: string[]): Frame => ({ from, to, c, t, src, dst, proto: c === "dns" ? "DNS" : "HTTP", info, seen });
+  const CA = (rows: StepTable["r"]) => [{ id: "ca", t: "Cache del DNS locale", r: rows.length ? rows : [["(vuota)", "non ricorda ancora niente"]] }];
+  const JAR = (v: number, nw?: number|undefined) => [{ id: "jar", t: "Cookie salvati dal browser", r: v ? [["esempio.it", "id=1678 (salvato su disco)", !!nw]] : [["(nessuno)", "per esempio.it non c'è ancora un cookie"]] }];
+  const steps: Step[] = [
     { at: "B", sl: "il nome da risolvere", title: "Il browser ha un nome, gli serve un indirizzo", pkt: [], sx: "Nessun pacchetto ancora: prima serve l'indirizzo IP di " + N + ".",
       tb: CA([]).concat([{ id: "t", t: "La gerarchia del DNS", r: [["Root", "conosce i server dei domini di primo livello (.it, .com…)"], ["TLD (.it)", "conosce i server autoritativi dei domini sotto .it"], ["Autoritativo", "conosce davvero i nomi della sua zona (esempio.it)"], ["DNS locale", "fa le domande al posto degli host e tiene una cache"]] }]),
       text: "L'utente scrive **" + N + "** nel browser. Per aprire una connessione TCP serve l'**indirizzo IP**: lo trova il **DNS**, un database **distribuito** su tanti server organizzati a **gerarchia**.|In cima ci sono i **root server**, sotto i server dei domini di primo livello (**TLD**, come .it e .com), sotto ancora i server **autoritativi**, ognuno responsabile dei nomi della sua **zona**.|Il browser non gira da solo per la gerarchia: chiede al **DNS locale** della sua rete, che fa il lavoro e tiene una **cache**." },

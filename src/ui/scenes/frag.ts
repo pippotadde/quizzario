@@ -1,12 +1,13 @@
+import type { PanelData, SceneDef, Step, StepTable, Header, Frame } from "./types";
 import { esc } from "../dom";
 
-export function fragPanel(pn) {
+export function fragPanel(pn: PanelData | undefined) {
   if (!pn) return "";
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
+  const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
   const H = "fill:#f7d154;font-weight:700;font-size:11px", C = ["#62a8ff", "#ffb454", "#4fe0a8"], IPc = "var(--c3)";
   let s = T(80, 96, "MTU 1500", "fill:var(--st-mut);font-size:9px", "middle") + T(180, 96, "MTU 620", "fill:#ff8fb1;font-size:9px;font-weight:700", "middle") + T(280, 96, "MTU 1500", "fill:var(--st-mut);font-size:9px", "middle");
-  const X0 = 88, K = 245 / 1500, bar = (x, y, w, h, col, op, lab) => `<rect x="${x}" y="${y}" width="${Math.max(w, 2)}" height="${h}" rx="3" fill="${col}" fill-opacity="${op}"/>` + (lab ? T(x + w / 2, y + h / 2 + 3.5, lab, "fill:var(--st-ink);font-size:9px;font-weight:700", "middle") : "");
-  const hdr = (x, y, h) => bar(x, y, 20 * K + 6, h, IPc, .95, "");
+  const X0 = 88, K = 245 / 1500, bar = (x: number, y: number, w: number, h: number, col: string, op: number, lab: string) => `<rect x="${x}" y="${y}" width="${Math.max(w, 2)}" height="${h}" rx="3" fill="${col}" fill-opacity="${op}"/>` + (lab ? T(x + w / 2, y + h / 2 + 3.5, lab, "fill:var(--st-ink);font-size:9px;font-weight:700", "middle") : "");
+  const hdr = (x: number, y: number, h: number) => bar(x, y, 20 * K + 6, h, IPc, .95, "");
   if (pn.k === "osi") {
     s = T(8, 112, "Segmentazione nel modello OSI", H);
     s += T(8, 132, "(N)-SDU arrivata dall'alto", "fill:var(--st-mut);font-size:9px") + bar(40, 138, 280, 18, "#62a8ff", .55, "una (N)-SDU");
@@ -21,27 +22,27 @@ export function fragPanel(pn) {
     s += T(180, 222, "1500 byte: passa su Ethernet (MTU 1500)", "fill:var(--st-ink);font-size:9.5px", "middle");
   }
   if (pn.k === "frag" || pn.k === "reasm") {
-    const F = [[0, 600, 1], [600, 600, 1], [1200, 280, 0]];
+    const F: [number, number, number][] = [[0, 600, 1], [600, 600, 1], [1200, 280, 0]];
     s += T(8, 124, pn.k === "frag" ? "3 frammenti, ognuno con la sua intestazione IP" : "B rimette i pezzi in ordine con l'offset", H);
     if (pn.k === "frag") F.forEach(([o, l, mf], k) => { const y = 142 + k * 30, x = X0 + 20 * K + 8 + o * K;
       s += hdr(x - 20 * K - 8, y, 20) + bar(x, y, l * K - 2, 20, C[k], .65, l + " B") + T(8, y + 14, `off ${o / 8} · MF ${mf}`, `fill:${C[k]};font-size:9px;font-weight:700`); });
     else { const ord = pn.ord || [2, 0, 1];
-      ord.forEach((k, j) => { const [o, l] = F[k]; s += T(8, 152 + j * 16, `arriva ${j + 1}° → off ${o / 8}`, `fill:${C[k]};font-size:9px`); });
+      ord.forEach((k: number, j: number) => { const [o, l] = F[k]; s += T(8, 152 + j * 16, `arriva ${j + 1}° → off ${o / 8}`, `fill:${C[k]};font-size:9px`); });
       s += hdr(X0, 206, 22); F.forEach(([o, l], k) => s += bar(X0 + 20 * K + 8 + o * K, 206, l * K - 2, 22, C[k], .65, l + " B"));
       s += T(180, 244, "datagram originale: 1480 B di dati, ID 4711", "fill:var(--st-ink);font-size:9.5px", "middle"); }
   }
   const n = (pn.lines || []).length, y0 = 300 - n * 15;
-  (pn.lines || []).forEach((l, k) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
+  (pn.lines || []).forEach((l: unknown, k: number) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
   return s;
 }
-export const frag: any = (() => {
+export const frag: SceneDef = (() => {
   const nodes = [{ id: "A", name: "A", sub: "", x: 30, y: 46, icon: "pc" }, { id: "R1", name: "R1", sub: "", x: 130, y: 46, icon: "router" }, { id: "R2", name: "R2", sub: "", x: 230, y: 46, icon: "router" }, { id: "B", name: "B", sub: "", x: 330, y: 46, icon: "server" }];
   const links = [["A", "R1"], ["R1", "R2"], ["R2", "B"]].map(([a, b]) => ({ id: a + "-" + b, a, b, name: a + "–" + b }));
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const ip = (nm, len, mf, off, df?) => ({ k: "IP", L: 3, b: 20, name: nm, sum: `ID 4711 · MF ${mf} · offset ${off} · ${len} byte`, f: [["id", "Identification", "4711 (uguale in tutti i frammenti)"], ["df", "Flag DF (Don't Fragment)", df ? "1" : "0"], ["mf", "Flag MF (More Fragments)", String(mf)], ["off", "Fragment offset", `${off} (× 8 = byte ${off * 8})`], ["len", "Total length", len + " byte"], ["ttl", "TTL", "64"], ["src", "IP sorgente", "10.0.0.5"], ["dst", "IP destinazione", "192.168.7.20"]] });
-  const dat = (l, b, what) => ({ k: "Dati", L: 4, b, name: "Dati trasportati", sum: l + " byte " + what, f: [["l", "Lunghezza", l + " byte"], ["c", "Contenuto", what]] });
-  const FR = (from, to, t, info) => ({ from, to, c: "data", t, src: "10.0.0.5", dst: "192.168.7.20", proto: "IPv4", info });
-  const steps = [
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const ip = (nm: string, len: string|number, mf: number, off: number, df?: undefined): Header => ({ k: "IP", L: 3, b: 20, name: nm, sum: `ID 4711 · MF ${mf} · offset ${off} · ${len} byte`, f: [["id", "Identification", "4711 (uguale in tutti i frammenti)"], ["df", "Flag DF (Don't Fragment)", df ? "1" : "0"], ["mf", "Flag MF (More Fragments)", String(mf)], ["off", "Fragment offset", `${off} (× 8 = byte ${off * 8})`], ["len", "Total length", len + " byte"], ["ttl", "TTL", "64"], ["src", "IP sorgente", "10.0.0.5"], ["dst", "IP destinazione", "192.168.7.20"]] });
+  const dat = (l: string|number, b: number, what: string): Header => ({ k: "Dati", L: 4, b, name: "Dati trasportati", sum: l + " byte " + what, f: [["l", "Lunghezza", l + " byte"], ["c", "Contenuto", what]] });
+  const FR = (from: string, to: string, t: string, info: string): Frame => ({ from, to, c: "data", t, src: "10.0.0.5", dst: "192.168.7.20", proto: "IPv4", info });
+  const steps: Step[] = [
     { at: "A", sl: "segmentazione", title: "Segmentare: una SDU, tante PDU", pkt: [{ k: "PCI", L: 3, b: 10, name: "(N)-PCI", sum: "intestazione aggiunta dal livello N", f: [["c", "Contiene", "le informazioni per rimettere insieme i pezzi"]] }, { k: "SDU", L: 4, b: 40, name: "Pezzo della (N)-SDU", sum: "una parte dei dati ricevuti dall'alto", f: [["c", "Da dove viene", "la (N)-SDU consegnata dal livello N+1"]] }], br: [[0, 0, "(N)-PCI"], [1, 1, "pezzo di SDU"]], sx: "", pn: { k: "osi", lines: ["Al livello N+1: (N+1)-SDU → più (N+1)-PDU", "Segmentare = una SDU → più PDU dello stesso livello"] },
       tb: tab("Segmentazione e riassemblaggio (OSI)", [["Segmentazione", "una (N)-SDU → più (N)-PDU", true], ["Ogni pezzo", "ha la sua (N)-PCI"], ["Riassemblaggio", "l'entità pari rimette insieme la (N)-SDU"], ["Altro caso nei lucidi", "una (N)-PDU → più (N−1)-SDU (la spezza il livello sotto)"], ["Non è segmentazione", "unire più SDU in una PDU (è concatenazione)"]]),
       text: "Un'entità di livello N riceve dall'alto una **(N)-SDU** troppo grande. La **segmenta**: la spezza in più pezzi e a ciascuno aggiunge la sua **(N)-PCI**. Risultato: **più (N)-PDU da una sola (N)-SDU**. L'entità pari, dall'altra parte, fa il **riassemblaggio**.|Vale per ogni livello: con N+1 al posto di N diventa **più (N+1)-PDU da una (N+1)-SDU**.|Nei lucidi c'è anche il caso visto dal basso: una (N)-PDU passata giù può diventare **più (N−1)-SDU**. Mettere insieme più SDU in una PDU invece è il contrario, la **concatenazione**.|Il caso concreto più famoso è la **frammentazione di IP**: vediamola." },

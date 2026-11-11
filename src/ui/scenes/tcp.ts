@@ -1,6 +1,7 @@
+import type { SceneDef, Step, Header, Frame } from "./types";
 
 /* ===== Scena 4 · TCP: connessione, ACK, finestra di congestione ===== */
-export const tcp: any = {
+export const tcp: SceneDef = {
   id: "tcp", title: "TCP: connessione e congestione", tag: "T7 · TCP", sub: "Handshake a tre vie, numeri di sequenza e ACK sui byte, ACK duplicati, fast retransmit, chiusura. Poi la cwnd: slow start, congestion avoidance, 3 ACK duplicati, timeout.",
   vars: [["v", "Vista", [["conn", "Connessione e ACK"], ["cw", "Finestra di congestione"]]]],
   def: { v: "conn" },
@@ -8,12 +9,12 @@ export const tcp: any = {
     const nodes = [{ id: "A", name: "Client A", short: "A", sub: "porta 50123", x: 60, y: 54, icon: "pc" },
       { id: "B", name: "Server B", short: "B", sub: "porta 80", x: 300, y: 54, icon: "server" }];
     const links = [{ id: "A-B", a: "A", b: "B" }];
-    const sniff = [{ id: "rx", label: "Cosa arriva", test: fr => !fr.lost }, { id: "all", label: "Tutto, anche i persi", test: () => true }];
-    const tcpH = (fromA, seq, ack, flags, win) => ({ k: "TCP", L: 4, b: 20, name: "TCP", sum: `[${flags}] Seq ${seq}${ack ? ", Ack " + ack : ""}`,
+    const sniff = [{ id: "rx", label: "Cosa arriva", test: (fr: Frame) => !fr.lost }, { id: "all", label: "Tutto, anche i persi", test: () => true }];
+    const tcpH = (fromA: number, seq: number, ack: string|number, flags: string, win: string): Header => ({ k: "TCP", L: 4, b: 20, name: "TCP", sum: `[${flags}] Seq ${seq}${ack ? ", Ack " + ack : ""}`,
       f: [["sp", "Porta sorgente", fromA ? "50123" : "80"], ["dp", "Porta destinazione", fromA ? "80" : "50123"], ["seq", "Sequence number", String(seq)], ["ack", "Acknowledgment number", ack ? String(ack) : "— (flag ACK spento)"], ["flags", "Flag", flags], ["win", "Window (rwnd)", win]] });
-    const dati = (seq, len) => ({ k: "Dati", L: 7, b: 30, name: "Dati dell'applicazione", sum: `${len} byte, dal byte ${seq} al ${seq + len - 1}`, f: [["len", "Lunghezza", `${len} byte (al massimo MSS)`], ["rng", "Byte trasportati", `${seq}–${seq + len - 1}`]] });
+    const dati = (seq: number, len: number): Header => ({ k: "Dati", L: 7, b: 30, name: "Dati dell'applicazione", sum: `${len} byte, dal byte ${seq} al ${seq + len - 1}`, f: [["len", "Lunghezza", `${len} byte (al massimo MSS)`], ["rng", "Byte trasportati", `${seq}–${seq + len - 1}`]] });
     let t = 0; const T = () => (t += 0.04 + (t * 13 % 0.03)).toFixed(3).replace(".", ",");
-    const steps = [];
+    const steps: Step[] = [];
     if (o.v === "conn") {
       const SEG: [number, number][] = [[1001, 500], [1501, 500], [2001, 500], [2501, 500], [3001, 300]];
       let base = 0, exp = 0; const sent = new Set<number>(), del = new Set<number>(), buf = new Set<number>();
@@ -24,8 +25,8 @@ export const tcp: any = {
       const nxt = () => exp < SEG.length ? SEG[exp][0] : 3301;
       const tb = () => [{ id: "tx", t: "Client A (trasmette)", r: [["Byte più vecchio senza ACK", base < SEG.length ? String(SEG[base][0]) : "—"], ["Segmenti in volo", [...sent].filter(k => k >= base).map(k => SEG[k][0]).join(", ") || "—"]] },
         { id: "rx", t: "Server B (riceve)", r: [["Prossimo byte atteso", String(nxt())], ["In buffer (fuori ordine)", [...buf].sort().map(k => SEG[k][0]).join(", ") || "—"]] }];
-      const S = st => { st.win = win(); st.tb = tb(); steps.push(st); };
-      const M = (fromA, c, info, lost?) => ({ moves: [{ p: fromA ? ["A", "B"] : ["B", "A"], c, lost: !!lost }], fr: { from: fromA ? "A" : "B", to: fromA ? "B" : "A", c, lost: !!lost, t: T(), src: fromA ? "A:50123" : "B:80", dst: fromA ? "B:80" : "A:50123", proto: "TCP", info: info + (lost ? " · PERSO" : "") } });
+      const S = (st: Step) => { st.win = win(); st.tb = tb(); steps.push(st); };
+      const M = (fromA: number, c: string, info: string, lost?: number|undefined) => ({ moves: [{ p: fromA ? ["A", "B"] : ["B", "A"], c, lost: !!lost }], fr: { from: fromA ? "A" : "B", to: fromA ? "B" : "A", c, lost: !!lost, t: T(), src: fromA ? "A:50123" : "B:80", dst: fromA ? "B:80" : "A:50123", proto: "TCP", info: info + (lost ? " · PERSO" : "") } });
       S({ at: "A", sl: "regole", title: "TCP: affidabile e orientato alla connessione", pkt: [],
         text: "TCP lavora solo **negli host**, da estremo a estremo: i router non lo vedono e la scelta del percorso è compito di IP.|Il servizio è **orientato alla connessione** (prima si apre la connessione, poi si mandano i dati) e **affidabile**: ACK, timer e ritrasmissioni garantiscono che i byte arrivino tutti, una volta sola e in ordine. Le porte fanno multiplazione verso i processi.|TCP numera i **byte**, non i segmenti. A deve mandare a B 2300 byte, in 5 segmenti." });
       S({ ...M(1, "tcp", "[SYN] Seq=1000"), at: "A", sl: "SYN", title: "1/3 · A apre: SYN", pkt: [tcpH(1, 1000, 0, "SYN", "64240")],
@@ -80,13 +81,13 @@ export const tcp: any = {
     nodes[0].name = "Trasmettitore TCP"; nodes[0].short = "Tx"; nodes[0].sub = "cwnd, ssthresh"; nodes[1].name = "Ricevitore"; nodes[1].short = "Rx"; nodes[1].sub = "rwnd = 20 MSS";
     nodes[0].id = "Tx"; nodes[1].id = "Rx"; links[0] = { id: "Tx-Rx", a: "Tx", b: "Rx" };
     const PTS: [number, string][] = [[1, "ss"], [2, "ss"], [4, "ss"], [8, "ca"], [9, "ca"], [10, "ca"], [11, "ca"], [12, "ca"], [6, "ca"], [7, "ca"], [8, "ca"], [1, "ss"], [2, "ss"], [4, "ss"], [5, "ca"]];
-    const SSV = k => k < 8 ? 8 : k < 11 ? 6 : 4;
-    let prev = null;
-    const tb = (k, fase) => { const cw = PTS[k - 1][0], ss = SSV(k - 1), r = [["cwnd (congestione)", cw + " MSS"], ["ssthresh (soglia)", ss + " MSS"], ["rwnd (annunciata dal ricevitore)", "20 MSS"], ["Finestra effettiva = min(cwnd, rwnd)", Math.min(cw, 20) + " MSS"], ["Fase", fase]];
+    const SSV = (k: number) => k < 8 ? 8 : k < 11 ? 6 : 4;
+    let prev: string[][]|null = null;
+    const tb = (k: number, fase: string) => { const cw = PTS[k - 1][0], ss = SSV(k - 1), r = [["cwnd (congestione)", cw + " MSS"], ["ssthresh (soglia)", ss + " MSS"], ["rwnd (annunciata dal ricevitore)", "20 MSS"], ["Finestra effettiva = min(cwnd, rwnd)", Math.min(cw, 20) + " MSS"], ["Fase", fase]];
       const out = r.map((x, j) => [x[0], x[1], !!prev && prev[j][1] !== x[1]]); prev = r; return [{ id: "cw", t: "Trasmettitore TCP", r: out }]; };
-    const S = (st, k, fase) => { st.k = k; st.tb = tb(k, fase); steps.push(st); };
-    const MV = (c, info, lost?, back?) => ({ moves: [{ p: back ? ["Rx", "Tx"] : ["Tx", "Rx"], c, lost: !!lost }], fr: { from: back ? "Rx" : "Tx", to: back ? "Tx" : "Rx", c, lost: !!lost, t: T(), src: back ? "Rx" : "Tx", dst: back ? "Tx" : "Rx", proto: "TCP", info: info + (lost ? " · PERSO" : "") } });
-    const seg = n => [{ k: "TCP", L: 4, b: 20, name: "Segmenti di questo RTT", sum: `${n} segment${n > 1 ? "i" : "o"} in volo, poi ${n} ACK`, f: [["n", "Segmenti inviati nel RTT", String(n)], ["win", "Window (rwnd) negli ACK", "20 MSS: il ricevitore non è il limite"]] }];
+    const S = (st: Step, k: number, fase: string) => { st.k = k; st.tb = tb(k, fase); steps.push(st); };
+    const MV = (c: string, info: string, lost?: number|undefined, back?: number|undefined) => ({ moves: [{ p: back ? ["Rx", "Tx"] : ["Tx", "Rx"], c, lost: !!lost }], fr: { from: back ? "Rx" : "Tx", to: back ? "Tx" : "Rx", c, lost: !!lost, t: T(), src: back ? "Rx" : "Tx", dst: back ? "Tx" : "Rx", proto: "TCP", info: info + (lost ? " · PERSO" : "") } });
+    const seg = (n: number) => [{ k: "TCP", L: 4, b: 20, name: "Segmenti di questo RTT", sum: `${n} segment${n > 1 ? "i" : "o"} in volo, poi ${n} ACK`, f: [["n", "Segmenti inviati nel RTT", String(n)], ["win", "Window (rwnd) negli ACK", "20 MSS: il ricevitore non è il limite"]] }];
     const SS = "slow start", CA = "congestion avoidance";
     S({ at: "Tx", sl: "regole", title: "Due finestre, un minimo", pkt: [],
       text: "Il trasmettitore TCP può avere in volo al massimo **min(cwnd, rwnd)**.|**rwnd** la annuncia il ricevitore nell'intestazione: è il **controllo di flusso** (non intasare il ricevitore).|**cwnd** la decide il trasmettitore da solo guardando ACK, ACK duplicati e timeout: è il **controllo di congestione** (non intasare la rete). I router non mandano niente: TCP capisce la congestione dalle perdite.|All'inizio della connessione **cwnd = 1 MSS** (un segmento di dimensione massima). Non è negoziata con il ricevitore. Soglia iniziale ssthresh = 8 MSS." }, 1, SS);
@@ -114,14 +115,14 @@ export const tcp: any = {
     S({ ...MV("data", "RTT: 4 segmenti"), at: "Tx", sl: "CA: 4 → 5", title: "Soglia raggiunta: di nuovo lineare", pkt: seg(4), text: "cwnd = 4 = ssthresh: congestion avoidance, +1 per RTT." }, 15, CA);
     S({ at: "Tx", sl: "riassunto", title: "Riassunto della cwnd", pkt: [],
       text: "Inizio: cwnd = 1 MSS, **slow start** (+1 per ACK, ×2 per RTT) fino a **ssthresh**, poi **congestion avoidance** (+1 per RTT).|**3 ACK duplicati** (Reno): soglia = metà, cwnd = soglia. **Timeout**: soglia = metà, cwnd = 1, slow start.|Finestra effettiva = min(cwnd, rwnd): TCP varia la finestra sia per la congestione sia per il controllo di flusso.|UDP non ha controllo di congestione: se TCP e UDP condividono un link congestionato, sono le connessioni TCP a rallentare." }, 15, CA);
-    return { nodes, links, steps, lanes: ["Tx", "Rx"], topo: true, lossy: true, panel: st => tcpChart(st.k, PTS, SSV), sniff, defSniff: "all" };
+    return { nodes, links, steps, lanes: ["Tx", "Rx"], topo: true, lossy: true, panel: st => tcpChart(st.k ?? 0, PTS, SSV), sniff, defSniff: "all" };
   }
 };
 
 
-export function tcpChart(k, P, SSV) {
-  const X0 = 44, X1 = 344, Y0 = 108, Y1 = 262, max = 13, dx = (X1 - X0) / (P.length - 1), Y = v => Y1 - (Y1 - Y0) * v / max, X = i => X0 + i * dx;
-  const col = { ss: "#62a8ff", ca: "#7ee787" };
+export function tcpChart(k: number, P: [number, string][], SSV: (k: number) => number) {
+  const X0 = 44, X1 = 344, Y0 = 108, Y1 = 262, max = 13, dx = (X1 - X0) / (P.length - 1), Y = (v: number) => Y1 - (Y1 - Y0) * v / max, X = (i: number) => X0 + i * dx;
+  const col: Record<string, string> = { ss: "#62a8ff", ca: "#7ee787" };
   let s = `<line x1="${X0}" y1="${Y1}" x2="${X1}" y2="${Y1}" stroke="#2a3e6e"/><line x1="${X0}" y1="${Y0 - 6}" x2="${X0}" y2="${Y1}" stroke="#2a3e6e"/>`;
   for (const v of [4, 8, 12]) s += `<line x1="${X0}" y1="${Y(v)}" x2="${X1}" y2="${Y(v)}" stroke="#1b2a4d"/><text class="wix" x="${X0 - 6}" y="${Y(v) + 3}" text-anchor="end">${v}</text>`;
   s += `<text class="wlab" x="${X0 + 5}" y="${Y0 + 4}">CWND (MSS)</text><text class="wix" x="${X1}" y="${Y1 + 13}" text-anchor="end">RTT →</text>`;
@@ -130,7 +131,7 @@ export function tcpChart(k, P, SSV) {
   for (const [i, lab] of ev) if (k > Math.ceil(i)) s += `<line x1="${X0 + i * dx}" y1="${Y0}" x2="${X0 + i * dx}" y2="${Y1}" stroke="#ff7b6b" stroke-dasharray="2 3"/><text class="wix" x="${X0 + i * dx}" y="${Y0 - 2}" text-anchor="middle" style="fill:#ff7b6b">${lab}</text>`;
   const vis = P.slice(0, k);
   for (let i = 1; i < vis.length; i++) { const cut = (i === 8 || i === 11); s += `<line x1="${X(i - 1)}" y1="${Y(vis[i - 1][0])}" x2="${X(i)}" y2="${Y(vis[i][0])}" stroke="${col[vis[i][1]]}" stroke-width="2"${cut ? ' stroke-dasharray="3 3" opacity=".6"' : ""}/>`; }
-  vis.forEach(([v, f], i) => { s += `<circle cx="${X(i)}" cy="${Y(v)}" r="${i === k - 1 ? 5.5 : 3.5}" fill="${col[f]}"${i === k - 1 ? ' stroke="#fff" stroke-width="1.5"' : ""}/>`; });
+  vis.forEach(([v, f], i: number) => { s += `<circle cx="${X(i)}" cy="${Y(v)}" r="${i === k - 1 ? 5.5 : 3.5}" fill="${col[f]}"${i === k - 1 ? ' stroke="#fff" stroke-width="1.5"' : ""}/>`; });
   const last = vis[vis.length - 1]; s += `<text x="${X(k - 1) + (k > 12 ? -8 : 8)}" y="${Y(last[0]) - 8}" text-anchor="${k > 12 ? "end" : "start"}" style="font-size:11px;font-weight:700">${last[0]}</text>`;
   s += `<g class="wleg"><circle cx="18" cy="285" r="4" fill="${col.ss}"/><text x="27" y="288">slow start</text><circle cx="104" cy="285" r="4" fill="${col.ca}"/><text x="113" y="288">congestion avoidance</text><line x1="246" y1="285" x2="262" y2="285" stroke="#ffb454" stroke-dasharray="4 3" stroke-width="1.4"/><text x="267" y="288">soglia</text></g>`;
   return s;

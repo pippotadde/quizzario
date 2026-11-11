@@ -1,35 +1,36 @@
+import type { PanelData, SceneDef, Step, StepTable, Frame } from "./types";
 
 /* ===== Scena 7 · Store-and-forward, ritardi e segmentazione (fase 4) ===== */
-export function safPanel(pn) {
+export function safPanel(pn: PanelData | undefined) {
   if (!pn) return "";
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${t}</text>`;
+  const T = (x: number, y: number, t: string, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${t}</text>`;
   let s = "";
   if (pn.k === "tl") {
-    const X0 = 70, X1 = 344, X = t => X0 + (t - pn.t0) / (pn.t1 - pn.t0) * (X1 - X0), n = pn.rows.length, gap = n <= 3 ? 34 : 22, Y0 = 132, AX = Y0 + (n - 1) * gap + 22;
-    const K = { tx: ["#16305e", "#62a8ff"], ok: ["#173f30", "#4fe0a8"], wait: ["none", "#7d8fb8"], hl: ["#3d2a10", "#ffb454"] };
+    const X0 = 70, X1 = 344, X = (t: number) => X0 + (t - pn.t0) / (pn.t1 - pn.t0) * (X1 - X0), n = pn.rows.length, gap = n <= 3 ? 34 : 22, Y0 = 132, AX = Y0 + (n - 1) * gap + 22;
+    const K: Record<string, string[]> = { tx: ["#16305e", "#62a8ff"], ok: ["#173f30", "#4fe0a8"], wait: ["none", "#7d8fb8"], hl: ["#3d2a10", "#ffb454"] };
     s += `<text class="wlab" x="8" y="116">TEMPO</text>`;
-    pn.rows.forEach((r, k) => { const y = Y0 + k * gap; s += T(8, y + 4, r, "font-size:9.5px;fill:var(--st-mut)") + `<line x1="${X0}" y1="${y + 9}" x2="${X1}" y2="${y + 9}" stroke="#1b2a4d"/>`; });
+    pn.rows.forEach((r: string, k: number) => { const y = Y0 + k * gap; s += T(8, y + 4, r, "font-size:9.5px;fill:var(--st-mut)") + `<line x1="${X0}" y1="${y + 9}" x2="${X1}" y2="${y + 9}" stroke="#1b2a4d"/>`; });
     for (const [r, a, b, kd, lab] of pn.bars) { const [f, st] = K[kd], y = Y0 + r * gap, w = Math.max(2, X(b) - X(a));
       s += `<rect x="${X(a)}" y="${y - 8}" width="${w}" height="${n <= 3 ? 16 : 14}" rx="3" fill="${f}" stroke="${st}" stroke-width="1.3"${kd === "wait" ? ' stroke-dasharray="3 2"' : ""}/>`;
       if (lab && w > lab.length * 5) s += T(X(a) + w / 2, y + 4, lab, "font-size:9px", "middle"); }
     for (const [t, lab] of (pn.marks || [])) s += `<line x1="${X(t)}" y1="${Y0 - 14}" x2="${X(t)}" y2="${AX}" stroke="#f7d154" stroke-dasharray="3 3"/>` + T(Math.min(X(t) + 4, 290), Y0 - 16, lab, "font-size:9.5px;fill:#f7d154");
-    s += `<line x1="${X0}" y1="${AX}" x2="${X1}" y2="${AX}" stroke="#2a3e6e"/>` + pn.ticks.map(t => T(X(t), AX + 12, String(t), "font-size:9px;fill:var(--st-mut)", "middle")).join("") + T(X1, AX + 24, pn.unit, "font-size:9px;fill:var(--st-mut)", "end");
-    (pn.note || []).forEach((l, k) => s += T(8, 278 + k * 13 - ((pn.note.length - 1) * 13), l, `font-size:10px;fill:${k === pn.note.length - 1 ? "#4fe0a8" : "var(--st-ink)"}`));
+    s += `<line x1="${X0}" y1="${AX}" x2="${X1}" y2="${AX}" stroke="#2a3e6e"/>` + pn.ticks.map((t: number) => T(X(t), AX + 12, String(t), "font-size:9px;fill:var(--st-mut)", "middle")).join("") + T(X1, AX + 24, pn.unit, "font-size:9px;fill:var(--st-mut)", "end");
+    (pn.note || []).forEach((l: string, k: number) => s += T(8, 278 + k * 13 - ((pn.note.length - 1) * 13), l, `font-size:10px;fill:${k === pn.note.length - 1 ? "#4fe0a8" : "var(--st-ink)"}`));
   } else if (pn.k === "seg") {
-    const tot = pn.pdus.reduce((a, [h, d]) => a + h + d, 0), gapPx = 3, W = 324 - gapPx * (pn.pdus.length - 1), sc = W / tot;
+    const tot = pn.pdus.reduce((a: number, [h, d]: number[]) => a + h + d, 0), gapPx = 3, W = 324 - gapPx * (pn.pdus.length - 1), sc = W / tot;
     s += `<text class="wlab" x="18" y="118">${pn.top}</text>`;
     let x = 18;
-    pn.pdus.forEach(([h, d, lab], k) => { const wh = h * sc, wd = d * sc, last = k === pn.hl;
+    pn.pdus.forEach(([h, d, lab]: [number, number, string], k: number) => { const wh = h * sc, wd = d * sc, last = k === pn.hl;
       s += `<rect x="${x}" y="126" width="${wh}" height="26" rx="2" fill="#3d2a10" stroke="#ffb454"/><rect x="${x + wh}" y="126" width="${wd}" height="26" rx="2" fill="${last ? "#173f30" : "#16305e"}" stroke="${last ? "#4fe0a8" : "#62a8ff"}"/>`;
       if (wd > 18) s += T(x + wh + wd / 2, 143, String(d), "font-size:8.5px", "middle");
       s += T(x + (wh + wd) / 2, 166, lab || String(h + d), `font-size:9px;fill:${last ? "#4fe0a8" : "var(--st-mut)"}`, "middle");
       x += wh + wd + gapPx; });
     s += `<g class="wleg"><rect x="18" y="180" width="10" height="8" rx="2" fill="#3d2a10" stroke="#ffb454"/><text x="32" y="187">PCI (intestazione)</text><rect x="140" y="180" width="10" height="8" rx="2" fill="#16305e" stroke="#62a8ff"/><text x="154" y="187">dati (SDU)</text></g>`;
-    (pn.lines || []).forEach((l, k) => s += T(18, 214 + k * 16, l, k === pn.lines.length - 1 ? "fill:#4fe0a8;font-weight:700" : ""));
+    (pn.lines || []).forEach((l: string, k: number) => s += T(18, 214 + k * 16, l, k === pn.lines.length - 1 ? "fill:#4fe0a8;font-weight:700" : ""));
   } else if (pn.k === "cmp") {
-    const big: [number, number, number, string, string][] = [[0, 0, 12, "tx", "12"], [1, 12, 24, "tx", "12"], [2, 24, 36, "tx", "12"]], sm = [];
+    const big: [number, number, number, string, string][] = [[0, 0, 12, "tx", "12"], [1, 12, 24, "tx", "12"], [2, 24, 36, "tx", "12"]], sm: [number, number, number, string, string][] = [];
     for (let l = 0; l < 3; l++) for (let p = 0; p < 4; p++) sm.push([l, (l + p) * 3, (l + p) * 3 + 3, "ok", ""]);
-    const X0 = 70, X1 = 344, X = t => X0 + t / 40 * (X1 - X0), row = (y, [r, a, b, k, lab]) => { const c = k === "ok" ? ["#173f30", "#4fe0a8"] : ["#16305e", "#62a8ff"];
+    const X0 = 70, X1 = 344, X = (t: number) => X0 + t / 40 * (X1 - X0), row = (y: number, [r, a, b, k, lab]: [number, number, number, string, string]) => { const c = k === "ok" ? ["#173f30", "#4fe0a8"] : ["#16305e", "#62a8ff"];
       return `<rect x="${X(a)}" y="${y + r * 18 - 7}" width="${X(b) - X(a) - 1}" height="13" rx="2" fill="${c[0]}" stroke="${c[1]}"/>` + (lab ? T((X(a) + X(b)) / 2, y + r * 18 + 3, lab, "font-size:8.5px", "middle") : ""); };
     s += `<text class="wlab" x="8" y="114">1 PACCHETTO GRANDE (L/C = 12 MS PER SALTO)</text>`;
     ["S→N1", "N1→N2", "N2→D"].forEach((r, k) => s += T(8, 128 + k * 18, r, "font-size:9px;fill:var(--st-mut)") + T(8, 204 + k * 18, r, "font-size:9px;fill:var(--st-mut)"));
@@ -41,15 +42,15 @@ export function safPanel(pn) {
   }
   return s;
 }
-export const saf: any = (() => {
+export const saf: SceneDef = (() => {
   const nodes = [{ id: "S", name: "S", sub: "sorgente", x: 36, y: 54, icon: "pc" }, { id: "N1", name: "N1", sub: "commutatore", x: 130, y: 54, icon: "router" },
     { id: "N2", name: "N2", sub: "commutatore", x: 230, y: 54, icon: "router" }, { id: "D", name: "D", sub: "arrivo", x: 326, y: 54, icon: "server" }];
   const links = [{ id: "S-N1", a: "S", b: "N1" }, { id: "N1-N2", a: "N1", b: "N2" }, { id: "N2-D", a: "N2", b: "D" }];
   const SX = "Nessun pacchetto nuovo: qui si fanno i conti.";
-  const pk = (L, sum, f?) => [{ k: "PDU", L: 3, b: 30, name: "Pacchetto", sum, f: [["L", "Lunghezza L", L]].concat(f || []) }];
-  const FR = (from, to, t, info) => ({ from, to, c: "data", t, src: from, dst: to, proto: "PDU", info });
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const steps = [
+  const pk = (L: string, sum: string, f?: string[][]|undefined) => [{ k: "PDU", L: 3, b: 30, name: "Pacchetto", sum, f: [["L", "Lunghezza L", L]].concat(f || []) }];
+  const FR = (from: string, to: string, t: string, info: string): Frame => ({ from, to, c: "data", t, src: from, dst: to, proto: "PDU", info });
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const steps: Step[] = [
     { at: "S", sl: "trasmissione L/C", title: "Ritardo di trasmissione: L / C", pkt: pk("10.000 bit", "10.000 bit a 1 Mbit/s", [["C", "Bit rate del canale C", "1 Mbit/s"], ["tx", "Tempo di trasmissione L/C", "10 ms"]]),
       moves: [{ p: ["S", "N1"], c: "data" }], fr: FR("S", "N1", "0,000", "Pacchetto da 10.000 bit, 0–10 ms"),
       pn: { k: "tl", t0: 0, t1: 40, ticks: [0, 10, 20, 30, 40], unit: "ms", rows: ["S→N1"], bars: [[0, 0, 10, "tx", "L/C = 10 ms"]], note: ["Tempo di trasmissione = L / C = 10.000 bit / 1 Mbit/s", "Dipende da lunghezza L e bit rate C, non dalla distanza"] },

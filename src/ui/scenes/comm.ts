@@ -1,19 +1,20 @@
+import type { SceneDef, Step, StepTable, Frame } from "./types";
 
 /* ===== Scena 9 · Circuito, datagram e circuito virtuale (fase 4, blocco 4) ===== */
-export const comm: any = (() => {
+export const comm: SceneDef = (() => {
   const nodes = [{ id: "A", name: "A", sub: "utente", x: 30, y: 155, icon: "pc" }, { id: "N1", name: "N1", sub: "nodo", x: 106, y: 155, icon: "router" },
     { id: "N2", name: "N2", sub: "nodo", x: 184, y: 72, icon: "router" }, { id: "N3", name: "N3", sub: "nodo", x: 184, y: 238, icon: "router" },
     { id: "N4", name: "N4", sub: "nodo", x: 262, y: 155, icon: "router" }, { id: "B", name: "B", sub: "utente", x: 332, y: 155, icon: "server" }];
   const links = [["A", "N1"], ["N1", "N2"], ["N1", "N3"], ["N2", "N4"], ["N3", "N4"], ["N4", "B"]].map(([a, b]) => ({ id: a + "-" + b, a, b }));
   const UP = ["A", "N1", "N2", "N4", "B"], DN = ["A", "N1", "N3", "N4", "B"];
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const FR = (c, t, src, dst, proto, info, from?, to?) => ({ from: from || "A", to: to || "B", c, t, src, dst, proto, info });
-  const sig = (name, sum, f) => [{ k: "Sig", L: 3, b: 16, name, sum, f }];
-  const dg = (n, via) => [{ k: "DG", L: 3, b: 20, name: `Datagram n° ${n}`, sum: `A → B, instradato da solo (qui via ${via})`, f: [["src", "Indirizzo sorgente", "A"], ["dst", "Indirizzo destinazione", "B (completo)"], ["n", "Numero di sequenza", String(n)]] }, { k: "Dati", L: 7, b: 30, name: "Dati d'utente", sum: "il contenuto", f: [["d", "Dati", `parte ${n} del file`]] }];
-  const vc = (lab, sum) => [{ k: "VC", L: 3, b: 8, name: "Pacchetto su circuito virtuale", sum, f: [["vci", "Etichetta (VCI)", lab], ["dst", "Indirizzo destinazione", "non serve: basta l'etichetta"]] }, { k: "Dati", L: 7, b: 30, name: "Dati d'utente", sum: "il contenuto", f: [["d", "Dati", "parte del file"]] }];
-  const vcT = (rows, nw) => [{ id: "n1", t: "Tabella delle etichette di N1", r: rows.map((r, k) => [r[0], r[1], nw === k]) }];
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const FR = (c: string, t: string, src: string, dst: string, proto: string, info: string, from?: string|undefined, to?: string|undefined): Frame => ({ from: from || "A", to: to || "B", c, t, src, dst, proto, info });
+  const sig = (name: string, sum: string, f: string[][]) => [{ k: "Sig", L: 3, b: 16, name, sum, f }];
+  const dg = (n: number, via: string) => [{ k: "DG", L: 3, b: 20, name: `Datagram n° ${n}`, sum: `A → B, instradato da solo (qui via ${via})`, f: [["src", "Indirizzo sorgente", "A"], ["dst", "Indirizzo destinazione", "B (completo)"], ["n", "Numero di sequenza", String(n)]] }, { k: "Dati", L: 7, b: 30, name: "Dati d'utente", sum: "il contenuto", f: [["d", "Dati", `parte ${n} del file`]] }];
+  const vc = (lab: string, sum: string) => [{ k: "VC", L: 3, b: 8, name: "Pacchetto su circuito virtuale", sum, f: [["vci", "Etichetta (VCI)", lab], ["dst", "Indirizzo destinazione", "non serve: basta l'etichetta"]] }, { k: "Dati", L: 7, b: 30, name: "Dati d'utente", sum: "il contenuto", f: [["d", "Dati", "parte del file"]] }];
+  const vcT = (rows: string[][], nw: number) => [{ id: "n1", t: "Tabella delle etichette di N1", r: rows.map((r, k: number) => [r[0], r[1], nw === k]) }];
   const C1 = ["da A, etichetta 5", "verso N2, etichetta 12"], C2 = ["da A, etichetta 7", "verso N3, etichetta 3"];
-  const steps = [
+  const steps: Step[] = [
     { at: "N1", sl: "commutazione", title: "Commutare: collegare risorse per il tempo necessario", pkt: [], sx: "Ancora nessun pacchetto: prima le definizioni.",
       tb: tab("Tre funzioni diverse", [["Commutazione", "interconnettere risorse per il tempo della comunicazione", true], ["Trasmissione", "trasferire informazioni da un punto a uno o più altri"], ["Segnalazione", "scambiare informazioni di controllo e gestione della rete"]]),
       text: "A e B non hanno un filo diretto: in mezzo ci sono i **nodi di commutazione** N1…N4. **Commutare** vuol dire **interconnettere risorse** (canali, porte dei nodi) **per il tempo necessario** alla comunicazione.|Non va confusa con la **trasmissione** (portare i bit da un punto a un altro) né con la **segnalazione** (i messaggi di controllo che chiedono, aprono e chiudono le comunicazioni).|Ci sono due grandi modi di commutare: **di circuito** (si riservano le risorse) e **di pacchetto**, a sua volta **datagram** o **circuito virtuale**. Li vediamo uno per volta sulla stessa rete." },

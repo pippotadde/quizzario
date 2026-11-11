@@ -1,7 +1,22 @@
 // The claude.ai runtime, present only inside a published artifact (and in dev/claude-stub.js).
-export {};
+// Only the parts the app uses are typed.
+export interface DocSnapshot {
+  exists: boolean;
+  data(): unknown;
+  metadata?: { fromCache?: boolean; hasPendingWrites?: boolean };
+}
+export interface DocRef {
+  set(data: unknown): Promise<void>;
+  onSnapshot(next: (snap: DocSnapshot) => void, error?: (err: unknown) => void): () => void;
+}
+export interface ClaudeDb { doc(path: string): DocRef }
+export interface ClaudeUser { id(): Promise<string | null | undefined> }
+
 declare global {
   interface Window {
-    claude?: { use(name: string): Promise<any> };
+    claude?: {
+      use(name: "db"): Promise<ClaudeDb | null>;
+      use(name: "user"): Promise<ClaudeUser | null>;
+    };
   }
 }

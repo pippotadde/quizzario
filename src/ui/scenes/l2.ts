@@ -1,13 +1,14 @@
+import type { PanelData, SceneDef, Step, StepTable, Header, Frame } from "./types";
 import { $, esc } from "../dom";
 
 /* ===== Scena 11 · Protocolli di linea: PPP, LAPB, Frame Relay, LLC (fase 4, blocco 6) ===== */
-export function l2Panel(pn) {
+export function l2Panel(pn: PanelData | undefined) {
   if (!pn) return "";
   if (pn.k === "stuff") pn = stuffPn(STF.d, false);
-  const ST = { flag: ["#3d2a10", "#ffb454"], esc: ["#3a1530", "#ff8fb1"], del: ["#3a1530", "#ff8fb1"], hl: ["#173f30", "#4fe0a8"], hdr: ["#102748", "#62a8ff"], mac: ["#2a1f45", "#c792ea"], def: ["#0e1730", "#2a3e6e"] };
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
+  const ST: Record<string, string[]> = { flag: ["#3d2a10", "#ffb454"], esc: ["#3a1530", "#ff8fb1"], del: ["#3a1530", "#ff8fb1"], hl: ["#173f30", "#4fe0a8"], hdr: ["#102748", "#62a8ff"], mac: ["#2a1f45", "#c792ea"], def: ["#0e1730", "#2a3e6e"] };
+  const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`;
   let s = "", y = 112;
-  for (const r of pn.rows || []) {
+  for (const r of (pn.rows || []) as StuffRow[]) {
     if (r.lab) { s += T(8, y, r.lab, "fill:var(--st-mut)"); y += 6; }
     const ws = r.c.map(c => c.w || Math.max(22, String(c.t).length * 6.3 + 10)), sum = ws.reduce((a, b) => a + b, 0), k = Math.min(1, 344 / sum);
     let x = 8 + (344 - sum * k) / 2; const hasU = r.c.some(c => c.u);
@@ -20,26 +21,29 @@ export function l2Panel(pn) {
     y += 24 + (hasU ? 12 : 0) + 16;
   }
   const n = (pn.lines || []).length; y = Math.max(y + 2, 300 - n * 15);
-  (pn.lines || []).forEach((l, j) => s += T(10, y + j * 15, l, j === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
+  (pn.lines || []).forEach((l: unknown, j: number) => s += T(10, y + j * 15, l, j === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
   return s;
 }
 export const STF = { d: "45 7E 12 7D 33" };
-export function stuffParse(str) {
+export function stuffParse(str: string) {
   const p = String(str).trim().split(/[\s,;]+/).filter(Boolean);
   if (!p.length) return { err: "Scrivi almeno un byte, per esempio 45 7E 12." };
   if (p.length > 8) return { err: "Al massimo 8 byte, così la trama sta nel disegno." };
   if (!p.every(b => /^[0-9a-f]{1,2}$/i.test(b))) return { err: "Usa byte esadecimali da 00 a FF separati da spazi, per esempio 45 7E 12." };
   return { b: p.map(b => b.toUpperCase().padStart(2, "0")) };
 }
-export function stuffLine(bytes) { const o = []; bytes.forEach(b => { if (b === "7E" || b === "7D") o.push({ t: "7D", s: "esc", u: "esc" }); o.push({ t: b, s: b === "7E" || b === "7D" ? "hl" : "def" }); }); return o; }
-export function stuffPn(str, rx) {
+/** A byte cell of the stuffing drawing: text, style key, label under it, fixed width. */
+export interface StuffCell { t: string; s?: string; u?: string; w?: number }
+export interface StuffRow { lab?: string; c: StuffCell[] }
+export function stuffLine(bytes: string[]) { const o: { t: string; s: string; u?: string; }[] = []; bytes.forEach((b: string) => { if (b === "7E" || b === "7D") o.push({ t: "7D", s: "esc", u: "esc" }); o.push({ t: b, s: b === "7E" || b === "7D" ? "hl" : "def" }); }); return o; }
+export function stuffPn(str: string, rx: boolean) {
   const r = stuffParse(str); if (r.err) return { lines: [r.err] };
-  const line = stuffLine(r.b), F = u => ({ t: "7E", s: "flag", u });
-  if (!rx) return { rows: [{ lab: "Dati da spedire (dal livello 3)", c: r.b.map(b => ({ t: b, s: b === "7E" || b === "7D" ? "hl" : "def" })) },
+  const line = stuffLine(r.b || []), F = (u: string) => ({ t: "7E", s: "flag", u });
+  if (!rx) return { rows: [{ lab: "Dati da spedire (dal livello 3)", c: (r.b || []).map(b => ({ t: b, s: b === "7E" || b === "7D" ? "hl" : "def" })) },
     { lab: "Sulla linea: flag, dati con gli escape, flag", c: [F("inizio"), ...line, F("fine")] }],
     lines: [`Escape inseriti: ${line.filter(c => c.s === "esc").length}`, "Ora 7E compare solo come flag, all'inizio e alla fine"] };
   return { rows: [{ lab: "Arriva dalla linea", c: [F("inizio"), ...line.map(c => c.s === "esc" ? { t: "7D", s: "del", u: "tolto" } : c), F("fine")] },
-    { lab: "Il ricevitore consegna al livello 3", c: r.b.map(b => ({ t: b, s: b === "7E" || b === "7D" ? "hl" : "def" })) }],
+    { lab: "Il ricevitore consegna al livello 3", c: (r.b || []).map(b => ({ t: b, s: b === "7E" || b === "7D" ? "hl" : "def" })) }],
     lines: ["Un 7E senza escape davanti è un flag: inizio o fine", "Un 7D è un escape: si toglie, il byte dopo è un dato", "Il ricevitore ritrova i dati identici a quelli spediti"] };
 }
 export const STUFFCALC = {
@@ -48,28 +52,28 @@ export const STUFFCALC = {
 };
 export function stuffOut() {
   const r = stuffParse(STF.d); if (r.err) return `<div class="icerr">${esc(r.err)}</div>`;
-  const line = ["7E", ...stuffLine(r.b).map(c => c.t), "7E"];
-  return `<dl><dt>Sulla linea</dt><dd>${line.join(" ")}</dd><dt>Byte aggiunti</dt><dd>${line.length - r.b.length - 2} escape + 2 flag</dd><dt>Il ricevitore ricava</dt><dd>${r.b.join(" ")}</dd></dl>`;
+  const line = ["7E", ...stuffLine(r.b || []).map(c => c.t), "7E"];
+  return `<dl><dt>Sulla linea</dt><dd>${line.join(" ")}</dd><dt>Byte aggiunti</dt><dd>${line.length - (r.b || []).length - 2} escape + 2 flag</dd><dt>Il ricevitore ricava</dt><dd>${(r.b || []).join(" ")}</dd></dl>`;
 }
-export const l2: any = (() => {
+export const l2: SceneDef = (() => {
   const nodes = [{ id: "A", name: "A", sub: "utente", x: 36, y: 48, icon: "pc" }, { id: "N1", name: "N1", sub: "nodo", x: 132, y: 48, icon: "router" },
     { id: "N2", name: "N2", sub: "nodo", x: 228, y: 48, icon: "router" }, { id: "B", name: "B", sub: "utente", x: 324, y: 48, icon: "server" }];
   const links = [["A", "N1"], ["N1", "N2"], ["N2", "B"]].map(([a, b]) => ({ id: a + "-" + b, a, b }));
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const FR = (from, to, c, t, proto, info) => ({ from, to, c, t, src: from, dst: to, proto, info });
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const FR = (from: string, to: string, c: string, t: string, proto: string, info: string): Frame => ({ from, to, c, t, src: from, dst: to, proto, info });
   const FL = { k: "Flag", L: 1, b: 4, name: "Flag", sum: "delimitatore: segna inizio e fine della trama", f: [["v", "Valore", "01111110 (7E in esadecimale)"]] };
-  const FCS = (v?, n?) => ({ k: "FCS", L: 2, b: 4, tr: 1, name: "FCS (coda)", sum: "CRC su tutta la trama: rileva gli errori", f: [["crc", "Frame Check Sequence", (v || "0x3b9c") + " (CRC a " + (n || "16 o 32") + " bit)"]] });
+  const FCS = (v?: string|undefined, n?: number|undefined): Header => ({ k: "FCS", L: 2, b: 4, tr: 1, name: "FCS (coda)", sum: "CRC su tutta la trama: rileva gli errori", f: [["crc", "Frame Check Sequence", (v || "0x3b9c") + " (CRC a " + (n || "16 o 32") + " bit)"]] });
   const IPD = { k: "IP", L: 3, b: 20, name: "Datagram IP", sum: "il carico: il livello 2 non lo guarda", f: [["d", "Contenuto", "intestazione IP + dati, lunghezza variabile"]] };
   const PPP = { k: "PPP", L: 2, b: 5, name: "Intestazione PPP", sum: "indirizzo fisso, controllo fisso, protocollo trasportato", f: [["addr", "Indirizzo", "11111111 (FF): sempre uguale, non indica nessuno"], ["ctrl", "Controllo", "00000011 (03): trama non numerata, niente N(S) e N(R)"], ["proto", "Protocollo", "0x0021 (dentro c'è IPv4)"]] };
   const pppF = [FL, PPP, IPD, FCS(), FL];
-  const lapb = (ctrl, cr, info?) => [FL, { k: "LAPB", L: 2, b: 2, name: "Intestazione LAPB", sum: cr === "c" ? "trama di comando" : "trama di risposta", f: [["addr", "Indirizzo", "01 o 03: dice se la trama è un comando o una risposta"], ["cr", "Comando o risposta", cr === "c" ? "comando" : "risposta"], ["ctrl", "Controllo", ctrl]] }].concat(info ? [IPD] : [], [FCS("0x51e0", 16), FL]);
-  const lapf = dl => [FL, { k: "FR", L: 2, b: 2, name: "Intestazione LAPF (Frame Relay)", sum: `circuito virtuale con DLCI ${dl}`, f: [["dlci", "DLCI (etichetta del circuito virtuale)", String(dl) + ", cambia a ogni nodo"], ["cong", "FECN, BECN", "segnali di congestione"], ["de", "DE", "trama scartabile per prima"]] }, IPD, FCS("0x7a12", 16), FL];
+  const lapb = (ctrl: string, cr: string, info?: boolean|undefined) => [FL, { k: "LAPB", L: 2, b: 2, name: "Intestazione LAPB", sum: cr === "c" ? "trama di comando" : "trama di risposta", f: [["addr", "Indirizzo", "01 o 03: dice se la trama è un comando o una risposta"], ["cr", "Comando o risposta", cr === "c" ? "comando" : "risposta"], ["ctrl", "Controllo", ctrl]] }].concat(info ? [IPD] : [], [FCS("0x51e0", 16), FL]);
+  const lapf = (dl: number) => [FL, { k: "FR", L: 2, b: 2, name: "Intestazione LAPF (Frame Relay)", sum: `circuito virtuale con DLCI ${dl}`, f: [["dlci", "DLCI (etichetta del circuito virtuale)", String(dl) + ", cambia a ogni nodo"], ["cong", "FECN, BECN", "segnali di congestione"], ["de", "DE", "trama scartabile per prima"]] }, IPD, FCS("0x7a12", 16), FL];
   const MAC = { k: "MAC", L: 2, b: 14, name: "Intestazione 802.3 (MAC)", sum: "indirizzi e lunghezza: livello MAC", f: [["dst", "MAC destinazione", "02:00:00:00:00:0b"], ["src", "MAC sorgente", "02:00:00:00:00:0a"], ["len", "Lunghezza", "dice dove finisce la trama"]] };
   const PRE = { k: "Pre", L: 1, b: 8, name: "Preambolo + SFD", sum: "inizio della trama, messo dal MAC/fisico", f: [["pre", "Preambolo", "7 byte 10101010"], ["sfd", "SFD", "10101011: qui comincia la trama"]] };
-  const LLC = (snap) => ({ k: "LLC", L: 2, b: 3, name: "Intestazione LLC (IEEE 802.2)", sum: snap ? "valori fissi che annunciano SNAP" : "solo SAP e controllo: niente flag, niente CRC", f: snap ? [["dsap", "DSAP", "AA (segue SNAP)"], ["ssap", "SSAP", "AA (segue SNAP)"], ["ctrl", "Controllo", "03"]] : [["dsap", "DSAP", "punto di accesso del destinatario (8 bit)"], ["ssap", "SSAP", "punto di accesso del mittente (8 bit)"], ["ctrl", "Controllo", "tipo di trama LLC"]] });
+  const LLC = (snap: boolean): Header => ({ k: "LLC", L: 2, b: 3, name: "Intestazione LLC (IEEE 802.2)", sum: snap ? "valori fissi che annunciano SNAP" : "solo SAP e controllo: niente flag, niente CRC", f: snap ? [["dsap", "DSAP", "AA (segue SNAP)"], ["ssap", "SSAP", "AA (segue SNAP)"], ["ctrl", "Controllo", "03"]] : [["dsap", "DSAP", "punto di accesso del destinatario (8 bit)"], ["ssap", "SSAP", "punto di accesso del mittente (8 bit)"], ["ctrl", "Controllo", "tipo di trama LLC"]] });
   const SNAP = { k: "SNAP", L: 2, b: 5, name: "Estensione SNAP", sum: "dice quale protocollo c'è sopra, con 16 bit", f: [["oui", "OUI (organizzazione)", "00-00-00"], ["type", "Tipo di protocollo", "0x0800 = IPv4 (lo stesso codice dell'EtherType)"]] };
-  const RW = (lab, c, extra?) => ({ lab, c, ...extra });
-  const steps = [
+  const RW = (lab: string, c: StuffCell[], extra?: Partial<StuffRow>): StuffRow => ({ lab, c, ...extra });
+  const steps: Step[] = [
     { at: "A", sl: "delimitare", title: "Delimitare le trame: compito del livello 2", pkt: [], sx: "Sul canale ci sono solo bit: nessuna trama ancora riconosciuta.",
       pn: { rows: [RW("Il fisico consegna solo un flusso di bit", [{ t: "…0110101100111010011…", w: 344 }]), RW("Il livello 2 ritrova dove comincia e finisce ogni trama", [{ t: "01111110", s: "flag", u: "inizio" }, { t: "trama 1", s: "hdr" }, { t: "01111110", s: "flag", u: "fine / inizio" }, { t: "trama 2", s: "hdr" }, { t: "01111110", s: "flag", u: "fine" }])],
         lines: ["Delimitazione = trovare inizio e fine di ogni trama", "La fa il livello (o sottolivello) subito sopra il fisico"] },

@@ -1,23 +1,26 @@
+import type { PanelData, SceneDef, Step, StepTable } from "./types";
 import { $, esc } from "../dom";
 import { PK } from "./kit";
 
 /* ===== Scena 6 · Indirizzi IP, maschere, CIDR e longest prefix (fase 4) ===== */
 PK.ip = ["IP", "#62a8ff"];
-export const ipN = s => s.split(".").reduce((a, b) => a * 256 + +b, 0);
-export const ipS = n => [24, 16, 8, 0].map(k => Math.floor(n / 2 ** k) % 256).join(".");
-export const ipMask = p => p <= 0 ? 0 : 2 ** 32 - 2 ** (32 - p);
-export const ipAnd = (a, m) => (a & m) >>> 0;
-export const ipBc = (a, p) => (ipAnd(a, ipMask(p)) + 2 ** (32 - p) - 1);
-export const ipBit = (v, i) => Math.floor(v / 2 ** (31 - i)) % 2;
-export const ipClass = a => { const f = Math.floor(a / 2 ** 24); return f < 128 ? "A" : f < 192 ? "B" : f < 224 ? "C" : f < 240 ? "D (multicast)" : "E (riservata)"; };
+export const ipN = (s: string): number => s.split(".").reduce((a, b) => a * 256 + +b, 0);
+export const ipS = (n: number) => [24, 16, 8, 0].map(k => Math.floor(n / 2 ** k) % 256).join(".");
+export const ipMask = (p: number) => p <= 0 ? 0 : 2 ** 32 - 2 ** (32 - p);
+export const ipAnd = (a: number, m: number) => (a & m) >>> 0;
+export const ipBc = (a: number, p: number) => (ipAnd(a, ipMask(p)) + 2 ** (32 - p) - 1);
+export const ipBit = (v: number, i: number) => Math.floor(v / 2 ** (31 - i)) % 2;
+export const ipClass = (a: number) => { const f = Math.floor(a / 2 ** 24); return f < 128 ? "A" : f < 192 ? "B" : f < 224 ? "C" : f < 240 ? "D (multicast)" : "E (riservata)"; };
+/** A row of the longest-prefix table. */
+interface IpRow { pre: string; p: number; r: string; ok: boolean }
 export const IPC = { ip: "130.192.15.200", p: 25 };
-export function ipBits(pn) {
-  const a = ipN(pn.ip), p = pn.p, m = ipMask(p), n = ipAnd(a, m), OW = 78, G = 4, X0 = 18, bw = OW / 8, bx = i => X0 + Math.floor(i / 8) * (OW + G) + (i % 8) * bw;
+export function ipBits(pn: PanelData) {
+  const a = ipN(pn.ip), p = pn.p, m = ipMask(p), n = ipAnd(a, m), OW = 78, G = 4, X0 = 18, bw = OW / 8, bx = (i: number) => X0 + Math.floor(i / 8) * (OW + G) + (i % 8) * bw;
   const NET = ["#16305e", "#62a8ff"], HOST = ["#3d2a10", "#ffb454"];
-  const row = (y, v, kind) => { let h = ""; for (let i = 0; i < 32; i++) { const b = ipBit(v, i), net = i < p;
+  const row = (y: number, v: number, kind: string) => { let h = ""; for (let i = 0; i < 32; i++) { const b = ipBit(v, i), net = i < p;
       const [f, s] = kind === "mask" ? (b ? NET : ["none", "#2a3e6e"]) : kind === "res" ? (net ? ["#173f30", "#4fe0a8"] : ["none", "#4fe0a8"]) : (net ? NET : HOST);
       h += `<rect x="${bx(i) + .5}" y="${y}" width="${bw - 1.2}" height="15" rx="2" fill="${f}" stroke="${s}" stroke-width="1"/><text x="${bx(i) + bw / 2}" y="${y + 11}" text-anchor="middle" style="font-size:8.5px">${b}</text>`; } return h; };
-  const lab = (y, l, r) => `<text class="wlab" x="${X0}" y="${y - 5}">${l}</text><text class="wix" x="342" y="${y - 5}" text-anchor="end" style="font-size:10px;fill:var(--st-ink)">${r}</text>`;
+  const lab = (y: number, l: string, r: string) => `<text class="wlab" x="${X0}" y="${y - 5}">${l}</text><text class="wix" x="342" y="${y - 5}" text-anchor="end" style="font-size:10px;fill:var(--st-ink)">${r}</text>`;
   const ys = pn.and ? [136, 176, 216] : [140, 186], yb = ys[ys.length - 1] + 20;
   let s = "";
   if (p > 0) s += `<text class="wix" x="${(X0 + bx(p - 1) + bw) / 2}" y="118" text-anchor="middle" style="fill:#62a8ff">RETE · ${p} bit</text>`;
@@ -28,15 +31,15 @@ export function ipBits(pn) {
   if (pn.and) s += lab(ys[2], "AND → NETWORK ID", ipS(n)) + row(ys[2], n, "res");
   const h = 32 - p;
   const fy = pn.and ? 252 : 236;
-  s += `<text class="wix" x="${X0}" y="${fy}" style="font-size:10px">Network ID ${ipS(n)} · broadcast ${ipS(ipBc(a, p))}</text><text class="wix" x="${X0}" y="${fy + 14}" style="font-size:10px">2${String(h).split("").map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[c]).join("")} = ${(2 ** h).toLocaleString("it-IT")} indirizzi${h >= 2 ? ` · ${(2 ** h - 2).toLocaleString("it-IT")} host` : ""}</text>`;
+  s += `<text class="wix" x="${X0}" y="${fy}" style="font-size:10px">Network ID ${ipS(n)} · broadcast ${ipS(ipBc(a, p))}</text><text class="wix" x="${X0}" y="${fy + 14}" style="font-size:10px">2${String(h).split("").map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c]).join("")} = ${(2 ** h).toLocaleString("it-IT")} indirizzi${h >= 2 ? ` · ${(2 ** h - 2).toLocaleString("it-IT")} host` : ""}</text>`;
   s += `<g class="wleg"><rect x="18" y="281" width="10" height="8" rx="2" fill="${NET[0]}" stroke="${NET[1]}"/><text x="32" y="288">bit di rete</text><rect x="100" y="281" width="10" height="8" rx="2" fill="${HOST[0]}" stroke="${HOST[1]}"/><text x="114" y="288">bit di host</text>${pn.and ? `<rect x="180" y="281" width="10" height="8" rx="2" fill="#173f30" stroke="#4fe0a8"/><text x="194" y="288">risultato dell'AND</text>` : ""}</g>`;
   return s;
 }
-export function ipPanel(pn) {
+export function ipPanel(pn: PanelData | undefined) {
   if (!pn) return "";
   if (pn.k === "calc") return ipBits({ ip: IPC.ip, p: IPC.p, and: true });
   if (pn.k === "bits") return ipBits(pn);
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10.5px;${st || ""}">${t}</text>`;
+  const T = (x: number, y: number, t: string, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10.5px;${st || ""}">${t}</text>`;
   let s = "";
   if (pn.k === "classes") {
     const C = [12, 46, 98, 172, 220, 290], H = ["CL.", "BIT", "1° BYTE", "MASCH.", "RETI", "HOST"];
@@ -65,7 +68,7 @@ export function ipPanel(pn) {
       T(33, 251, ".0", "font-size:9.5px", "middle") + T(180, 251, "126 host: da .1 a .126", "", "middle") + T(327, 251, ".127", "font-size:9.5px", "middle") +
       T(33, 272, "rete", "font-size:9px;fill:#ff7b6b", "middle") + T(327, 272, "broadcast", "font-size:9px;fill:#ff7b6b", "middle");
   } else if (pn.k === "valid") {
-    const R = [["130.192.55.0/16", "host = ultimi 16 bit: 55.0", 0], ["130.192.55.0/24", "host = ultimo byte: 0", 1], ["130.192.16.0/20", "16 = 0001|0000 → host tutti 0", 1], ["130.192.16.0/24", "host = ultimo byte: 0", 1],
+    const R: [string, string, number][] = [["130.192.55.0/16", "host = ultimi 16 bit: 55.0", 0], ["130.192.55.0/24", "host = ultimo byte: 0", 1], ["130.192.16.0/20", "16 = 0001|0000 → host tutti 0", 1], ["130.192.16.0/24", "host = ultimo byte: 0", 1],
       ["192.168.16.0/16", "host = ultimi 16 bit: 16.0", 0], ["192.168.16.0/20", "16 = 0001|0000 → host tutti 0", 1], ["130.192.36.128/25", "128 = 1|0000000 → host tutti 0", 1], ["13.0.0.0/8", "host = ultimi 24 bit: 0.0.0", 1]];
     s += `<text class="wlab" x="14" y="120">INDIRIZZO/PREFISSO</text><text class="wlab" x="140" y="120">BIT DI HOST</text><text class="wlab" x="346" y="120" text-anchor="end">ID?</text>`;
     R.forEach(([a, why, ok], k) => { const y = 140 + k * 19, col = ok ? "#4fe0a8" : "#ff7b6b";
@@ -79,24 +82,24 @@ export function ipPanel(pn) {
     s += `<text class="wlab" x="18" y="256">TERZO BYTE: 0, 1, 2, 3</text>` + T(18, 272, "000000|00 · 000000|01 · 000000|10 · 000000|11", "font-size:10px") +
       T(18, 288, "16 + 6 = 22 bit uguali → prefisso comune /22", "font-size:10px;fill:#4fe0a8");
   } else if (pn.k === "lpm") {
-    const d = ipN(pn.dst), rows = pn.rows.map(([pre, p]) => { const r = ipAnd(d, ipMask(p)); return { pre, p, r: ipS(r), ok: r === ipN(pre) }; });
-    const best = rows.filter(r => r.ok).sort((a, b) => b.p - a.p)[0];
+    const d = ipN(pn.dst), rows = pn.rows.map(([pre, p]: [string, number]) => { const r = ipAnd(d, ipMask(p)); return { pre, p, r: ipS(r), ok: r === ipN(pre) }; });
+    const best = rows.filter((r: IpRow) => r.ok).sort((a: { p: number; }, b: { p: number; }) => b.p - a.p)[0];
     s += `<text class="wlab" x="14" y="118">DESTINAZIONE</text>` + T(100, 118, pn.dst + "  (200 = 1100 1000)", "font-weight:700");
     s += `<text class="wlab" x="14" y="142">RIGA DELLA TABELLA</text><text class="wlab" x="160" y="142">DEST AND MASCHERA</text><text class="wlab" x="346" y="142" text-anchor="end">?</text>`;
-    rows.forEach((r, k) => { const y = 164 + k * 24, win = pn.win && r === best;
+    rows.forEach((r: IpRow, k: number) => { const y = 164 + k * 24, win = pn.win && r === best;
       if (win) s += `<rect x="8" y="${y - 15}" width="344" height="22" rx="5" fill="#4fe0a8" opacity=".14" stroke="#4fe0a8"/>`;
       s += T(14, y, `${r.pre}/${r.p}`, "font-weight:700") + T(160, y, r.r, "font-size:10px;fill:var(--st-mut)") + T(342, y, r.ok ? (win ? "✓ vince" : "✓") : "✕", `fill:${r.ok ? "#4fe0a8" : "#ff7b6b"};font-weight:700`, "end"); });
-    s += T(14, 272, pn.win ? `Prefisso più lungo tra quelli che corrispondono: /${best.p}` : `Corrispondono ${rows.filter(r => r.ok).length} righe su ${rows.length}: quale si usa?`, `font-size:10px;fill:${pn.win ? "#4fe0a8" : "#f7d154"}`);
+    s += T(14, 272, pn.win ? `Prefisso più lungo tra quelli che corrispondono: /${best.p}` : `Corrispondono ${rows.filter((r: IpRow) => r.ok).length} righe su ${rows.length}: quale si usa?`, `font-size:10px;fill:${pn.win ? "#4fe0a8" : "#f7d154"}`);
   }
   return s;
 }
 /* calcolatore dell'ultimo passo */
-export function ipParse(ip, pm) {
+export function ipParse(ip: string, pm: string): { err: string } | { err?: undefined; ip: string; p: number } {
   const okIp = /^\s*(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\s*$/.exec(ip);
   if (!okIp || okIp.slice(1).some(x => +x > 255)) return { err: "Indirizzo non valido: scrivi 4 numeri da 0 a 255 separati da punti." };
-  let p; const t = pm.trim().replace(/^\//, "");
+  let p: number; const t = pm.trim().replace(/^\//, "");
   if (/^\d{1,2}$/.test(t)) p = +t;
-  else if (/^\d{1,3}(\.\d{1,3}){3}$/.test(t)) { const m = ipN(t), bits = m.toString(2).padStart(32, "0"); if (t.split(".").some(x => +x > 255) || !/^1*0*$/.test(bits)) return { err: "Maschera non valida: deve essere una fila di 1 seguita da una fila di 0 (es. 255.255.255.128)." }; p = bits.indexOf("0") < 0 ? 32 : bits.indexOf("0"); }
+  else if (/^\d{1,3}(\.\d{1,3}){3}$/.test(t)) { const m = ipN(t), bits = m.toString(2).padStart(32, "0"); if (t.split(".").some((x) => +x > 255) || !/^1*0*$/.test(bits)) return { err: "Maschera non valida: deve essere una fila di 1 seguita da una fila di 0 (es. 255.255.255.128)." }; p = bits.indexOf("0") < 0 ? 32 : bits.indexOf("0"); }
   else return { err: "Scrivi il prefisso (es. /25) oppure la maschera (es. 255.255.255.128)." };
   if (p > 32) return { err: "Il prefisso va da /0 a /32." };
   return { ip: okIp.slice(1).map(Number).join("."), p };
@@ -112,21 +115,21 @@ export const IPCALC = {
   html: () => `<div class="ipcalc"><label>Indirizzo IP<input id="icIp" type="text" inputmode="decimal" autocomplete="off" value="${esc(IPC.ip)}"></label><label>Prefisso o maschera<input id="icP" type="text" inputmode="decimal" autocomplete="off" value="/${IPC.p}"></label><div class="icout" id="icOut">${ipCalcOut()}</div></div>`,
   bind() {
     const go = () => { const r = ipParse($<HTMLInputElement>("icIp").value, $<HTMLInputElement>("icP").value);
-      if (r.err) { $("icOut").innerHTML = `<div class="icerr">${esc(r.err)}</div>`; return; }
+      if (r.err !== undefined) { $("icOut").innerHTML = `<div class="icerr">${esc(r.err)}</div>`; return; }
       IPC.ip = r.ip; IPC.p = r.p; $("icOut").innerHTML = ipCalcOut(); if ($("scWin")) $("scWin").innerHTML = ipPanel({ k: "calc" }); };
     $("icIp").oninput = go; $("icP").oninput = go;
   }
 };
-export const ip: any = (() => {
+export const ip: SceneDef = (() => {
   const nodes = [{ id: "H", name: "Host H", sub: "130.192.2.10/24", x: 54, y: 54, icon: "pc" }, { id: "R", name: "Router", sub: "tabella di routing", x: 180, y: 54, icon: "router" },
     { id: "N", name: "Destinazione", sub: "130.192.15.128/25", x: 300, y: 54, icon: "cloud" }];
   const links = [{ id: "H-R", a: "H", b: "R" }, { id: "R-N", a: "R", b: "N" }];
   const SX = "Nessun pacchetto in viaggio: qui si ragiona sui bit dell'indirizzo.";
-  const RT = [["0.0.0.0", 0], ["130.192.14.128", 25], ["130.192.0.0", 16], ["130.192.15.128", 25]];
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const dg = ttl => [{ k: "IP", L: 3, b: 20, name: "IPv4", sum: `130.192.2.10 → 130.192.15.200, TTL ${ttl}`, f: [["src", "Indirizzo IP sorgente", "130.192.2.10"], ["dst", "Indirizzo IP destinazione", "130.192.15.200"], ["ttl", "Time to live (TTL)", String(ttl)]] }];
-  const rtTab = win => tab("Tabella di routing", RT.map(([a, p]) => { const ok = ipAnd(ipN("130.192.15.200"), ipMask(p)) === ipN(a); return [`${a}/${p}`, ok ? (win && p === 25 ? "corrisponde, vince" : "corrisponde") : "no", win && ok && p === 25]; }));
-  const steps = [
+  const RT: [string, number][] = [["0.0.0.0", 0], ["130.192.14.128", 25], ["130.192.0.0", 16], ["130.192.15.128", 25]];
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const dg = (ttl: number) => [{ k: "IP", L: 3, b: 20, name: "IPv4", sum: `130.192.2.10 → 130.192.15.200, TTL ${ttl}`, f: [["src", "Indirizzo IP sorgente", "130.192.2.10"], ["dst", "Indirizzo IP destinazione", "130.192.15.200"], ["ttl", "Time to live (TTL)", String(ttl)]] }];
+  const rtTab = (win: boolean) => tab("Tabella di routing", RT.map(([a, p]) => { const ok = ipAnd(ipN("130.192.15.200"), ipMask(p)) === ipN(a); return [`${a}/${p}`, ok ? (win && p === 25 ? "corrisponde, vince" : "corrisponde") : "no", win && ok && p === 25]; }));
+  const steps: Step[] = [
     { at: "H", sl: "32 bit", title: "Un indirizzo IPv4: 32 bit, due parti", pkt: [], sx: SX, pn: { k: "bits", ip: "130.192.2.10", p: 24 },
       tb: tab("Host H", [["Indirizzo", "130.192.2.10"], ["Maschera", "255.255.255.0 = /24"], ["Parte di rete", "24 bit → 130.192.2"], ["Parte di host", "8 bit → 10"]]),
       text: "Ogni interfaccia ha un indirizzo IPv4 di **32 bit**, scritto come 4 numeri da 0 a 255 (un byte ciascuno): 130.192.2.10.|I primi bit identificano la **rete** (network ID), gli altri l'**host** dentro quella rete. La lunghezza **totale è sempre fissa**, 32 bit, ma il **confine** tra le due parti **varia**: lo dice la maschera, qui /24 (24 bit di rete, 8 di host). Quindi rete e host hanno lunghezza variabile.|Questi indirizzi non li mettono i costruttori delle schede (quelli sono i MAC): li assegna chi gestisce la rete." },

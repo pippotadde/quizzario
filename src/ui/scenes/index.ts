@@ -1,3 +1,4 @@
+import type { SceneDef } from "./types";
 // Registry of the animated scenes, in the order of the scene list.
 
 import { incaps } from "./incaps";
@@ -28,6 +29,6 @@ import { radio } from "./radio";
 import { winperf } from "./winperf";
 import { bridge } from "./bridge";
 
-export const SCENES: Record<string, any> = {
+export const SCENES: Record<string, SceneDef> = {
   incaps, lan, arq, tcp, mac, ip, saf, topo, comm, route, l2, dhcp, wifi, linecode, media, mux, frag, mail, stream, access, seqnum, nat, web, sig, radio, winperf, bridge
 };

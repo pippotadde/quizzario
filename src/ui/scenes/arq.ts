@@ -1,6 +1,7 @@
+import type { SceneDef, Step } from "./types";
 
 /* ===== Scena 3 · Protocolli a finestra (ARQ) ===== */
-export const arq: any = {
+export const arq: SceneDef = {
   id: "arq", title: "Protocolli a finestra (ARQ)", tag: "T4 · finestre", sub: "Stop-and-Wait, Go-Back-N e Selective Repeat con perdite, ACK duplicati, timeout e ritrasmissioni. ACK n vuol dire «aspetto la n».",
   vars: [["p", "Protocollo", [["sw", "Stop-and-Wait"], ["gbn", "Go-Back-N"], ["sr", "Selective Repeat"]]]],
   def: { p: "gbn" },
@@ -9,7 +10,7 @@ export const arq: any = {
     const nodes = [{ id: "Tx", name: "Trasmettitore", short: "Tx", sub: sw ? "finestra 1" : "Wt = 4", x: 60, y: 54, icon: "pc" },
       { id: "Rx", name: "Ricevitore", short: "Rx", sub: sw ? "finestra 1" : sr ? "Wr = 4" : "Wr = 1", x: 300, y: 54, icon: "server" }];
     const links = [{ id: "Tx-Rx", a: "Tx", b: "Rx" }];
-    const N = sw ? 4 : 8, lab = k => sw ? String(k % 2) : String(k);
+    const N = sw ? 4 : 8, lab = (k: number) => sw ? String(k % 2) : String(k);
     let base = 0, next = 0, exp = 0, t = 0; const acked = new Set<number>(), sent = new Set<number>(), del = new Set<number>(), buf = new Set<number>(), lost = new Set<number>();
     const win = () => ({
       tx: Array.from({ length: N }, (_, k) => ({ l: lab(k), s: k < base ? "ack" : k < base + W ? (sent.has(k) ? "sent" : "ok") : "out", ix: sw ? "U" + (k + 1) : "" })),
@@ -17,14 +18,14 @@ export const arq: any = {
       txw: [base, Math.min(N, base + W) - 1], rxw: [exp, Math.min(N, exp + (sr ? 4 : 1)) - 1] });
     const tb = () => [{ id: "tx", t: "Trasmettitore", r: [["Primo in finestra (base)", sw ? `U${base + 1} (bit ${lab(base)})` : String(base)], ["In attesa di ACK", [...sent].filter(k => k >= base).map(k => sw ? `U${k + 1}` : k).join(", ") || "—"]] },
       { id: "rx", t: "Ricevitore", r: [["Aspetta", sw ? `bit ${lab(exp)}` : String(exp)], ["Consegnati al livello sopra", [...del].sort((a, b) => a - b).map(k => sw ? `U${k + 1}` : k).join(", ") || "—"]].concat(sr ? [["In buffer (fuori ordine)", [...buf].sort().join(", ") || "—"]] : []) }];
-    const steps = [], S = st => { st.win = win(); st.tb = tb(); steps.push(st); };
+    const steps: Step[] = [], S = (st: Step) => { st.win = win(); st.tb = tb(); steps.push(st); };
     const T = () => (t += 0.25).toFixed(2).replace(".", ",");
-    const pdu = k => [{ k: "PDU", L: 2, b: 30, name: "PDU dati", sum: `numero di sequenza ${lab(k)}`, f: [["seq", "Numero di sequenza", sw ? `${lab(k)} (1 bit: 0, 1, 0, 1…)` : String(k)], ["dati", "Dati", sw ? `unità U${k + 1}` : `unità ${k}`], ["crc", "Controllo errori", "ok"]] }];
-    const ackP = n => [{ k: "ACK", L: 2, b: 12, name: "ACK", sum: `ACK ${lab(n)}: aspetto la ${lab(n)}`, f: [["ack", "Numero di ACK", `${lab(n)} (= ho ricevuto tutto fino a ${sw ? "quella prima" : n - 1}, ora aspetto la ${lab(n)})`]] }];
-    const D = (k, opts) => { sent.add(k); if (opts.lost) lost.add(k);
+    const pdu = (k: number) => [{ k: "PDU", L: 2, b: 30, name: "PDU dati", sum: `numero di sequenza ${lab(k)}`, f: [["seq", "Numero di sequenza", sw ? `${lab(k)} (1 bit: 0, 1, 0, 1…)` : String(k)], ["dati", "Dati", sw ? `unità U${k + 1}` : `unità ${k}`], ["crc", "Controllo errori", "ok"]] }];
+    const ackP = (n: number) => [{ k: "ACK", L: 2, b: 12, name: "ACK", sum: `ACK ${lab(n)}: aspetto la ${lab(n)}`, f: [["ack", "Numero di ACK", `${lab(n)} (= ho ricevuto tutto fino a ${sw ? "quella prima" : n - 1}, ora aspetto la ${lab(n)})`]] }];
+    const D = (k: number, opts: { lost?: number; re?: number }) => { sent.add(k); if (opts.lost) lost.add(k);
       return { moves: [{ p: ["Tx", "Rx"], c: "data", lost: !!opts.lost }], fr: { from: "Tx", to: "Rx", c: "data", lost: !!opts.lost, t: T(), src: "Tx", dst: "Rx", proto: "Dati", info: `PDU ${lab(k)}${sw ? ` (U${k + 1})` : ""}${opts.re ? " · ritrasmessa" : ""}${opts.lost ? " · PERSA" : ""}` }, pkt: pdu(k) }; };
-    const A = (n, opts) => ({ moves: [{ p: ["Rx", "Tx"], c: "ack", lost: !!opts.lost }], fr: { from: "Rx", to: "Tx", c: "ack", lost: !!opts.lost, t: T(), src: "Rx", dst: "Tx", proto: "ACK", info: `ACK ${lab(n)}${opts.dup ? " · duplicato" : ""}${opts.lost ? " · PERSO" : ""}` }, pkt: ackP(n) });
-    const txSlide = n => { for (let k = base; k < n; k++) acked.add(k); base = Math.max(base, n); };
+    const A = (n: number, opts: { lost?: number; dup?: number | boolean }) => ({ moves: [{ p: ["Rx", "Tx"], c: "ack", lost: !!opts.lost }], fr: { from: "Rx", to: "Tx", c: "ack", lost: !!opts.lost, t: T(), src: "Rx", dst: "Tx", proto: "ACK", info: `ACK ${lab(n)}${opts.dup ? " · duplicato" : ""}${opts.lost ? " · PERSO" : ""}` }, pkt: ackP(n) });
+    const txSlide = (n: number) => { for (let k = base; k < n; k++) acked.add(k); base = Math.max(base, n); };
     if (sw) {
       S({ at: "Tx", sl: "regole", title: "Stop-and-Wait: una unità alla volta", pkt: [],
         text: "Il trasmettitore manda **una sola unità dati** e poi si ferma finché non arriva l'ACK. Finestra di trasmissione = 1.|Basta numerare su **1 bit** (0, 1, 0, 1…): serve solo a distinguere un'unità nuova da una ritrasmessa. Qui le unità sono U1 (bit 0), U2 (bit 1), U3 (bit 0).|Convenzione del corso: **ACK n** vuol dire «ho ricevuto tutto prima, ora aspetto la n»." });

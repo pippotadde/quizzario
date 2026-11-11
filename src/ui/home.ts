@@ -1,4 +1,6 @@
 import { shuffle } from "../core/random";
+import type { LayerId, Quiz, TopicId } from "../../shared/content-types";
+import type { Mix } from "../core/challenge";
 import { QUIZ, TOPICS, TL, CO_CHAPTERS } from "./data";
 import { mergeState, migrate } from "../../shared/state";
 import { S, save, pool, hist, isSaved, challengePick, isWrongNow } from "./store";
@@ -8,17 +10,19 @@ import { start } from "./quiz";
 import { coRead, openCorso } from "./corso";
 
 /* ---------- home ---------- */
-export function renderHome() {
+const TOPIC_ENTRIES = Object.entries(TOPICS) as [TopicId, [string, string]][];
+const MODE_LABEL: Record<string, string> = { rand: "Quiz a caso", wrong: "Ripasso degli errori", new: "Quiz mai visti", exam: "Domande d'esame", saved: "Quiz salvati" };
+export function renderHome(): void {
   const all = pool();
   const seen = all.filter(q => hist(q.n));
-  const ok = seen.filter(q => hist(q.n).last === "ok").length;
+  const ok = seen.filter(q => hist(q.n)?.last === "ok").length;
   const wrong = all.filter(q => isWrongNow(q.n));
   $("stats").innerHTML =
     `<div class="stat"><b>${seen.length}<span style="font-size:14px;color:var(--muted);font-weight:400"> / ${all.length}</span></b><span>quiz visti</span></div>` +
     `<div class="stat"><b>${seen.length ? Math.round(ok / seen.length * 100) + "%" : "–"}</b><span>giusti all'ultimo tentativo</span></div>` +
     `<div class="stat"><b style="color:${wrong.length ? "var(--ko)" : "inherit"}">${wrong.length}</b><span>da ripassare</span></div>`;
   $("count").innerHTML = [10, 20, 33].map(c => `<button type="button" data-c="${c}" aria-pressed="${S.count === c}">${c}</button>`).join("");
-  $("count").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => { S.count = +b.dataset.c; save(); renderHome(); });
+  $("count").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => { S.count = +b.dataset.c!; save(); renderHome(); });
   const unseen = all.filter(q => !hist(q.n));
   const exam = all.filter(q => q.ex);
   const saved = QUIZ.filter(q => isSaved(q.n) && (!S.keepSim || !q.sim)); // B11: simulations kept aside stay aside
@@ -36,17 +40,17 @@ export function renderHome() {
     const m = b.dataset.m;
     const src = m === "wrong" ? wrong : m === "new" ? unseen : m === "exam" ? exam : m === "saved" ? saved : all;
     if (m === "hard") { start(hardPick, { label: "Modalità sfida" }); return; }
-    start(shuffle(src).slice(0, S.count), { label: { rand: "Quiz a caso", wrong: "Ripasso degli errori", new: "Quiz mai visti", exam: "Domande d'esame", saved: "Quiz salvati" }[m] });
+    start(shuffle(src).slice(0, S.count), { label: MODE_LABEL[m!] });
   });
-  $("topics").innerHTML = Object.entries(TOPICS).map(([t, [layer, name]]) => {
-    const qs = all.filter(q => q.t === t), sn = qs.filter(q => hist(q.n)), okn = sn.filter(q => hist(q.n).last === "ok").length;
+  $("topics").innerHTML = TOPIC_ENTRIES.map(([t, [layer, name]]) => {
+    const qs = all.filter(q => q.t === t), sn = qs.filter(q => hist(q.n)), okn = sn.filter(q => hist(q.n)?.last === "ok").length;
     const w = qs.length ? sn.length / qs.length * 100 : 0, g = sn.length ? okn / sn.length : 0;
     return `<button type="button" class="topic" data-t="${t}" style="--lc:var(--${TL[t]})"><span class="layer">${esc(layer)}</span>
       <span><span class="nm">${esc(name)}</span><span class="meter" title="Visti ${sn.length} su ${qs.length}; giusti ${okn}"><i style="width:${w * g}%;background:var(--ok)"></i><i style="width:${w * (1 - g)}%;background:var(--ko)"></i></span></span>
       <span class="num">${sn.length}/${qs.length}${sn.length ? ` · ${Math.round(g * 100)}%` : ""}</span></button>`;
   }).join("");
   $("topics").querySelectorAll<HTMLElement>(".topic").forEach(b => b.onclick = () => {
-    const t = b.dataset.t, qs = all.filter(q => q.t === t);
+    const t = b.dataset.t as TopicId, qs = all.filter(q => q.t === t);
     const fresh = shuffle(qs.filter(q => !hist(q.n) || isWrongNow(q.n))), rest = shuffle(qs.filter(q => hist(q.n) && !isWrongNow(q.n)));
     start(fresh.concat(rest).slice(0, S.count), { label: TOPICS[t][1] });
   });
@@ -55,27 +59,27 @@ export function renderHome() {
     return `<button type="button" class="btn" data-s="${k}">SIM${k}${done ? ` · ultimo ${fmt(done.pts)} / 27` : ""}</button>`;
   }).join("");
   $("sims").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
-    const k = +b.dataset.s;
+    const k = +b.dataset.s!;
     start(shuffle(QUIZ.filter(q => q.sim === k)), { label: "Simulazione SIM" + k, sim: k, seconds: 50 * 60 });
   });
   $<HTMLInputElement>("optVer").checked = S.onlyVer; $<HTMLInputElement>("optSim").checked = S.keepSim;
   renderToday(all, wrong, hardPick);
 }
-export const LEVELS = [["gen", "Generale"], ["l1", "L1"], ["l2", "L2"], ["l3", "L3"], ["l4", "L4"], ["l7", "L7"]];
+export const LEVELS: [LayerId, string][] = [["gen", "Generale"], ["l1", "L1"], ["l2", "L2"], ["l3", "L3"], ["l4", "L4"], ["l7", "L7"]];
 export const TODAY_IC = {
   hard: '<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>',
   wrong: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
   sim: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>'
 };
 // "Oggi": one main action (next unread chapter, else the challenge), three quick rows, progress per layer
-export function renderToday(all, wrong, hardPick) {
+export function renderToday(all: Quiz[], wrong: Quiz[], hardPick: Quiz[] & { mix: Mix }): void {
   const next = CO_CHAPTERS.find(c => c.body && !coRead(c.id)), nRead = CO_CHAPTERS.filter(c => coRead(c.id)).length;
   const read = `${nRead} / ${CO_CHAPTERS.length} capitoli letti`;
   $("nextUp").innerHTML = next
     ? `<small>Ti conviene fare adesso</small><b>Capitolo ${next.n} · ${esc(next.t)}</b><span>${read}. Poi i quiz del capitolo.</span><span class="go">Continua →</span>`
     : `<small>Ti conviene fare adesso</small><b>Modalità sfida · ${S.count} quiz</b><span>${read}. Ora allenati sui punti deboli.</span><span class="go">Inizia →</span>`;
   $("nextUp").onclick = () => { if (next) openCorso(next.id); else start(hardPick, { label: "Modalità sfida" }); };
-  const rows = [
+  const rows: [m: keyof typeof TODAY_IC, title: string, detail: string, n: string | number, enabled: number][] = [
     ["hard", `Modalità sfida · ${S.count} quiz`, `${hardPick.mix.weak} deboli · ${hardPick.mix.due} da ripassare · ${hardPick.mix.new} nuovi`, "→", all.length],
     ["wrong", "Ripassa gli errori", "sbagliati all'ultimo tentativo", wrong.length, wrong.length],
     ["sim", "Simulazione d'esame", "27 quiz in 50′", "→", 1]
@@ -83,10 +87,10 @@ export function renderToday(all, wrong, hardPick) {
   $("todo").innerHTML = rows.map(([m, t, d, n, ok]) => `<button type="button" data-m="${m}" ${ok ? "" : "disabled"}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${TODAY_IC[m]}</svg></span><span><b>${t}</b><small>${d}</small></span><span class="n${n === "→" ? " arr" : ""}">${n}</span></button>`).join("");
   $("todo").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
     if (b.dataset.m === "sim") { show("allena"); renderHome(); $("simH").scrollIntoView(); return; }
-    $("modes").querySelector<HTMLElement>(`[data-m="${b.dataset.m}"]`).click();
+    $("modes").querySelector<HTMLElement>(`[data-m="${b.dataset.m}"]`)!.click();
   });
   $("levels").innerHTML = LEVELS.map(([k, name]) => {
-    const qs = all.filter(q => TL[q.t] === k), okn = qs.filter(q => hist(q.n) && hist(q.n).last === "ok").length;
+    const qs = all.filter(q => TL[q.t] === k), okn = qs.filter(q => hist(q.n)?.last === "ok").length;
     const p = qs.length ? Math.round(okn / qs.length * 100) : 0;
     return `<div class="lv" style="--lc:var(--${k})"><b>${name}</b><span class="m"><i style="width:${p}%"></i></span><span class="pc">${p}%</span></div>`;
   }).join("") + `<p class="note" style="margin:2px 0 0">Quiz giusti all'ultimo tentativo, su tutti quelli del livello.</p>`;
@@ -126,8 +130,8 @@ export function initHome() {
 
   $("report").onclick = () => {
     const all = pool();
-    const lines = Object.entries(TOPICS).map(([t, [, name]]) => {
-      const qs = all.filter(q => q.t === t), sn = qs.filter(q => hist(q.n)), okn = sn.filter(q => hist(q.n).last === "ok").length;
+    const lines = TOPIC_ENTRIES.map(([t, [, name]]) => {
+      const qs = all.filter(q => q.t === t), sn = qs.filter(q => hist(q.n)), okn = sn.filter(q => hist(q.n)?.last === "ok").length;
       return `- ${t} ${name}: visti ${sn.length}/${qs.length}${sn.length ? `, giusti ${Math.round(okn / sn.length * 100)}%` : ""}`;
     });
     const wrong = all.filter(q => isWrongNow(q.n)).map(q => q.n);

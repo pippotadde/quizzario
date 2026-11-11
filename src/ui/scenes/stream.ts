@@ -1,11 +1,12 @@
+import type { PanelData, SceneDef, Step, StepTable, Frame } from "./types";
 import { esc } from "../dom";
 
-export function streamPanel(pn) {
+export function streamPanel(pn: PanelData | undefined) {
   if (!pn) return "";
-  const T = (x, y, t, st, an?) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`, H = "fill:#f7d154;font-weight:700;font-size:11px";
+  const T = (x: number, y: number, t: unknown, st: string, an?: string|undefined) => `<text x="${x}" y="${y}"${an ? ` text-anchor="${an}"` : ""} style="font-size:10px;${st || ""}">${esc(t)}</text>`, H = "fill:#f7d154;font-weight:700;font-size:11px";
   let s = "";
   if (pn.k === "jit" || pn.k === "play") {
-    const DL = [60, 95, 70, 130, 80, 65, 110, 75], X = t => 70 + t * 0.95, d = pn.d;
+    const DL = [60, 95, 70, 130, 80, 65, 110, 75], X = (t: number) => 70 + t * 0.95, d = pn.d;
     s += T(8, 108, pn.k === "jit" ? "Inviati ogni 20 ms, arrivano con ritardi diversi" : `Playout delay ${d} ms dopo l'invio`, H);
     ([["inviato", 130], ["arrivato", 170]] as [string, number][]).concat(pn.k === "play" ? [["riprodotto", 212]] : []).forEach(([l, y]) => s += T(8, y + 4, l, "fill:var(--st-mut);font-size:9px") + `<line x1="66" y1="${y}" x2="352" y2="${y}" stroke="#22325a"/>`);
     DL.forEach((dl, k) => { const ts = k * 20, ta = ts + dl, late = d && dl > d, col = late ? "#ff8fb1" : "#62a8ff";
@@ -16,15 +17,15 @@ export function streamPanel(pn) {
   }
   if (pn.k === "delay") {
     s += T(8, 108, "Quanto si può aspettare prima di riprodurre?", H);
-    const X = ms => 40 + Math.log10(ms / 10) * 100;
-    [[10, "10 ms"], [100, "100 ms"], [1000, "1 s"], [10000, "10 s"]].forEach(([v, l]) => s += `<line x1="${X(v)}" y1="120" x2="${X(v)}" y2="226" stroke="#22325a" stroke-dasharray="2 3"/>` + T(X(v), 238, l, "fill:var(--st-mut);font-size:9px", "middle"));
+    const X = (ms: number) => 40 + Math.log10(ms / 10) * 100;
+    ([[10, "10 ms"], [100, "100 ms"], [1000, "1 s"], [10000, "10 s"]] as [number, string][]).forEach(([v, l]) => s += `<line x1="${X(v)}" y1="120" x2="${X(v)}" y2="226" stroke="#22325a" stroke-dasharray="2 3"/>` + T(X(v), 238, l, "fill:var(--st-mut);font-size:9px", "middle"));
     s += `<rect x="${X(10)}" y="132" width="${X(400) - X(10)}" height="16" rx="3" fill="#ff8fb1" fill-opacity=".5"/>` + T(X(10) + 4, 144, "VoIP: sotto 150–400 ms", "fill:var(--st-ink);font-weight:700");
     s += `<rect x="${X(10)}" y="164" width="${X(10000) - X(10)}" height="16" rx="3" fill="#4fe0a8" fill-opacity=".45"/>` + T(X(10) + 4, 176, "Streaming registrato: anche secondi", "fill:var(--st-ink);font-weight:700");
     s += `<line x1="${X(2000)}" y1="122" x2="${X(2000)}" y2="214" stroke="#f7d154" stroke-width="2"/>` + T(X(2000), 226, "2 s", "fill:#f7d154;font-weight:700", "middle") + T(X(2000) - 6, 160, "✕", "fill:#ff8fb1;font-size:12px;font-weight:700", "end") + T(X(2000) + 6, 196, "✓", "fill:#4fe0a8;font-size:12px;font-weight:700");
   }
   if (pn.k === "dash") {
     s += T(8, 108, "DASH: a ogni pezzo il client sceglie la qualità", H);
-    const Y = r => 230 - r * 22, BW = [3.5, 3.2, 1.6, 1.2, 2.4, 4.3, 4.6, 2.2], R = [1, 2, 3.6];
+    const Y = (r: number) => 230 - r * 22, BW = [3.5, 3.2, 1.6, 1.2, 2.4, 4.3, 4.6, 2.2], R = [1, 2, 3.6];
     R.forEach((r, k) => s += `<line x1="60" y1="${Y(r)}" x2="350" y2="${Y(r)}" stroke="#22325a" stroke-dasharray="2 3"/>` + T(56, Y(r) + 3, ["480p", "720p", "1080p"][k], "fill:var(--st-mut);font-size:8.5px", "end"));
     s += `<path d="${BW.map((b, k) => `${k ? "L" : "M"}${64 + k * 36},${Y(b)}L${64 + (k + 1) * 36},${Y(b)}`).join("")}" fill="none" stroke="#7d8fb8" stroke-width="1.5"/>` + T(350, Y(4.6) - 6, "banda", "fill:#7d8fb8;font-size:9px", "end");
     BW.forEach((b, k) => { const r = R.filter(x => x <= b * .9).pop() || R[0]; s += `<rect x="${66 + k * 36}" y="${Y(r)}" width="32" height="${230 - Y(r)}" rx="2" fill="#f7d154" fill-opacity=".45"/>`; });
@@ -32,23 +33,23 @@ export function streamPanel(pn) {
   }
   if (pn.k === "voip") {
     s += T(8, 108, "Due modi di trasportare i media", H);
-    const stk = (x, title, rows, col) => { let h = T(x + 70, 128, title, `fill:${col};font-weight:700;font-size:10.5px`, "middle"); rows.forEach((r, k) => h += `<rect x="${x}" y="${136 + k * 24}" width="140" height="20" rx="4" fill="${col}" fill-opacity="${.18 + .1 * k}" stroke="${col}"/>` + T(x + 70, 150 + k * 24, r, "fill:var(--st-ink);font-weight:700", "middle")); return h; };
+    const stk = (x: number, title: string, rows: unknown[], col: string) => { let h = T(x + 70, 128, title, `fill:${col};font-weight:700;font-size:10.5px`, "middle"); rows.forEach((r: unknown, k: number) => h += `<rect x="${x}" y="${136 + k * 24}" width="140" height="20" rx="4" fill="${col}" fill-opacity="${.18 + .1 * k}" stroke="${col}"/>` + T(x + 70, 150 + k * 24, r, "fill:var(--st-ink);font-weight:700", "middle")); return h; };
     s += stk(14, "VoIP (tempo reale)", ["SIP · RTP", "UDP", "IP"], "#ff8fb1") + stk(204, "DASH (registrato)", ["DASH", "HTTP", "TCP", "IP"], "#62a8ff");
     s += T(84, 222, "SIP: sessione · RTP: voce", "fill:var(--st-mut);font-size:8.5px", "middle") + T(274, 246, "niente RTP", "fill:var(--st-mut);font-size:8.5px", "middle");
   }
   const n = (pn.lines || []).length, y0 = 300 - n * 15;
-  (pn.lines || []).forEach((l, k) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
+  (pn.lines || []).forEach((l: unknown, k: number) => s += T(10, y0 + k * 15, l, k === n - 1 ? "fill:#4fe0a8;font-weight:700" : "fill:var(--st-ink)"));
   return s;
 }
-export const stream: any = (() => {
+export const stream: SceneDef = (() => {
   const nodes = [{ id: "S", name: "Sorgente", short: "Sorg.", sub: "", x: 40, y: 46, icon: "server" }, { id: "N", name: "Internet", short: "Rete", sub: "", x: 180, y: 46, icon: "cloud" }, { id: "C", name: "Ricevitore", short: "Ricev.", sub: "", x: 320, y: 46, icon: "pc" }];
   const links = [{ id: "S-N", a: "S", b: "N" }, { id: "N-C", a: "N", b: "C" }];
-  const tab = (t, r) => [{ id: "t", t, r }];
-  const P = ["S", "N", "C"], FR = (c, t, proto, info, from?, to?) => ({ from: from || "S", to: to || "C", c, t, src: "sorgente", dst: "ricevitore", proto, info });
+  const tab = (t: string, r: StepTable["r"]): StepTable[] => [{ id: "t", t, r }];
+  const P = ["S", "N", "C"], FR = (c: string, t: string, proto: string, info: string, from?: string|undefined, to?: string|undefined): Frame => ({ from: from || "S", to: to || "C", c, t, src: "sorgente", dst: "ricevitore", proto, info });
   const rtp = { k: "RTP", L: 7, b: 12, name: "RTP", sum: "voce in tempo reale, su UDP", f: [["pt", "Payload type", "tipo di codifica (es. G.711)"], ["seq", "Sequence number", "accorgersi di perdite e disordine"], ["ts", "Timestamp", "quando riprodurre il campione"], ["gar", "Garanzie", "nessuna: né consegna né tempi"]] };
   const udp = { k: "UDP", L: 4, b: 8, name: "UDP", sum: "niente ritrasmissioni", f: [["r", "Ritrasmissione", "no: un pacchetto in ritardo è inutile"]] };
   const voice = { k: "Voce", L: 7, b: 26, name: "20 ms di voce", sum: "un campione audio", f: [["d", "Durata", "20 ms"]] };
-  const steps = [
+  const steps: Step[] = [
     { at: "C", sl: "jitter", title: "Il problema: ritardi variabili (jitter)", pkt: [udp, rtp, voice], moves: [{ p: P, c: "data" }], fr: FR("data", "0,000", "RTP", "voce ogni 20 ms"), pn: { k: "jit", lines: ["Se li suonassi appena arrivano, l'audio salterebbe", "Ritardo variabile = jitter"] },
       tb: tab("Lo streaming", [["Sorgente", "manda pezzi a ritmo costante (es. 20 ms di voce)"], ["Rete", "ogni pacchetto trova code diverse"], ["Jitter", "variazione del ritardo da un pacchetto all'altro", true], ["Ricevitore", "deve riprodurre a ritmo costante"]]),
       text: "In una trasmissione multimediale la sorgente manda i pezzi a **ritmo costante**, per esempio un pacchetto ogni 20 ms di voce.|La rete però li consegna con **ritardi diversi**: ognuno trova code diverse nei router. Questa variazione si chiama **jitter**.|Se il ricevitore riproducesse ogni pezzo appena arriva, l'audio andrebbe a scatti e con buchi." },
