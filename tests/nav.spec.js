@@ -84,6 +84,7 @@ test("Mappa aperta da un quiz: Indietro torna al quiz", async ({ page }) => {
   const errors = await openSite(page);
   await toQuiz(page);
   await page.locator('#modes [data-m="rand"]').click();
+  await expect.poll(() => hash(page)).toBe("#quiz"); // the quiz entry is written on the next tick
   await page.evaluate(() => __qz.openMappa("tcp"));
   await expect.poll(() => hash(page)).toBe("#mappa/tcp");
   await page.goBack();
