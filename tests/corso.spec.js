@@ -1,0 +1,127 @@
+// Course: index, chapter page with inline scenes, chapter quizzes, checkpoints, progress (S.cs) and migration.
+const { test, expect } = require("@playwright/test");
+const { openSite } = require("./helpers");
+
+test("dati del corso coerenti", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openSite(page);
+  const bad = await page.evaluate(() => {
+    const out = [];
+    if (__qz.CO_CHAPTERS.length !== 19) out.push("chapters " + __qz.CO_CHAPTERS.length);
+    const ids = new Set(); __qz.COURSE.forEach(c => { if (ids.has(c.id)) out.push("dup id " + c.id); ids.add(c.id); });
+    for (const c of __qz.COURSE.filter(x => x.body)) {
+      (c.maps || []).forEach(m => { if (!__qz.MPT[m]) out.push(c.id + " map " + m); });
+      (c.scenes || []).forEach(m => { if (!__qz.SCENES[m]) out.push(c.id + " scene " + m); });
+      c.body.forEach((b, k) => {
+        if (!["h", "p", "def", "ul", "trap", "tip", "warn", "f", "tbl", "scene"].includes(b[0])) out.push(c.id + " block " + b[0]);
+        if (b[0] === "scene") {
+          if (!__qz.SCENES[b[1]]) { out.push(c.id + " scene " + b[1]); return; }
+          const sc = __qz.scResolve(b[1], b[3] || undefined);
+          if (!(b[2] >= 0 && b[2] < sc.steps.length)) out.push(c.id + " step " + b[1] + "#" + b[2]);
+        }
+      });
+      if (!__qz.coQuizzes(c).length) out.push(c.id + " no quizzes");
+    }
+    __qz.COURSE.filter(x => x.ck).forEach(c => c.topics.forEach(t => { if (!__qz.TOPICS[t]) out.push(c.id + " topic " + t); }));
+    return out;
+  });
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("indice, capitolo 6, scena dentro la pagina, quiz e avanzamento", async ({ page }) => {
+  const errors = await openSite(page);
+  await expect(page.locator("#nextUp")).toContainText("0 / 19 capitoli letti");
+  await page.locator("#coOpen").click();
+  await expect(page.locator("#corso")).toBeVisible();
+  await expect(page.locator("#coBody .co-item:not(.ck)")).toHaveCount(19);
+  await expect(page.locator("#coBody .co-item.ck")).toHaveCount(8);
+  await expect(page.locator('[data-co="c19"]')).toBeEnabled();
+  await page.locator('[data-co="c06"]').click();
+  await expect(page.locator("#coBody h1")).toHaveText("Protocolli a finestra");
+  // inline scene: the console moves into the chapter, the overlay stays hidden
+  const first = page.locator(".c-scene").first();
+  await first.locator(".c-scbtn").click();
+  await expect(first.locator(".c-schost .console")).toBeVisible();
+  await expect(page.locator("#scena")).toBeHidden();
+  await expect(page.locator("#scPos")).toHaveText(/^5\//);
+  await first.locator("#scNext").click();
+  await expect(page.locator("#scPos")).toHaveText(/^6\//);
+  // a second scene takes the console
+  const second = page.locator(".c-scene").nth(1);
+  await second.locator(".c-scbtn").click();
+  await expect(second.locator(".c-schost .console")).toBeVisible();
+  await expect(first.locator(".c-scbtn")).toBeVisible();
+  // horizontal overflow check on the chapter page
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // Mappa chip opens the card and Back returns to the chapter
+  await page.locator('.co-chips [data-mp="arq-gbn"]').click();
+  await page.waitForFunction(() => __qz.mapReady === true);
+  await page.locator("#mapBack").click();
+  await expect(page.locator("#coBody h1")).toHaveText("Protocolli a finestra");
+  // mark as read
+  await page.locator("#coDone").click();
+  await expect(page.locator("#coDone")).toHaveText("✓ Capitolo letto");
+  expect(await page.evaluate(() => !!__qz.S.cs.c06)).toBe(true);
+  // chapter quiz: only window-protocol quizzes
+  await page.locator("#coQuiz").click();
+  await expect(page.locator("#quiz")).toBeVisible();
+  const ok = await page.evaluate(() => __qz.R.list.every(q => __qz.CO_BY.c06.maps.includes(q.mp) || (q.sc && __qz.CO_BY.c06.scenes.includes(q.sc.id))));
+  expect(ok).toBe(true);
+  await page.locator("#quit").click();
+  await expect(page.locator("#nextUp")).toContainText("1 / 19 capitoli letti");
+  expect(errors).toEqual([]);
+});
+
+test("checkpoint con i soli argomenti già visti", async ({ page }) => {
+  const errors = await openSite(page);
+  await page.evaluate(() => __qz.openCorso(null));
+  await page.locator('[data-ck="kC"]').click();
+  await expect(page.locator("#quiz")).toBeVisible();
+  const r = await page.evaluate(() => ({ n: __qz.R.list.length, topics: [...new Set(__qz.R.list.map(q => q.t))] }));
+  expect(r.n).toBe(15);
+  expect(r.topics.every(t => ["T1", "T2", "T4"].includes(t))).toBe(true);
+  await page.locator("#quit").click();
+  // final checkpoint is exam-like: timer and no solutions
+  await page.evaluate(() => __qz.openCorso(null));
+  await page.locator('[data-ck="kZ"]').click();
+  await expect(page.locator("#qright .timer")).toContainText("60:00");
+  await page.locator("#qchoices .choice").first().click();
+  await expect(page.locator("#qafter")).toBeEmpty();
+  expect(errors).toEqual([]);
+});
+
+test("migrazione: i progressi vecchi senza versione restano e ricevono ver e cs", async ({ page }) => {
+  const old = { h: { 5: { ok: 1, ko: 0, last: "ok", at: 1700000000000 } }, count: 20, onlyVer: false, keepSim: true, theme: "dark", sessions: [], sv: { 7: { on: true, at: 1 } }, ms: { osi: 1 } };
+  const errors = await openSite(page, { state: old, stub: { noRuntime: true } });
+  const S = await page.evaluate(() => __qz.S);
+  expect(S.ver).toBe(1);
+  expect(S.cs).toEqual({});
+  expect(S.h["5"].ok).toBe(1);
+  expect(S.count).toBe(20);
+  expect(S.sv["7"].on).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("avanzamento del corso sincronizzato fra due dispositivi", async ({ page, context }) => {
+  const errors = await openSite(page);
+  await page.waitForTimeout(300);
+  const p2 = await context.newPage();
+  await p2.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ status: 200, contentType: "text/css", body: "" }));
+  await p2.goto("/");
+  await page.evaluate(() => { __qz.coMark(__qz.CO_BY.c06); });
+  await p2.waitForFunction(() => __qz.S.cs && __qz.S.cs.c06 > 0, null, { timeout: 5000 });
+  expect(await p2.evaluate(() => __qz.S.ver)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test("ogni capitolo scritto si apre senza errori e senza scorrimento orizzontale", async ({ page }) => {
+  const errors = await openSite(page);
+  const ids = await page.evaluate(() => __qz.CO_CHAPTERS.filter(c => c.body).map(c => c.id));
+  for (const id of ids) {
+    await page.evaluate(id => __qz.openCorso(id), id);
+    await expect(page.locator("#coBody h1")).toHaveText(await page.evaluate(id => __qz.CO_BY[id].t, id));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), id).toBeLessThanOrEqual(0);
+  }
+  expect(errors).toEqual([]);
+});

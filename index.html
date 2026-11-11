@@ -1,0 +1,153 @@
+<!doctype html><html lang="it"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Quizzario Reti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+
+<div class="app">
+  <!-- HOME -->
+  <section id="home">
+    <div class="top">
+      <div>
+        <h1>Oggi</h1>
+        <p class="sub">Quizzario Reti · quello che conviene fare adesso</p>
+      </div>
+      <button class="ghost" id="theme" type="button">Tema: auto</button>
+    </div>
+    <button type="button" class="next" id="nextUp"></button>
+    <div class="todo" id="todo"></div>
+    <div class="stats" id="stats"></div>
+    <h2>Come vai, per livello</h2>
+    <div class="panel levels" id="levels"></div>
+
+    <h2>Impostazioni</h2>
+    <div class="panel opts">
+      <label class="toggle"><input type="checkbox" id="optVer"><span>Solo risposte verificate<small>La raccolta indica se la risposta è stata confermata alle correzioni d'esame. Le altre vanno controllate sulle slide prima di impararle.</small></span></label>
+      <label class="toggle"><input type="checkbox" id="optSim"><span>Tieni da parte i quiz delle simulazioni<small>Gli 81 quiz di SIM1–SIM3 non escono nell'allenamento, così a dicembre le simulazioni sono davvero nuove.</small></span></label>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" id="exportBtn" type="button">Esporta i progressi</button>
+      <button class="btn" id="importBtn" type="button">Importa da file</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="row" style="margin-top:10px;justify-content:space-between">
+      <button class="btn" id="report" type="button">Copia il riepilogo per Claude</button>
+      <button class="ghost" id="reset" type="button">Azzera i progressi</button>
+    </div>
+    <div id="resetConfirm" hidden class="panel" style="margin-top:10px">
+      <div style="font-size:14.5px">Cancello tutte le risposte e le sessioni, su tutti i tuoi dispositivi? Non si può annullare. Salvati, schede lette della Mappa e capitoli letti del Corso restano.</div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="resetYes" type="button" style="border-color:var(--ko);color:var(--ko)">Sì, azzera</button><button class="btn" id="resetNo" type="button">Annulla</button></div>
+    </div>
+    <p class="note"><span id="syncNote">Progressi salvati su questo dispositivo.</span> I quiz con la duplicazione segnalata nella raccolta compaiono una volta sola.</p>
+  </section>
+
+  <!-- QUIZ (tab: training, topics, simulations, scenes) -->
+  <section id="allena" hidden>
+    <h1>Quiz</h1>
+    <p class="sub">La raccolta di quiz del corso, con il punteggio dell'esame: +1 giusta, −⅓ sbagliata, 0 in bianco.</p>
+
+    <h2>Allenati</h2>
+    <div class="row" style="margin-bottom:10px">
+      <span style="font-size:14px;color:var(--muted)">Quante domande:</span>
+      <div class="seg" id="count" role="group" aria-label="Numero di domande"></div>
+    </div>
+    <div class="modes" id="modes"></div>
+
+    <h2>Per argomento</h2>
+    <div class="topics" id="topics"></div>
+
+    <h2 id="simH">Simulazione d'esame</h2>
+    <div class="panel">
+      <div style="font-size:14.5px">27 quiz in 50′ (circa 1′50″ a domanda, come all'esame), senza vedere le risposte fino alla fine. Il piano prevede le simulazioni a dicembre: finché non ci arrivi, questi quiz restano fuori dall'allenamento.</div>
+      <div class="sims" id="sims"></div>
+    </div>
+
+    <h2>Scene animate</h2>
+    <div class="sclist" id="scList"></div>
+
+  </section>
+
+  <!-- MAPPA -->
+  <section id="mappa" hidden>
+    <div class="mbar"><button class="ghost" id="mapBack" type="button">← Indietro</button><b>Mappa dei protocolli</b></div>
+  </section>
+
+  <!-- CORSO -->
+  <section id="corso" hidden>
+    <div class="mbar"><button class="ghost" id="coBack" type="button">← Indietro</button><b id="coBar">Corso</b></div>
+    <div id="coBody"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" hidden>
+    <div class="qhead">
+      <button class="ghost" id="quit" type="button">← Esci</button>
+      <span class="mono" id="qpos"></span>
+      <span class="mono" id="qright"></span>
+    </div>
+    <div id="quitConfirm" hidden class="panel" style="margin:10px 0">
+      <p style="margin:0">Vuoi uscire dalla simulazione? Se esci senza consegnare, le risposte date si perdono.</p>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn" id="quitSubmit" type="button">Consegno adesso</button><button class="btn" id="quitNo" type="button">Continuo</button><button class="btn" id="quitDrop" type="button" style="border-color:var(--ko);color:var(--ko)">Esco senza salvare</button></div>
+    </div>
+    <div class="progress"><i id="qbar"></i></div>
+    <div class="meta" id="qmeta"></div>
+    <p class="question" id="qtext"></p>
+    <div class="choices" id="qchoices"></div>
+    <div id="qafter"></div>
+    <div class="actions">
+      <button class="btn" id="prev" type="button">← Precedente</button>
+      <button class="btn" id="skip" type="button">Lascia in bianco</button>
+      <button class="btn primary" id="next" type="button" hidden>Successiva →</button>
+    </div>
+  </section>
+
+  <!-- SCENA -->
+  <section id="scena" hidden>
+    <div class="mbar"><button class="ghost" id="scBack" type="button">← Indietro</button><span class="tt"><small id="scTag"></small><b id="scTitle">Scena</b></span></div>
+    <div class="scbody"><div class="scin">
+      <div class="console">
+        <div class="cbar" id="scTabs" role="group" aria-label="Vista"><button class="ctab" type="button" data-v="rete">Rete</button><button class="ctab" type="button" data-v="seq">Sequenza</button><button class="ctab" type="button" data-v="pf">Packet Flow</button></div>
+        <div class="cvar" id="scVars" hidden></div>
+        <div class="stage"><div id="scRete"></div><div id="scSeq" hidden></div><div id="scPF" hidden></div></div>
+        <div class="legend" id="scLegend"></div>
+        <div class="ctrl">
+          <span class="pos" id="scPos"></span>
+          <button class="cb" id="scPrev" type="button" aria-label="Passo precedente">‹</button>
+          <button class="cb pl" id="scPlay" type="button">▶ Play</button>
+          <button class="cb" id="scNext" type="button" aria-label="Passo successivo">›</button>
+          <div class="grp2" id="scSpeed" role="group" aria-label="Velocità"><button type="button" data-s="0.5" aria-pressed="false">0,5×</button><button type="button" data-s="1" aria-pressed="true">1×</button><button type="button" data-s="2" aria-pressed="false">2×</button></div>
+        </div>
+      </div>
+      <div id="scStrip"></div>
+      <div class="panel scap" id="scCap" style="margin-top:12px"></div>
+      <h2>Dettaglio del passo</h2>
+      <div id="scDet"></div>
+      <h2 class="sc-all">Tutti i passi</h2>
+      <ol class="stl" id="scSteps"></ol>
+    </div></div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" hidden>
+    <h1 id="rtitle">Risultato</h1>
+    <p class="sub" id="rsub"></p>
+    <div class="score" id="rscore" style="margin-top:16px"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn primary" id="retryWrong" type="button">Rifai gli sbagliati</button>
+      <button class="btn" id="home2" type="button">Torna all'inizio</button>
+    </div>
+    <h2>Domanda per domanda</h2>
+    <div class="review" id="rlist"></div>
+  </section>
+</div>
+
+<nav class="tabs" id="tabs" aria-label="Sezioni">
+  <div class="brand">Quizzario Reti</div>
+  <button type="button" id="tabHome"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>Oggi</button>
+  <button type="button" id="coOpen"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6"/></svg></span>Corso</button>
+  <button type="button" id="tabQuiz"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg></span>Quiz</button>
+  <button type="button" id="mapOpen"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="M8.3 7l7.4.8M16.7 10.2l-6 6M6.6 8.4l1.8 7.2"/></svg></span>Mappa</button>
+</nav>
+
+<script type="module" src="./src/main-claude.ts"></script>
+
+</body></html>

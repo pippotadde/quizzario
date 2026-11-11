@@ -1,0 +1,141 @@
+import { shuffle } from "../core/random";
+import { QUIZ, TOPICS, TL, CO_CHAPTERS } from "./data";
+import { mergeState, migrate } from "../../shared/state";
+import { S, save, pool, hist, isSaved, challengePick, isWrongNow } from "./store";
+import { $, esc, fmt, toast } from "./dom";
+import { show } from "./nav";
+import { start } from "./quiz";
+import { coRead, openCorso } from "./corso";
+
+/* ---------- home ---------- */
+export function renderHome() {
+  const all = pool();
+  const seen = all.filter(q => hist(q.n));
+  const ok = seen.filter(q => hist(q.n).last === "ok").length;
+  const wrong = all.filter(q => isWrongNow(q.n));
+  $("stats").innerHTML =
+    `<div class="stat"><b>${seen.length}<span style="font-size:14px;color:var(--muted);font-weight:400"> / ${all.length}</span></b><span>quiz visti</span></div>` +
+    `<div class="stat"><b>${seen.length ? Math.round(ok / seen.length * 100) + "%" : "–"}</b><span>giusti all'ultimo tentativo</span></div>` +
+    `<div class="stat"><b style="color:${wrong.length ? "var(--ko)" : "inherit"}">${wrong.length}</b><span>da ripassare</span></div>`;
+  $("count").innerHTML = [10, 20, 33].map(c => `<button type="button" data-c="${c}" aria-pressed="${S.count === c}">${c}</button>`).join("");
+  $("count").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => { S.count = +b.dataset.c; save(); renderHome(); });
+  const unseen = all.filter(q => !hist(q.n));
+  const exam = all.filter(q => q.ex);
+  const saved = QUIZ.filter(q => isSaved(q.n) && (!S.keepSim || !q.sim)); // B11: simulations kept aside stay aside
+  const hardPick = challengePick(all, S.count); // B12: the line shows the mix of this very pick
+  const modes = [
+    ["lead", "rand", `${S.count} quiz a caso`, "Da tutti gli argomenti, con la soluzione subito dopo ogni risposta.", all.length],
+    ["", "hard", "Modalità sfida", `Mescola ${hardPick.mix.weak} dove sbagli · ${hardPick.mix.due} da ripassare · ${hardPick.mix.new} nuovi. Un quiz giusto torna dopo 1, 3, 7, 14 e 30 giorni, uno sbagliato subito.`, all.length],
+    ["", "wrong", "Ripassa gli errori", "I quiz sbagliati all'ultimo tentativo. Escono dalla lista quando li azzecchi.", wrong.length],
+    ["", "new", "Mai visti", "Solo quiz che non hai ancora fatto.", unseen.length],
+    ["", "exam", "Domande d'esame", "Solo quiz usciti davvero all'esame e confermati alla correzione.", exam.length],
+    ["", "saved", "Salvati", "I quiz che hai salvato con la stellina durante l'allenamento.", saved.length]
+  ];
+  $("modes").innerHTML = modes.map(([cls, id, t, d, n]) => `<button type="button" class="mode ${cls}" data-m="${id}" ${n ? "" : "disabled"}><strong>${t}</strong><span>${d}</span><span class="count">${n} disponibili</span></button>`).join("");
+  $("modes").querySelectorAll<HTMLElement>(".mode").forEach(b => b.onclick = () => {
+    const m = b.dataset.m;
+    const src = m === "wrong" ? wrong : m === "new" ? unseen : m === "exam" ? exam : m === "saved" ? saved : all;
+    if (m === "hard") { start(hardPick, { label: "Modalità sfida" }); return; }
+    start(shuffle(src).slice(0, S.count), { label: { rand: "Quiz a caso", wrong: "Ripasso degli errori", new: "Quiz mai visti", exam: "Domande d'esame", saved: "Quiz salvati" }[m] });
+  });
+  $("topics").innerHTML = Object.entries(TOPICS).map(([t, [layer, name]]) => {
+    const qs = all.filter(q => q.t === t), sn = qs.filter(q => hist(q.n)), okn = sn.filter(q => hist(q.n).last === "ok").length;
+    const w = qs.length ? sn.length / qs.length * 100 : 0, g = sn.length ? okn / sn.length : 0;
+    return `<button type="button" class="topic" data-t="${t}" style="--lc:var(--${TL[t]})"><span class="layer">${esc(layer)}</span>
+      <span><span class="nm">${esc(name)}</span><span class="meter" title="Visti ${sn.length} su ${qs.length}; giusti ${okn}"><i style="width:${w * g}%;background:var(--ok)"></i><i style="width:${w * (1 - g)}%;background:var(--ko)"></i></span></span>
+      <span class="num">${sn.length}/${qs.length}${sn.length ? ` · ${Math.round(g * 100)}%` : ""}</span></button>`;
+  }).join("");
+  $("topics").querySelectorAll<HTMLElement>(".topic").forEach(b => b.onclick = () => {
+    const t = b.dataset.t, qs = all.filter(q => q.t === t);
+    const fresh = shuffle(qs.filter(q => !hist(q.n) || isWrongNow(q.n))), rest = shuffle(qs.filter(q => hist(q.n) && !isWrongNow(q.n)));
+    start(fresh.concat(rest).slice(0, S.count), { label: TOPICS[t][1] });
+  });
+  $("sims").innerHTML = [1, 2, 3].map(k => {
+    const done = (S.sessions || []).filter(s => s.sim === k).slice(-1)[0];
+    return `<button type="button" class="btn" data-s="${k}">SIM${k}${done ? ` · ultimo ${fmt(done.pts)} / 27` : ""}</button>`;
+  }).join("");
+  $("sims").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
+    const k = +b.dataset.s;
+    start(shuffle(QUIZ.filter(q => q.sim === k)), { label: "Simulazione SIM" + k, sim: k, seconds: 50 * 60 });
+  });
+  $<HTMLInputElement>("optVer").checked = S.onlyVer; $<HTMLInputElement>("optSim").checked = S.keepSim;
+  renderToday(all, wrong, hardPick);
+}
+export const LEVELS = [["gen", "Generale"], ["l1", "L1"], ["l2", "L2"], ["l3", "L3"], ["l4", "L4"], ["l7", "L7"]];
+export const TODAY_IC = {
+  hard: '<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>',
+  wrong: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
+  sim: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>'
+};
+// "Oggi": one main action (next unread chapter, else the challenge), three quick rows, progress per layer
+export function renderToday(all, wrong, hardPick) {
+  const next = CO_CHAPTERS.find(c => c.body && !coRead(c.id)), nRead = CO_CHAPTERS.filter(c => coRead(c.id)).length;
+  const read = `${nRead} / ${CO_CHAPTERS.length} capitoli letti`;
+  $("nextUp").innerHTML = next
+    ? `<small>Ti conviene fare adesso</small><b>Capitolo ${next.n} · ${esc(next.t)}</b><span>${read}. Poi i quiz del capitolo.</span><span class="go">Continua →</span>`
+    : `<small>Ti conviene fare adesso</small><b>Modalità sfida · ${S.count} quiz</b><span>${read}. Ora allenati sui punti deboli.</span><span class="go">Inizia →</span>`;
+  $("nextUp").onclick = () => { if (next) openCorso(next.id); else start(hardPick, { label: "Modalità sfida" }); };
+  const rows = [
+    ["hard", `Modalità sfida · ${S.count} quiz`, `${hardPick.mix.weak} deboli · ${hardPick.mix.due} da ripassare · ${hardPick.mix.new} nuovi`, "→", all.length],
+    ["wrong", "Ripassa gli errori", "sbagliati all'ultimo tentativo", wrong.length, wrong.length],
+    ["sim", "Simulazione d'esame", "27 quiz in 50′", "→", 1]
+  ];
+  $("todo").innerHTML = rows.map(([m, t, d, n, ok]) => `<button type="button" data-m="${m}" ${ok ? "" : "disabled"}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${TODAY_IC[m]}</svg></span><span><b>${t}</b><small>${d}</small></span><span class="n${n === "→" ? " arr" : ""}">${n}</span></button>`).join("");
+  $("todo").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
+    if (b.dataset.m === "sim") { show("allena"); renderHome(); $("simH").scrollIntoView(); return; }
+    $("modes").querySelector<HTMLElement>(`[data-m="${b.dataset.m}"]`).click();
+  });
+  $("levels").innerHTML = LEVELS.map(([k, name]) => {
+    const qs = all.filter(q => TL[q.t] === k), okn = qs.filter(q => hist(q.n) && hist(q.n).last === "ok").length;
+    const p = qs.length ? Math.round(okn / qs.length * 100) : 0;
+    return `<div class="lv" style="--lc:var(--${k})"><b>${name}</b><span class="m"><i style="width:${p}%"></i></span><span class="pc">${p}%</span></div>`;
+  }).join("") + `<p class="note" style="margin:2px 0 0">Quiz giusti all'ultimo tentativo, su tutti quelli del livello.</p>`;
+}
+
+/** Wiring done once at start-up, in the original order (called by main-claude.ts). */
+export function initHome() {
+  $("optVer").onchange = e => { S.onlyVer = (e.target as HTMLInputElement).checked; save(); renderHome(); };
+  $("optSim").onchange = e => { S.keepSim = (e.target as HTMLInputElement).checked; save(); renderHome(); };
+  $("reset").onclick = () => { $("resetConfirm").hidden = false; };
+  $("resetNo").onclick = () => { $("resetConfirm").hidden = true; };
+  /* ---------- export / import of progress (phase 6.3) ---------- */
+  $("exportBtn").onclick = () => {
+    const d = new Date(), day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const blob = new Blob([JSON.stringify({ app: "quizReti", exported: Date.now(), data: S }, null, 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "quiz-reti-progressi-" + day + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast("File dei progressi scaricato");
+  };
+  $("importBtn").onclick = () => $("importFile").click();
+  $("importFile").onchange = async e => {
+    const input = e.target as HTMLInputElement, f = input.files && input.files[0]; input.value = "";
+    if (!f) return;
+    let data = null;
+    try { const j = JSON.parse(await f.text()); data = j && j.app === "quizReti" ? j.data : j; } catch (err) {}
+    const ok = data && typeof data === "object" && !Array.isArray(data) && data.h && typeof data.h === "object" && !Array.isArray(data.h);
+    if (!ok) { toast("File non valido: serve un file esportato da questo sito"); return; }
+    // merge, never overwrite: the same rules as the sync between devices
+    Object.assign(S, mergeState(S, migrate(data))); save();
+    renderHome(); document.dispatchEvent(new Event("themesync"));
+    toast("Progressi importati e uniti a quelli che avevi");
+  };
+  $("resetYes").onclick = () => { S.h = {}; S.sessions = []; S.reset = Date.now(); save(); $("resetConfirm").hidden = true; renderHome(); toast("Progressi azzerati"); };
+
+
+  $("report").onclick = () => {
+    const all = pool();
+    const lines = Object.entries(TOPICS).map(([t, [, name]]) => {
+      const qs = all.filter(q => q.t === t), sn = qs.filter(q => hist(q.n)), okn = sn.filter(q => hist(q.n).last === "ok").length;
+      return `- ${t} ${name}: visti ${sn.length}/${qs.length}${sn.length ? `, giusti ${Math.round(okn / sn.length * 100)}%` : ""}`;
+    });
+    const wrong = all.filter(q => isWrongNow(q.n)).map(q => q.n);
+    const recent = (S.sessions || []).slice(-5).map(s => `- ${new Date(s.at).toLocaleDateString("it-IT")} ${s.label}: ${fmt(s.pts)} su ${s.n} (${s.g} giuste, ${s.w} sbagliate, ${s.b} vuote)`);
+    const txt = `Quizzario Reti, riepilogo del ${new Date().toLocaleDateString("it-IT")}:\n${lines.join("\n")}\nDa ripassare (${wrong.length}): ${wrong.join(", ") || "nessuno"}\nUltime sessioni:\n${recent.join("\n") || "- nessuna"}`;
+    const done = () => toast("Riepilogo copiato: incollalo nella chat");
+    const fallback = () => { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { toast("Copia non riuscita"); } ta.remove(); };
+    try { navigator.clipboard.writeText(txt).then(done, fallback); } catch (e) { fallback(); }
+  };
+
+}

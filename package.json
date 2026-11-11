@@ -1,0 +1,22 @@
+{
+  "name": "quizzario-reti",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Quizzario Reti: study site for the Computer Networks exam",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc -p . && tsc -p tsconfig.ui.json",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "test": "npm run typecheck && npm run test:unit && npm run build && npm run test:e2e",
+    "serve": "npm run build && node dev/serve.js",
+    "probe:build": "vite build --config probe/vite.config.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.48.2",
+    "typescript": "5.6.3",
+    "vite": "5.4.11",
+    "vite-plugin-singlefile": "2.0.3",
+    "vitest": "2.1.5"
+  }
+}

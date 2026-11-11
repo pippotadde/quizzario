@@ -1,0 +1,1569 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Mappa dei protocolli di rete</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+/* Layout: in alto la mappa a fasce per livello (grafo), sotto la scheda che si approfondisce a cascata con briciole di pane fisse */
+:root{
+  --bg:#f2f4f7; --surface:#ffffff; --sunk:#f6f7fa; --ink:#17202b; --muted:#5a6476; --line:#d6dce5; --accent:#2b5bd7;
+  --fond:#4e5a8a; --fonds:#e9ebf5; --app:#7a4fd0; --apps:#efe8fb; --tra:#0f8a7a; --tras:#e1f3f0; --rete:#2b5bd7; --retes:#e5ecfc; --coll:#a86708; --colls:#fbf0dc; --fis:#a33f55; --fiss:#f8e5ea;
+  --ok:#1b8448; --oks:#e3f4ea; --no:#c0392b; --nos:#fbe7e4; --mid:#a86708;
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Atkinson Hyperlegible",ui-sans-serif,system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f131a; --surface:#171d27; --sunk:#131821; --ink:#e5e9f0; --muted:#98a2b3; --line:#2b3444; --accent:#7ea2ff;
+  --fond:#a3add9; --fonds:#222842; --app:#b597ff; --apps:#2a2140; --tra:#4fd1bd; --tras:#132e2b; --rete:#7ea2ff; --retes:#1a2643; --coll:#f0b14a; --colls:#33270f; --fis:#f08aa0; --fiss:#3a1d25;
+  --ok:#5fd08e; --oks:#14301f; --no:#ff7b6b; --nos:#3a1a17; --mid:#f0b14a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f131a; --surface:#171d27; --sunk:#131821; --ink:#e5e9f0; --muted:#98a2b3; --line:#2b3444; --accent:#7ea2ff;
+  --fond:#a3add9; --fonds:#222842; --app:#b597ff; --apps:#2a2140; --tra:#4fd1bd; --tras:#132e2b; --rete:#7ea2ff; --retes:#1a2643; --coll:#f0b14a; --colls:#33270f; --fis:#f08aa0; --fiss:#3a1d25;
+  --ok:#5fd08e; --oks:#14301f; --no:#ff7b6b; --nos:#3a1a17; --mid:#f0b14a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1100px;margin:0 auto;padding-block:22px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:18px}
+h1,h2,h3,h4{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(25px,3.6vw,34px);font-weight:700}
+h2{font-size:clamp(22px,3vw,28px);font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0}
+b,strong{font-weight:700}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--f-mono);font-size:12.5px}
+.eyebrow{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* testata */
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+.top .lede{color:var(--muted);max-width:62ch;font-size:14.5px}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-width:0}
+.search{position:relative;min-width:0;width:min(340px,100%)}
+.search input{width:100%;box-sizing:border-box;font:inherit;font-size:14.5px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink)}
+.results{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 4px);background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.12);overflow:hidden;max-height:60vh;overflow-y:auto}
+.results button{all:unset;cursor:pointer;display:grid;gap:1px;padding:8px 12px;width:100%;box-sizing:border-box;border-bottom:1px solid var(--line)}
+.results button:hover,.results button.sel{background:var(--sunk)}
+.results small{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.prog{font-family:var(--f-mono);font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.prog .bar{width:70px;height:6px;border-radius:4px;background:var(--line);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--ok)}
+
+/* mappa */
+.wrap>*{min-width:0}
+.mapcard{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 12px 8px;display:grid;gap:8px}
+.maphead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:0 4px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);align-items:center}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.lg{display:inline-block;width:22px;height:12px;border-radius:4px;border:1.6px solid var(--muted)}
+.lg.c{border-style:dashed}
+.lg.e{width:22px;height:0;border:0;border-top:1.6px solid var(--muted);border-radius:0}
+.lg.r{width:22px;height:0;border:0;border-top:1.6px dotted var(--ink);border-radius:0}
+.graph-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+svg.g{width:100%;min-width:780px;height:auto;display:block}
+svg.g text{font-family:var(--f-mono)}
+svg.g .band{cursor:pointer}
+svg.g .band:hover rect{filter:brightness(.97)}
+svg.g .node{cursor:pointer}
+svg.g .node rect{transition:stroke-width .15s}
+svg.g .node:hover rect,svg.g .node:focus-visible rect{stroke-width:2.6}
+svg.g .node:focus-visible{outline:none}
+svg.g .edge{fill:none;stroke:var(--muted);stroke-width:1.3;opacity:.5}
+svg.g .edge.dash{stroke-dasharray:4 4}
+svg.g .rel{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:2 4;opacity:.75}
+svg.g.focus .edge{opacity:.12}
+svg.g.focus .edge.hot{opacity:1;stroke:var(--ink);stroke-width:2.1}
+svg.g.focus .node{opacity:.45}
+svg.g.focus .node.hot,svg.g.focus .node.relhot{opacity:1}
+svg.g .node.cur rect{stroke-width:3}
+svg.g .seen{fill:var(--ok)}
+.maphint{font-size:12.5px;color:var(--muted);padding:0 4px}
+
+/* scheda */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;display:grid;min-width:0;scroll-margin-top:12px}
+.crumbs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);border-radius:14px 14px 0 0;padding:10px 18px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
+.crumbs button{all:unset;cursor:pointer;color:var(--muted);border-radius:5px;padding:1px 4px}
+.crumbs button:hover{color:var(--ink);background:var(--sunk)}
+.crumbs .sep{color:var(--line)}
+.crumbs .here{font-weight:700;padding:1px 4px}
+.crumbs .back{margin-left:auto;font-family:var(--f-mono);font-size:12px;border:1px solid var(--line);padding:3px 9px;border-radius:6px;color:var(--ink)}
+.body{padding:20px 22px 26px;display:grid;gap:18px;min-width:0}
+@media (max-width:560px){.body{padding:16px 14px 22px}.crumbs{padding:9px 12px}}
+.phead{display:grid;gap:6px;border-left:4px solid var(--lc);padding-left:14px}
+.phead .eyebrow{color:var(--lc)}
+.phead .sum{font-size:16.5px;max-width:70ch}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kv div{background:var(--ls);border-radius:9px;padding:8px 10px;display:grid;gap:1px;min-width:0}
+.kv span{font-family:var(--f-mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--lc)}
+.blk-p{max-width:72ch}
+ul.facts{margin:0;padding:0;list-style:none;display:grid;gap:8px;max-width:76ch}
+ul.facts li{position:relative;padding-left:20px}
+ul.facts li::before{content:"";position:absolute;left:4px;top:.62em;width:7px;height:7px;border-radius:2px;background:var(--lc)}
+.trap{border:1px solid var(--no);background:var(--nos);border-radius:10px;padding:10px 14px;display:grid;gap:3px;max-width:76ch}
+.trap .lab{font-family:var(--f-mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--no);font-weight:600}
+.tip{border:1px dashed var(--lc);background:var(--sunk);border-radius:10px;padding:10px 14px;display:grid;gap:3px;max-width:76ch}
+.tip .lab{font-family:var(--f-mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--lc);font-weight:600}
+.tbl-wrap{overflow-x:auto;max-width:100%}
+table.t{border-collapse:collapse;font-size:14px;min-width:420px;width:100%}
+table.t th{font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;font-weight:600;padding:6px 10px;border-bottom:1.5px solid var(--line);vertical-align:bottom}
+table.t td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td:first-child{font-weight:700}
+a.lk,button.lk{all:unset;cursor:pointer;color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+button.lk:hover{text-decoration-thickness:2px}
+button.lk:focus-visible{outline:2px solid var(--accent)}
+.sect{display:grid;gap:10px}
+.sect > h3{display:flex;gap:8px;align-items:baseline}
+.sect > h3 small{font-family:var(--f-mono);font-weight:400;font-size:12px;color:var(--muted)}
+.kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.kid{all:unset;cursor:pointer;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:11px 13px;display:grid;gap:4px;align-content:start;position:relative}
+.kid:hover{border-color:var(--lc)}
+.kid:focus-visible{outline:2px solid var(--accent)}
+.kid b{font-family:var(--f-display);font-size:15.5px;padding-right:22px}
+.kid span{font-size:13px;color:var(--muted)}
+.kid .more{font-family:var(--f-mono);font-size:11px;color:var(--lc)}
+.kid .chk{position:absolute;top:10px;right:11px;font-size:12px;color:var(--ok)}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{all:unset;cursor:pointer;font-family:var(--f-mono);font-size:12.5px;padding:3px 10px;border-radius:7px;border:1.4px solid currentColor}
+.chip:hover{background:var(--sunk)}
+.vf{display:grid;gap:8px}
+.vfi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:8px;background:var(--surface)}
+.vfi .row{display:flex;gap:10px;justify-content:space-between;align-items:start;flex-wrap:wrap}
+.vfi .st{flex:1 1 300px;min-width:0}
+.vfi .btns{display:flex;gap:6px}
+.vfi .btns button{border:1px solid var(--line);background:var(--sunk);border-radius:7px;padding:4px 12px;cursor:pointer;font-size:13.5px}
+.vfi .btns button:hover{border-color:var(--ink)}
+.vfi.right{border-color:var(--ok);background:var(--oks)}
+.vfi.wrong{border-color:var(--no);background:var(--nos)}
+.vfi .fb{font-size:14px}
+.qz{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.pn{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pn button{all:unset;cursor:pointer;font-size:13.5px;border:1px solid var(--line);border-radius:8px;padding:7px 12px;max-width:48%;box-sizing:border-box}
+.pn button:hover{border-color:var(--lc)}
+.pn small{display:block;font-family:var(--f-mono);font-size:10.5px;color:var(--muted)}
+
+/* widget */
+.w{border:1px solid var(--line);border-radius:12px;background:var(--sunk);padding:14px;display:grid;gap:12px;min-width:0}
+.w .wt{font-family:var(--f-mono);font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--lc);font-weight:600}
+.w .ctl{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:end}
+.w label{display:grid;gap:3px;font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+.w input,.w select{font:inherit;font-family:var(--f-mono);font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);min-width:0}
+.w input[type=number]{width:96px}
+.w input[type=range]{padding:0;width:180px;accent-color:var(--lc)}
+.w .btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13.5px}
+.w .btn:hover{border-color:var(--lc)}
+.w .btn.pri{background:var(--lc);border-color:var(--lc);color:var(--surface)}
+.w .out{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.w .out div{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;display:grid;gap:1px;min-width:0;overflow-wrap:anywhere}
+.w .out span{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.w .out b{font-family:var(--f-mono);font-size:15px;font-variant-numeric:tabular-nums}
+.w .note{font-size:14px}
+.w svg{display:block;width:100%;height:auto;max-width:640px}
+.w svg text{font-family:var(--f-mono)}
+.okc{color:var(--ok)} .noc{color:var(--no)}
+.presets{display:flex;gap:6px;flex-wrap:wrap}
+.presets button{border:1px dashed var(--line);background:transparent;border-radius:7px;padding:4px 9px;font-size:12.5px;cursor:pointer}
+.presets button:hover{border-color:var(--lc)}
+
+/* campi intestazione */
+.hdr{display:grid;gap:3px;overflow-x:auto}
+.hdr .ruler{display:grid;grid-template-columns:repeat(32,minmax(14px,1fr));font-family:var(--f-mono);font-size:9.5px;color:var(--muted);min-width:480px}
+.hdr .hrow{display:grid;grid-template-columns:repeat(32,minmax(14px,1fr));gap:3px;min-width:480px}
+.hdr .brow{display:flex;gap:3px;flex-wrap:nowrap;min-width:560px}
+.fld{all:unset;cursor:pointer;background:var(--surface);border:1.4px solid var(--line);border-radius:6px;padding:7px 4px;text-align:center;font-size:12px;font-family:var(--f-mono);line-height:1.2;display:grid;gap:2px;place-content:center;min-width:0;overflow:hidden}
+.fld small{font-size:10px;color:var(--muted)}
+.fld.star{border-color:var(--lc)}
+.fld.on{background:var(--lc);color:var(--surface);border-color:var(--lc)}
+.fld.on small{color:var(--surface)}
+.fdesc{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;min-height:44px}
+
+/* buste */
+.nest{display:grid;font-family:var(--f-mono);font-size:12.5px}
+.box{border:1.5px solid currentColor;border-radius:8px;padding:7px 9px 9px;display:grid;gap:5px}
+.box .lbl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
+.box .val{color:var(--ink);opacity:.9;font-weight:400}
+.payload{background:var(--surface);border-radius:6px;padding:7px;color:var(--ink);border:1px dashed var(--line)}
+
+/* matrice */
+table.m{border-collapse:collapse;width:100%;min-width:600px;font-size:13.5px}
+table.m th,table.m td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:center}
+table.m th{font-family:var(--f-mono);font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);vertical-align:bottom}
+table.m td:first-child,table.m th:first-child{text-align:left;white-space:nowrap}
+.cell{all:unset;cursor:pointer;width:30px;height:27px;border-radius:6px;display:inline-grid;place-items:center;font-weight:700;font-size:15px}
+.cell.y{color:var(--ok)} .cell.n{color:var(--no)} .cell.p{color:var(--mid)} .cell.x{color:var(--muted);font-weight:400}
+.cell.on{background:var(--surface);box-shadow:inset 0 0 0 1.5px currentColor}
+
+/* sequenza */
+.seqbar{display:flex;gap:6px;flex-wrap:wrap}
+.seqbar button{border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:5px 11px;font-size:13px;cursor:pointer}
+.seqbar button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seqgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+@media (max-width:760px){.seqgrid{grid-template-columns:1fr}}
+
+/* finestra */
+.win{display:flex;gap:3px;flex-wrap:wrap}
+.win span{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;font-family:var(--f-mono);font-size:12.5px;border:1.4px solid var(--line);background:var(--surface)}
+.win .ack{background:var(--oks);border-color:var(--ok);color:var(--ok)}
+.win .sent{background:var(--ls);border-color:var(--lc)}
+.win .can{border-color:var(--lc);border-style:dashed;font-weight:700;color:var(--lc)}
+.win .out{opacity:.45}
+.bits{font-family:var(--f-mono);font-size:13px;overflow-wrap:anywhere;line-height:1.8}
+.bits .h{color:var(--no);font-weight:700}
+.bits .n{color:var(--lc)}
+.stuffout{font-family:var(--f-mono);font-size:14px;display:flex;flex-wrap:wrap;gap:4px}
+.stuffout span{padding:3px 6px;border-radius:5px;border:1px solid var(--line);background:var(--surface)}
+.stuffout .flag{background:var(--ls);border-color:var(--lc)}
+.stuffout .esc{background:var(--nos);border-color:var(--no);color:var(--no);font-weight:700}
+@media (prefers-reduced-motion:no-preference){.body{animation:fade .22s ease}@keyframes fade{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}}
+</style>
+<style id="qz-skin">
+/* Stile del Quizzario: stessi colori di base e caratteri */
+:root{--bg:#f3f5f4;--surface:#ffffff;--sunk:#e9eeec;--ink:#16201d;--muted:#56645f;--line:#d5ddda;--accent:#0b6e66;
+--f-display:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0f1413;--surface:#171e1c;--sunk:#202927;--ink:#e4ebe8;--muted:#9aa9a4;--line:#2e3a37;--accent:#3cb8a9}}
+:root[data-theme="dark"]{--bg:#0f1413;--surface:#171e1c;--sunk:#202927;--ink:#e4ebe8;--muted:#9aa9a4;--line:#2e3a37;--accent:#3cb8a9}
+body{font-size:15.5px}
+.wrap{padding-top:14px}
+.credit{font-size:13.5px;color:var(--muted);background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.qzgo{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.qzgo button{font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--surface);border-radius:10px;padding:9px 14px}
+.qzgo small{font-family:var(--f-mono);font-size:11.5px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div style="display:grid;gap:6px;min-width:0">
+      <span class="eyebrow">Reti di calcolatori · costruita sulle risposte della raccolta quiz</span>
+      <h1>Mappa dei protocolli di rete</h1>
+      <p class="credit">Questa mappa l’ha costruita una mia amica e la uso qui con il suo permesso. Grazie!</p>
+      <p class="lede">Ogni nodo è un protocollo o un argomento, sistemato nella fascia del suo livello. Le frecce dicono “viaggia dentro”. Clicca un nodo, poi continua ad approfondire dalla scheda sotto: ogni parola blu porta più a fondo.</p>
+    </div>
+    <div class="tools">
+      <div class="search"><input id="q" type="search" placeholder="Cerca: TTL, slow start, ARP…" autocomplete="off" aria-label="Cerca nella mappa"><div class="results" id="res" hidden></div></div>
+      <div class="prog" id="prog"></div>
+    </div>
+  </header>
+
+  <section class="mapcard" aria-label="Mappa">
+    <div class="maphead">
+      <span class="eyebrow">La mappa · clicca una fascia o un nodo</span>
+      <div class="legend">
+        <span><i class="lg"></i>protocollo</span>
+        <span><i class="lg c"></i>argomento / dispositivo</span>
+        <span><i class="lg e"></i>viaggia dentro</span>
+        <span><i class="lg r"></i>collegato (sul nodo scelto)</span>
+      </div>
+    </div>
+    <div class="graph-wrap"><svg class="g" id="g" viewBox="0 0 1000 516" role="img" aria-label="Mappa dei protocolli per livello"></svg></div>
+    <p class="maphint" id="hint"></p>
+  </section>
+
+  <section class="panel" id="panel" aria-live="polite"></section>
+</div>
+
+<script>
+/* ================= DATI: livelli, fondamenti, fisico ================= */
+const PAGES = {};
+const P = (id, o) => { PAGES[id] = Object.assign({id}, o); };
+
+/* ---------- Pagine dei livelli (etichette delle fasce) ---------- */
+P('fond', {t:'Fondamenti', lay:'fond', eyebrow:'Concetti trasversali',
+  sum:'Le idee che valgono per tutta la rete: come si divide in strati, come si commuta, che forma ha, quanto ci mette un pacchetto e che qualità chiede un servizio.',
+  b:[['p','Non sono protocolli: sono il vocabolario che serve per capire tutti gli altri nodi della mappa. Molte domande “di teoria” stanno qui.']]});
+P('app', {t:'Livello applicazione', lay:'app', eyebrow:'Livello 7 · Internet: Applicazione',
+  sum:'Offre ai processi utente i servizi di rete veri e propri: web, posta, risoluzione dei nomi, configurazione, streaming.',
+  kv:[['PDU','messaggio'],['Indirizzo','nome di dominio, URL'],['Dove gira','solo negli host'],['Si appoggia a','TCP o UDP']],
+  b:[['p','In Internet questo livello assorbe anche **presentazione** e **sessione** del modello OSI: per questo l’architettura Internet ha 4 livelli e non 7. Vedi [[osi-livelli]].'],
+     ['tip','Anche i protocolli di routing [[bgp|BGP]] e [[rip|RIP]] girano come applicazioni (su TCP e UDP), pur lavorando per il livello rete.']]});
+P('tra', {t:'Livello trasporto', lay:'tra', eyebrow:'Livello 4 · Internet: Trasporto',
+  sum:'Collega due processi applicativi end-to-end, appoggiandosi ai servizi del livello rete.',
+  kv:[['PDU','segmento (TCP), datagramma (UDP)'],['Indirizzo','porta (16 bit)'],['Dove gira','solo negli host'],['Si appoggia a','IP']],
+  b:[['ul',['Fornisce servizi **basandosi sui servizi del livello rete** (non dell’applicazione né della sessione).','In Internet il **recupero di errore end-to-end**, quando c’è, si fa qui: lo fa [[tcp|TCP]].','Il trasporto è affidabile solo se si usa TCP; con [[udp|UDP]] no.','Le [[porte]] esistono in entrambi i protocolli e servono a distinguere i processi.']],
+     ['trap','I router non guardano il livello 4: non leggono le porte e non fanno nulla di TCP. Vedi [[rt-inoltro]].']]});
+P('rete', {t:'Livello rete', lay:'rete', eyebrow:'Livello 3 · Internet: Internet',
+  sum:'Porta i pacchetti da un host a un altro attraverso più reti diverse: indirizzamento e instradamento end-to-end.',
+  kv:[['PDU','datagram, pacchetto'],['Indirizzo','IP (32 bit in IPv4)'],['Dispositivo','router'],['Si appoggia a','livello collegamento']],
+  b:[['ul',['Fornisce servizi **basandosi sul livello collegamento**.','L’**instradamento end-to-end** è funzione di questo livello, non del livello 2.','Il servizio di [[ip|IP]] è senza connessione e senza garanzia (best effort).']],
+     ['tip','Qui stanno anche “argomenti” che non sono protocolli: [[indirizzi]], [[router]], [[nat]].']]});
+P('coll', {t:'Livello collegamento', lay:'coll', eyebrow:'Livello 2 · Internet: Accesso alla rete',
+  sum:'Trasferisce trame tra due nodi adiacenti, sullo stesso link o sulla stessa LAN.',
+  kv:[['PDU','trama (frame)'],['Indirizzo','MAC (48 bit)'],['Dispositivo','switch, bridge'],['Sottolivelli','LLC sopra, MAC sotto']],
+  b:[['ul',['Funzioni tipiche: **delimitazione** delle trame, **rilevazione/recupero errori**, **controllo di flusso** sul singolo link.','La delimitazione è tipica del livello (o sottolivello) **adiacente al fisico**.','Nelle LAN il sottolivello **MAC** gestisce l’accesso al mezzo condiviso: vedi [[mac]].','I protocolli a finestra ([[arq|ARQ]]) nascono qui, poi TCP ne riprende le idee.']],
+     ['trap','Non tutti i protocolli L2 fanno tutto: [[llc|LLC 802.2]] non delimita e non rileva errori. Confronta in [[l2-confronto]].'],
+     ['go','l2-confronto']]});
+P('fis', {t:'Livello fisico', lay:'fis', eyebrow:'Livello 1 · Internet: Accesso alla rete',
+  sum:'Trasmette i bit sul mezzo: segnali, codifiche, modulazioni, velocità, multiplazione.',
+  kv:[['PDU','bit, simbolo'],['Indirizzo','nessuno'],['Dispositivo','hub, repeater, modem'],['Domande tipiche','ordini di grandezza, codifiche']],
+  b:[['p','Le domande di questo livello sono spesso “di numeri”: ordini di grandezza delle velocità, quanti bit per simbolo, quale codifica è più efficiente.']]});
+
+/* ---------- FONDAMENTI: OSI ---------- */
+P('osi', {t:'Modello OSI e architettura a strati', par:'fond', lay:'fond',
+  sum:'Divide le funzioni di rete in strati sovrapposti: ognuno offre servizi a quello sopra usando i servizi di quello sotto.',
+  b:[['p','Ogni (N)-strato usa i servizi dello (N−1)-strato e offre servizi allo (N+1)-strato. Il trasporto si appoggia alla rete, la rete al collegamento.'],
+     ['ul',['Una **funzione** è un’operazione svolta all’interno di uno strato.','Un **protocollo** è l’insieme delle regole tra entità **dello stesso livello** (entità pari).','Tra due processi applicativi i dati coinvolgono **almeno un’entità per ognuno dei 7 livelli**, in entrambi i sistemi.','L’architettura Internet ha **4 livelli**: applicazione, trasporto, internet, accesso alla rete.']]],
+  vf:[['Nel modello OSI il trasporto fornisce servizi basandosi sul livello sessione',false,'Si basa sul livello sotto di lui, la rete. La sessione sta sopra.'],
+      ['L’architettura Internet è organizzata in quattro livelli',true,'Applicazione, trasporto, internet, accesso alla rete.'],
+      ['Le funzioni di rete sono le regole che governano il dialogo tra entità pari',false,'Quella è la definizione di protocollo. Una funzione è un’operazione svolta dentro uno strato.']],
+  qz:[5,46,54,10,39,81]});
+P('osi-livelli', {t:'I 7 livelli OSI e i 4 di Internet', par:'osi',
+  sum:'Cosa fa ciascun livello, e dove finisce nell’architettura Internet.',
+  b:[['tbl',['Livello','Cosa fa','In Internet'],[
+       ['7 Applicazione','servizi agli utenti','Applicazione'],
+       ['6 Presentazione','sintassi e codifica dei dati','dentro Applicazione'],
+       ['5 Sessione','gestione del dialogo, punti di sincronizzazione','dentro Applicazione'],
+       ['4 Trasporto','end-to-end tra processi, recupero errori end-to-end','Trasporto (TCP, UDP)'],
+       ['3 Rete','instradamento end-to-end','Internet (IP)'],
+       ['2 Collegamento','delimitazione, errori e flusso sul singolo link','Accesso alla rete'],
+       ['1 Fisico','bit sul mezzo','Accesso alla rete']]],
+     ['ul',['Il livello **sessione** definisce **punti di sincronizzazione** nel flusso di dati, per riprendere dopo un problema.','Funzioni fondamentali del **collegamento**: **controllo di flusso e recupero degli errori** di trasmissione.','Tra le funzioni fondamentali del **trasporto** c’è il **recupero degli errori** di trasmissione.']],
+     ['trap','L’instradamento end-to-end non è del livello 2: è del livello 3. E il recupero errori end-to-end in Internet non lo fa IP né l’applicazione: lo fa il trasporto.']],
+  vf:[['L’instradamento end-to-end è una funzione caratteristica del secondo livello OSI',false,'È del livello 3 (rete).'],
+      ['Il livello sessione può definire punti di sincronizzazione in un flusso di unità dati',true,''],
+      ['In Internet il recupero di errore end-to-end, quando presente, è fatto dal livello trasporto',true,'Precisamente da TCP. UDP non lo fa.']],
+  qz:[113,121,176,213,22]});
+P('osi-entita', {t:'Entità, servizi e protocolli', par:'osi',
+  sum:'Chi parla con chi: in orizzontale i protocolli, in verticale i servizi.',
+  b:[['p','Un’(N)-entità è l’elemento attivo dentro lo strato N (un processo, un modulo software o hardware). Entità dello stesso livello si parlano con l’(N)-protocollo; un’entità chiede servizi al livello sotto attraverso un punto di accesso al servizio (SAP).'],
+     ['ul',['Un **(N)-protocollo** regola le interazioni **tra (N)-entità**, dello stesso sistema o di sistemi diversi.','Un **(N−1)-protocollo** → tra due (N−1)-entità. Il numero dice sempre il livello delle entità coinvolte.','Tre elementi definiscono un protocollo: **algoritmi, formati, temporizzazioni** (semantica, sintassi, tempi).','Un protocollo è un insieme di regole semantiche e sintattiche per far comunicare entità di **pari livello**.','Una **(N)-connessione** può essere realizzata mediante **una o più (N−1)-connessioni**.']],
+     ['tip','Il protocollo è sempre “orizzontale” (tra pari), il servizio sempre “verticale” (tra livelli adiacenti).']],
+  vf:[['Un (N)-protocollo permette l’interazione tra una (N)-entità e una (N+1)-entità',false,'Quello è un servizio. Il protocollo lega entità dello stesso livello.'],
+      ['Una (N)-connessione può essere realizzata mediante più (N−1)-connessioni',true,''],
+      ['I tre elementi che definiscono un protocollo sono algoritmi, formati e temporizzazioni',true,'']],
+  qz:[85,155,128,138,15]});
+P('osi-pdu', {t:'PDU, SDU, PCI e incapsulamento', par:'osi',
+  sum:'Come si “imbusta” un dato scendendo nella pila.',
+  b:[['p','Quello che un livello riceve dal livello sopra è la sua **SDU** (Service Data Unit). Il livello aggiunge la sua intestazione, la **PCI** (Protocol Control Information). PCI + SDU = **PDU** (Protocol Data Unit). Scendendo, la (N)-PDU diventa la (N−1)-SDU.'],
+     ['w','encap'],
+     ['ul',['Una (N)-PCI contiene **(N)-indirizzi**, cioè indirizzi del suo livello. Gli indirizzi dei livelli superiori sono dentro la SDU.','Una (N)-PDU, passando al livello N−1, diventa **una o più (N−1)-SDU** (più di una se viene segmentata).']],
+     ['tbl',['Livello','Nome della PDU'],[['Applicazione','messaggio'],['Trasporto','segmento (TCP) / datagramma (UDP)'],['Rete','datagram, pacchetto'],['Collegamento','trama'],['Fisico','bit']]]],
+  vf:[['Nel modello OSI una (N)-PCI può contenere (N+1)-indirizzi',false,'Contiene indirizzi del suo livello. Quelli (N+1) viaggiano dentro la SDU.'],
+      ['Una (N)-PDU passando al livello N−1 si trasforma in una o più (N−1)-SDU',true,'']],
+  qz:[26,232]});
+P('osi-segm', {t:'Segmentazione e frammentazione', par:'osi',
+  sum:'Quando un’unità dati è troppo grande e va spezzata.',
+  b:[['p','La segmentazione divide un’unità dati in più pezzi. Si può fare in due modi: generare **più (N)-PDU da una (N)-SDU**, oppure generare **più (N−1)-SDU da una (N)-PDU**.'],
+     ['ul',['Segmentazione eseguita da un’entità di livello N+1: crea **tante (N+1)-PDU a partire da una (N+1)-SDU**.','La **frammentazione IP** fatta dai router è un esempio di **più 3-PDU generate da una 3-SDU**.','Il riassemblaggio dei frammenti IP lo fa solo la destinazione finale: vedi [[ip-frag]].']]],
+  vf:[['La frammentazione di datagram IP è un esempio di generazione di più 3-PDU da una 3-SDU',true,''],
+      ['La segmentazione di un’entità (N+1) crea tante (N+1)-PDU da una singola (N+1)-SDU',true,'']],
+  qz:[126,261,292]});
+P('osi-ind', {t:'Titoli, indirizzi, direttorio e multi-homing', par:'osi',
+  sum:'Come un’entità viene trovata: il suo nome e l’indirizzo con cui la si raggiunge.',
+  b:[['p','Ogni entità ha un **titolo** (il suo nome) ed è raggiungibile attraverso un **indirizzo** del livello sottostante.'],
+     ['ul',['La funzione di **(N+1)-direttorio** associa un **(N+1)-titolo a un (N)-indirizzo**: è una rubrica nome → indirizzo.','**Multi-homing**: una (N)-entità può essere associata a **due diversi (N−1)-indirizzi** (per esempio un host con due schede di rete).','Non è conforme al modello che due (N)-entità usino lo stesso (N−1)-indirizzo, né che un’(N)-entità e un’(N−1)-entità abbiano lo stesso indirizzo.']],
+     ['tip','Esempi concreti: il [[dns|DNS]] fa da direttorio nome → indirizzo IP; [[arp|ARP]] traduce indirizzi di livello 3 in indirizzi di livello 2.']],
+  vf:[['Una (N)-entità può essere associata a due diversi (N−1)-indirizzi',true,'È il multi-homing.'],
+      ['La funzione di (N+1)-direttorio associa un (N+1)-titolo a un (N)-indirizzo',true,''],
+      ['Due (N)-entità possono essere associate allo stesso (N−1)-indirizzo',false,'Non è conforme al modello OSI.']],
+  qz:[6,110]});
+
+/* ---------- FONDAMENTI: commutazione ---------- */
+P('commut', {t:'Commutazione', par:'fond', lay:'fond',
+  sum:'Commutare vuol dire interconnettere risorse per il tempo necessario alla comunicazione. Ci sono tre modi di farlo.',
+  b:[['p','La commutazione è il **processo di interconnessione di risorse per il tempo necessario alla comunicazione**. Non va confusa con la trasmissione (portare i bit) né con la [[commut-segn|segnalazione]] (scambiare informazioni di controllo).'],
+     ['tbl',['','Circuito','Pacchetto datagram','Circuito virtuale'],[
+       ['Risorse','dedicate per tutta la chiamata','assegnate solo mentre si trasmette il pacchetto','condivise, percorso fissato all’apertura'],
+       ['Instradamento','all’apertura','per ogni pacchetto','solo il pacchetto di apertura'],
+       ['Ritardo','costante','variabile','meno variabile'],
+       ['Ordine dei pacchetti','mantenuto','non garantito','mantenuto'],
+       ['Nell’intestazione','—','indirizzi sorgente e destinazione','etichetta del circuito']]]],
+  vf:[['Per commutazione si intende lo scambio di informazioni di controllo della rete',false,'Quella è la segnalazione. Commutare è interconnettere risorse.']],
+  qz:[53]});
+P('commut-circ', {t:'Commutazione di circuito', par:'commut',
+  sum:'Risorse riservate in esclusiva per tutta la durata della comunicazione (come la telefonia classica).',
+  b:[['ul',['Alloca agli interlocutori **in uso esclusivo** un sottoinsieme delle risorse di rete, con cui si creano uno o più circuiti tra i terminali.','Vantaggio rispetto al datagram: **ritardo costante**, nessuna variabilità.','Svantaggio: le risorse restano occupate anche quando non si trasmette nulla.']]],
+  vf:[['Uno svantaggio del datagram rispetto al circuito è la variabilità dei ritardi',true,'']],
+  qz:[86,160]});
+P('commut-dg', {t:'Pacchetto in modalità datagram', par:'commut',
+  sum:'Ogni pacchetto viaggia da solo con i suoi indirizzi, come fa IP.',
+  b:[['ul',['Nessuna risorsa in uso esclusivo: tutte le risorse sono sempre disponibili per i pacchetti, che se le contendono.','Le risorse trasmissive sono assegnate **solo per la durata della trasmissione del pacchetto**.','L’intestazione di ogni pacchetto contiene **gli indirizzi del nodo sorgente e destinazione**.','Ogni nodo deve instradare ogni pacchetto: la complessità delle procedure di instradamento pesa di più **proprio nel datagram**.','Svantaggio rispetto al circuito: **variabilità dei ritardi**.']]],
+  vf:[['Nel datagram l’intestazione contiene gli indirizzi di sorgente e destinazione',true,''],
+      ['La complessità dell’instradamento nel nodo pesa di più nella commutazione a circuito',false,'Pesa di più nel datagram, dove ogni pacchetto va instradato.']],
+  qz:[78,223,47,114]});
+P('commut-vc', {t:'Circuito virtuale', par:'commut',
+  sum:'Un percorso viene fissato all’apertura; poi tutti i pacchetti lo seguono con un’etichetta.',
+  b:[['ul',['L’algoritmo di instradamento si applica **solo ai pacchetti di richiesta di apertura** del circuito virtuale.','Vantaggi rispetto al datagram: **minore variabilità dei ritardi, mantenimento della sequenza, instradamento solo in apertura**.','Ogni nodo usa delle etichette, e il loro numero è proporzionale al **numero di connessioni attive**.','Esempi: [[fr|Frame Relay]], ATM, X.25/LaPB.']]],
+  vf:[['Nel circuito virtuale l’instradamento si applica a ogni pacchetto',false,'Solo al pacchetto di apertura; gli altri seguono l’etichetta.'],
+      ['Il numero di etichette usate da un nodo è proporzionale al numero di connessioni attive',true,'']],
+  qz:[18,163,216,262]});
+P('commut-mux', {t:'Multiplazione statistica', par:'commut',
+  sum:'Condividere una risorsa senza assegnarla in anticipo: chi ha bisogno la usa.',
+  b:[['ul',['Schema di multiplazione **senza assegnazione predeterminata** delle risorse ai flussi.','Una risorsa (canale, memoria) è condivisa da sorgenti che la usano **in base alle necessità istantanee**.','È l’idea alla base della commutazione di pacchetto: si scommette che non tutte le sorgenti trasmettano insieme.','Il contrario è la multiplazione deterministica (slot o bande fisse): vedi [[mux]].']]],
+  vf:[['La multiplazione statistica assegna in anticipo una porzione fissa di banda a ogni flusso',false,'Non c’è assegnazione predeterminata.']],
+  qz:[91,104]});
+P('commut-segn', {t:'Segnalazione', par:'commut',
+  sum:'Lo scambio di informazioni di controllo della rete (aprire, gestire, chiudere le comunicazioni).',
+  b:[['ul',['Segnalazione = scambio di informazioni che riguardano il **controllo** di una rete di telecomunicazioni.','**Segnalazione a canale comune**: un solo canale di segnalazione controlla **molti canali** che trasportano dati d’utente.','Il canale di segnalazione comune lavora **in modalità pacchetto**: le centrali si scambiano la segnalazione a pacchetto.','Per questo ogni messaggio deve contenere **l’identificativo della connessione** a cui si riferisce.']],
+     ['trap','“Un canale di segnalazione diverso per ogni canale dati” non è il canale comune. E non c’entra il satellite.']],
+  vf:[['Nella segnalazione a canale comune ogni canale dati ha il suo canale di segnalazione',false,'Un solo canale controlla molti canali dati.'],
+      ['Il canale di segnalazione comune opera in modalità pacchetto',true,'']],
+  qz:[1,89,108,153]});
+
+/* ---------- FONDAMENTI: topologie ---------- */
+P('topo', {t:'Topologie', par:'fond', lay:'fond',
+  sum:'La forma della rete decide quanti canali servono, quanto resiste ai guasti e quanto è facile instradare.',
+  b:[['w','topo'],
+     ['tbl',['Topologia','Canali con N nodi','Guasti','Instradamento'],[
+       ['Maglia completa','N(N−1)/2','buona tolleranza','facile: c’è sempre il link diretto'],
+       ['Albero','N−1','cattiva tolleranza','facile: un solo percorso'],
+       ['Anello','N','media','semplice'],
+       ['Stella','N−1','dipende dal centro','facile']]],
+     ['ul',['Togliendo un canale da un **anello** si ottiene un **albero**.','Aggiungendo un canale tra due nodi non collegati di un **albero** si crea un **ciclo** (con 5 nodi e 4 canali può diventare un anello).','Un anello può essere preferibile a una maglia (non completa) perché **l’instradamento è più semplice**.']]],
+  vf:[['Una maglia completa ha elevato numero di canali, buona tolleranza ai guasti e instradamento facile',true,''],
+      ['Un albero ha basso numero di canali, cattiva tolleranza ai guasti e instradamento facile',true,''],
+      ['Eliminando un canale da un anello si ottiene una maglia',false,'Si ottiene un albero.']],
+  qz:[2,31,60,68,194,226,258,308]});
+P('topo-dist', {t:'Distanza media e traffico smaltibile', par:'topo',
+  sum:'Più i nodi sono “vicini” in numero di salti, più traffico la rete riesce a smaltire.',
+  b:[['p','A parità di nodi, canali e capacità, il traffico smaltibile è **inversamente proporzionale alla distanza media** (in canali attraversati) tra le coppie di nodi.'],
+     ['ul',['Topologia con distanza media minore → smaltisce **più traffico**.','Se l’instradamento riduce la distanza media D, a pari N, M e C il traffico smaltito **aumenta**.','Anello unidirezionale con 10 nodi e traffico uniforme: un pacchetto attraversa in media **5 canali** (le distanze vanno da 1 a 9, media 45/9).']]],
+  vf:[['Una topologia con distanza media più piccola smaltisce più traffico',true,''],
+      ['In un anello unidirezionale di 10 nodi un pacchetto attraversa in media 10 canali',false,'In media 5.']],
+  qz:[42,103,145,172]});
+
+/* ---------- FONDAMENTI: ritardi ---------- */
+P('ritardi', {t:'Pacchetti e ritardi', par:'fond', lay:'fond',
+  sum:'Quanto tempo impiega un pacchetto, e perché la sua dimensione conta.',
+  b:[['ul',['**Ritardo di trasmissione** = dimensione della PDU / bit rate del trasmettitore.','**Ritardo di propagazione** = distanza / velocità del segnale nel mezzo.','Per calcolare il tempo minimo di invio di un pacchetto serve **conoscere il bit rate**: la sola distanza o il tipo di cavo non bastano.']]],
+  vf:[['Il ritardo di trasmissione dipende dal bit rate e dalla dimensione della PDU',true,''],
+      ['Il ritardo di trasmissione dipende dalla distanza tra i nodi',false,'Quello è il ritardo di propagazione.']],
+  qz:[237,174]});
+P('rit-sf', {t:'Store-and-forward', par:'ritardi',
+  sum:'Ogni nodo riceve tutto il pacchetto, poi lo inoltra.',
+  b:[['p','Nei nodi store-and-forward ogni nodo deve **ricevere l’intera PDU** prima di poterla trasmettere sul canale successivo.'],
+     ['w','sf'],
+     ['ul',['Più nodi tra sorgente e destinazione → tempo di consegna maggiore, **proporzionale alla dimensione del pacchetto**.','Il tempo minimo per attraversare un commutatore **cresce con il numero di bit** del pacchetto.','PDU grandi aumentano il tempo tra l’ingresso e l’uscita dal commutatore; PDU piccole lo diminuiscono.','Vantaggio: i canali attestati allo stesso commutatore possono avere **velocità diverse**.']],
+     ['tip','Esempio: un pacchetto arriva da 15 a 35 ms (20 ms) e il canale di uscita è 4 volte più veloce: esce in 5 ms, quindi finisce a 40 ms.']],
+  vf:[['Lo store-and-forward permette canali di velocità diverse sullo stesso commutatore',true,''],
+      ['Con PDU più grandi il ritardo complessivo in una rete store-and-forward diminuisce',false,'Aumenta: ogni nodo deve aspettare la PDU intera.']],
+  qz:[33,37,101,105,139,171,255,294]});
+P('rit-dim', {t:'Pacchetti piccoli o grandi?', par:'ritardi',
+  sum:'Pro e contro della dimensione dei pacchetti: una domanda che torna spesso.',
+  b:[['tbl',['Pacchetti piccoli','Pacchetti grandi'],[
+       ['più parallelismo (pipeline tra i nodi)','minore incidenza della PCI'],
+       ['minore ritardo di pacchettizzazione','più efficienza per SDU grandi'],
+       ['minore probabilità di errore sul pacchetto',''],
+       ['minore ritardo store-and-forward','']]],
+     ['ul',['Per ridurre il ritardo di pacchettizzazione conviene **ridurre il campo dati** delle PDU.','ATM usa celle piccole (48 byte + 5 di intestazione) per **ridurre il tempo di pacchettizzazione** della voce in tempo reale.']],
+     ['trap','La probabilità di errore sul **bit** non cambia con la dimensione: cambia quella sul **pacchetto**.']],
+  vf:[['Pacchetti piccoli riducono la probabilità di errore sul bit',false,'Riducono quella sul pacchetto. Il bit error rate dipende dal canale.'],
+      ['Le celle ATM sono piccole per ridurre il tempo di pacchettizzazione della voce',true,'']],
+  qz:[4,201,206]});
+P('rit-calc', {t:'Calcolo di numero e dimensione delle PDU', par:'ritardi',
+  sum:'Il classico esercizio: quante PDU servono e quanto è grande l’ultima.',
+  b:[['p','Metodo: dati utili per PDU = PDU − PCI. Numero di PDU = (dati / dati utili) arrotondato per eccesso. L’ultima PDU = dati rimasti + PCI.'],
+     ['w','pdu'],
+     ['ul',['4800 byte con PDU da 800 e PCI 100: 700 utili, 6 PDU piene = 4200, restano 600 → **ultima PDU 700 byte**.','2200 byte con PDU da 900 e PCI 100: ultima PDU 600 + 100 = 700 byte = 5600 bit; a 4 Mbit/s servono **1,4 ms**.','SDU da 2000 byte, pacchetto massimo 1000 byte, l’ultimo porta 400 byte di dati: se 2000 = 800 + 800 + 400, l’intestazione è 200 byte e l’ultimo pacchetto misura **600 byte**.']]],
+  qz:[260,295,321]});
+
+/* ---------- FONDAMENTI: servizi ---------- */
+P('servizi', {t:'Servizi e qualità', par:'fond', lay:'fond',
+  sum:'Che tipo di servizio offre una rete e quali requisiti ha ciascuno.',
+  b:[['ul',['I servizi **interattivi conversazionali** (telefonia, videochiamata) richiedono trasferimento **in tempo reale**.','**Servizi portanti**: solo trasferimento di informazione tra le interfacce utente-rete.','**Teleservizi**: coinvolgono anche le funzioni degli apparati d’utente secondo protocolli prestabiliti.','**Servizi supplementari**: arricchiscono un servizio di base e non si usano da soli.']]],
+  vf:[['I servizi conversazionali sono caratterizzati da trasferimento in tempo reale',true,''],
+      ['I servizi conversazionali memorizzano l’informazione in rete per consegnarla in differita',false,'Quelli sono i servizi di messaggistica.']],
+  qz:[3,38]});
+P('serv-qos', {t:'Telefonia, CBR e VBR', par:'servizi',
+  sum:'I numeri di qualità della voce e la differenza tra sorgenti a bit rate costante e variabile.',
+  b:[['ul',['Telefonia: **ritardo massimo dell’ordine delle centinaia di ms**, **jitter estremamente basso**, bit rate di **decine di kbit/s**, probabilità di errore non critica.','Sorgenti **CBR** (Constant Bit Rate): velocità costante, come la voce codificata a 64 kbit/s.','Sorgenti **VBR** (Variable Bit Rate): **maggiore differenza tra velocità massima e minima**, come il video compresso.','Jitter = variabilità del ritardo. Il [[media-playout|playout buffer]] serve proprio a compensarlo.']]],
+  vf:[['Le sorgenti VBR hanno maggiore differenza tra velocità massima e minima rispetto alle CBR',true,''],
+      ['La telefonia tollera un jitter elevato purché il ritardo sia basso',false,'Il jitter deve essere estremamente basso.']],
+  qz:[21,74]});
+
+/* ---------- LIVELLO 1 ---------- */
+P('mezzi', {t:'Mezzi trasmissivi', par:'fis', lay:'fis',
+  sum:'Doppino, coassiale, fibra, radio: quanto vanno veloci e quanto lontano.',
+  b:[['tbl',['Mezzo','Ordine di grandezza da ricordare','Note'],[
+       ['Doppino (UTP)','1 Gbit/s','segnale come differenza di tensione tra i due fili della coppia'],
+       ['Cavo coassiale','Mbit/s (risposta verificata)','i lucidi parlano di centinaia di Mbit/s'],
+       ['Fibra ottica','1 Tbit/s','bassissima attenuazione, immune ai disturbi elettromagnetici'],
+       ['Radio / satellite','—','copre le distanze più lunghe senza amplificazione']]],
+     ['ul',['Nel cavo **UTP** la trasmissione sfrutta **la differenza tra le tensioni** sui due conduttori della coppia: così i disturbi comuni si annullano.','Il **canale hertziano** (radio, satellite) è quello che permette le distanze più lunghe **senza amplificazione** lungo la tratta.']],
+     ['trap','Nel quiz sul coassiale la risposta verificata è l’ordine dei Mbit/s, anche se il commento dei lucidi parla di centinaia di Mbit/s. Il doppino è indicato all’ordine dei Gbit/s.']],
+  vf:[['Nel cavo UTP il segnale è la differenza di tensione tra i conduttori di una coppia',true,''],
+      ['La fibra ottica arriva a velocità dell’ordine del Tbit/s',true,'']],
+  qz:[92,109,123,151,207]});
+P('codifiche', {t:'Codifiche di linea', par:'fis', lay:'fis',
+  sum:'Come si trasformano i bit in livelli elettrici, e quanto costa in bit rate.',
+  b:[['p','Una codifica **nBmB** trasmette m bit per ogni n bit di informazione. Il bit rate sul canale aumenta del fattore m/n: più è vicino a 1, più la codifica è efficiente.'],
+     ['w','nbmb'],
+     ['ul',['**64B66B** è la più efficiente (fattore 1,03) rispetto a 8B10B e 4B5B (fattore 1,25).','4B5B, 8B10B e 12B15B hanno **lo stesso rapporto** 5/4: richiedono lo stesso bit rate.','**Manchester** richiede il bit rate più elevato: due livelli per ogni bit (fattore 2).','**RZ (Return to Zero)** garantisce una transizione di livello dentro ogni tempo di simbolo.','Codifiche di linea e modulazioni digitali si possono usare **entrambe** su fibra ottica.']]],
+  vf:[['La codifica 8B10B richiede un bit rate più basso della 4B5B a parità di informazione',false,'Hanno lo stesso rapporto 10/8 = 5/4.'],
+      ['Manchester richiede un bit rate più elevato di una codifica 4B5B',true,'Raddoppia il bit rate, mentre 4B5B lo aumenta del 25%.']],
+  qz:[64,65,177,240,251,320]});
+P('modulazione', {t:'Modulazione e canale radio', par:'fis', lay:'fis',
+  sum:'Quanti bit porta un simbolo, e cosa succede al segnale radio.',
+  b:[['p','In una modulazione **M-QAM** ogni simbolo porta **log₂ M bit**.'],
+     ['w','qam'],
+     ['ul',['16-QAM → **4 bit per simbolo**; 64-QAM → 6 bit.','Su un canale radio si usa una **modulazione numerica** come 64-QAM per trasmettere nella banda di frequenza opportuna.','**Fading**: rapida variazione della potenza ricevuta, causata da ostacoli in movimento.','**Roaming** nelle reti cellulari: poter rintracciare un terminale indipendentemente dalla cella in cui si trova.','WiFi oggi: velocità di **alcuni Gbit/s**.']]],
+  vf:[['Una 16-QAM invia 4 bit per ogni tempo di simbolo',true,'log₂16 = 4.'],
+      ['Il fading è un’attenuazione costante dovuta alla distanza',false,'È una variazione rapida della potenza, dovuta a ostacoli in movimento.']],
+  qz:[55,254,259,300,302]});
+P('mux', {t:'Multiplazione e accesso multiplo', par:'fis', lay:'fis',
+  sum:'Come più sorgenti condividono lo stesso mezzo.',
+  b:[['ul',['**Multiplazione di frequenza (FDM)**: ogni sorgente usa una banda diversa contemporaneamente. Esempio: DSL separa voce e dati sullo stesso doppino.','**Multiplazione di tempo (TDM)**: ogni sorgente usa intervalli di tempo diversi.','**Multiplazione a divisione di codice (CDM)**: non deve per forza essere abbinata a tempo o frequenza.','**Accesso multiplo**: più sorgenti in punti diversi accedono allo stesso mezzo, come i **terminali mobili verso la stazione base**.','Uno switch che trasmette sulla sua porta d’uscita **non** è accesso multiplo: la sorgente è una sola.']],
+     ['tip','Multiplazione = le sorgenti sono nello stesso punto. Accesso multiplo = le sorgenti sono distribuite. I protocolli di accesso multiplo a livello 2 sono in [[mac]].']],
+  vf:[['La condivisione contemporanea dello stesso canale fisico può avvenire tramite multiplazione di frequenza',true,''],
+      ['Uno switch che trasmette pacchetti su un’interfaccia di uscita è un esempio di accesso multiplo',false,'C’è una sola sorgente: è multiplazione, non accesso multiplo.']],
+  qz:[66,154,203,210,225]});
+P('accesso', {t:'Reti di accesso: ADSL, VDSL, FTTx', par:'fis', lay:'fis',
+  sum:'Come arriva la rete a casa.',
+  b:[['ul',['**DSL** separa dati e fonia sullo stesso doppino con **multiplazione di frequenza** (il filtro ADSL).','**ADSL** (asimmetrica) è pensata per l’utente residenziale che fa soprattutto **accessi al Web come client**: scarica molto più di quanto invia.','**VDSL** va molto veloce solo se il rame tra cabinet e casa è **corto** (sotto il centinaio di metri): meno rame permette modulazioni a bit rate più alto.','**FTTx**: rete di distribuzione **passiva in fibra** e, opzionalmente, un tratto finale in **rame** (FTTC sì, FTTH no).']]],
+  vf:[['La rete FTTx è sempre interamente in fibra attiva',false,'È passiva, e nella FTTC l’ultimo tratto è in rame.'],
+      ['ADSL è pensata per un utente che fa soprattutto accessi Web come client',true,'']],
+  qz:[66,73,118,301]});
+P('ad', {t:'Conversione analogico-digitale', par:'fis', lay:'fis',
+  sum:'Campionamento e quantizzazione: dove si perde informazione.',
+  b:[['ul',['Il **campionamento** (rispettando Nyquist) è invertibile: dai campioni si ricostruisce il segnale.','La **quantizzazione** introduce un errore **non invertibile**: arrotondare i valori perde informazione per sempre.']]],
+  vf:[['Nella conversione A/D è il campionamento a introdurre un errore non invertibile',false,'È la quantizzazione.']],
+  qz:[317]});
+/* ================= DATI: livello 2 ================= */
+P('l2-confronto', {t:'Chi fa cosa al livello 2', par:'coll',
+  sum:'Matrice di confronto: delimitazione, errori, connessione, indirizzi. Clicca una casella per il perché.',
+  b:[['w','matrix'],
+     ['tip','Il caso più chiesto: tra LaPB, LaPF (Frame Relay), PPP e LLC 802.2, quello che **non delimita** e **non rileva errori** è sempre **LLC**.']],
+  qz:[29,144,263]});
+
+P('ethernet', {t:'Ethernet (IEEE 802.3)', par:'coll', lay:'coll',
+  sum:'La LAN cablata: trame con indirizzi MAC, accesso CSMA/CD quando il mezzo è condiviso.',
+  kv:[['Accesso','CSMA/CD'],['Trama','64–1518 byte'],['Errori','CRC (FCS), nessuna ritrasmissione'],['Indirizzi','MAC 48 bit']],
+  b:[['p','Ethernet trasporta i datagram [[ip|IP]] e anche i messaggi [[arp|ARP]] (che stanno direttamente nella trama). Il dispositivo che la interconnette è lo [[switch|switch]].']],
+  vf:[['Lo standard IEEE 802.3 prevede unità dati tra 64 e 1518 ottetti',true,''],
+      ['Ethernet ritrasmette automaticamente le trame con CRC errato',false,'Le scarta e basta. Il recupero lo fa, se serve, TCP.']],
+  qz:[135]});
+P('eth-trama', {t:'La trama Ethernet', par:'ethernet',
+  sum:'Clicca ogni campo per sapere a cosa serve.',
+  b:[['w','fields','eth'],
+     ['ul',['Il **preambolo** (7 byte 10101010 + SFD) serve a **sincronizzare l’orologio** di ricevitori e ripetitori con quello del trasmettitore.','Dimensione tra **64 e 1518 byte** (intestazione e FCS comprese, preambolo escluso).','La dimensione minima esiste per **garantire il riconoscimento delle collisioni**: vedi [[eth-csmacd]].']]],
+  vf:[['Il preambolo Ethernet serve a sincronizzare il ricevitore con il trasmettitore',true,''],
+      ['Il preambolo Ethernet serve a indicare il protocollo di livello superiore',false,'Quello è il campo Type/Length.']],
+  qz:[111,179,135]});
+P('eth-csmacd', {t:'CSMA/CD e dimensione minima della trama', par:'ethernet',
+  sum:'Ascolta, trasmetti, e se senti una collisione fermati. Perché le trame non possono essere troppo corte.',
+  b:[['p','Con CSMA/CD una stazione ascolta il canale prima di trasmettere e **continua ad ascoltare mentre trasmette**. Porta a termine la trama **solo se non rileva una ricezione simultanea** (cioè una collisione); altrimenti si ferma e riprova dopo un backoff casuale.'],
+     ['p','Per accorgersi della collisione il trasmettitore deve essere ancora in trasmissione quando l’eco della collisione torna indietro. Quindi il tempo di trasmissione deve essere almeno il doppio del ritardo di propagazione: **L_min = 2 · τ · C**.'],
+     ['w','csmacd'],
+     ['ul',['La dimensione minima del pacchetto è necessaria per **garantire il riconoscimento della collisione**.','I vincoli sulla massima estensione di una LAN 802.3 derivano dal **ritardo di propagazione** da un capo all’altro e dall’**attenuazione** dei segnali.','Il tempo per cui i nodi vedono una collisione **dipende dalla loro posizione** rispetto ai trasmettitori.','Le versioni 1-persistente e non-persistente sono spiegate in [[mac-csma]].']]],
+  vf:[['Nel CSMA/CD una stazione completa sempre la trasmissione della trama iniziata',false,'Si ferma se rileva una ricezione simultanea.'],
+      ['La dimensione minima della trama Ethernet serve a garantire il riconoscimento delle collisioni',true,'']],
+  qz:[45,132,136,193,277]});
+P('eth-dominio', {t:'Dominio di collisione', par:'ethernet',
+  sum:'La parte di rete in cui due trame possono scontrarsi.',
+  b:[['ul',['Il dominio di collisione è **la porzione di rete entro la quale viene rilevata una stessa collisione**.','Due stazioni nello stesso dominio **possono creare una collisione** quando trasmettono.','Hub e repeater ripetono i bit: **non** separano i domini.','Switch e bridge **separano** i domini di collisione tra le loro porte: vedi [[switch]].']]],
+  vf:[['Due stazioni nello stesso collision domain possono creare una collisione',true,''],
+      ['Un bridge unisce i domini di collisione delle reti che collega',false,'Li separa.']],
+  qz:[24,195]});
+P('eth-fast', {t:'Fast Ethernet e Gigabit Ethernet', par:'ethernet',
+  sum:'Cosa cambia quando la velocità passa da 10 a 100 Mbit/s e a 1 Gbit/s.',
+  b:[['ul',['Da 10 a 100 Mbit/s il **protocollo MAC è rimasto inalterato**: stesso CSMA/CD e stessa trama minima.','La conseguenza: la **dimensione massima del collision domain si riduce di circa 10 volte**.','Quindi è **falso** che Fast Ethernet usi un protocollo di accesso diverso.','A 1 Gbit/s ridurre ancora la distanza non era accettabile: si è **aumentata la dimensione minima delle PDU** per rispettare i vincoli sul riconoscimento delle collisioni.','“Base T” indica il doppino.']],
+     ['w','csmacd']],
+  vf:[['Fast Ethernet usa un protocollo di accesso diverso da Ethernet a 10 Mbit/s',false,'Il MAC è lo stesso; si riduce il collision domain.'],
+      ['Gigabit Ethernet rispetta i vincoli sulle collisioni aumentando la dimensione minima delle PDU',true,'']],
+  qz:[16,20,48,143]});
+P('eth-fd', {t:'Ethernet full-duplex', par:'ethernet',
+  sum:'Trasmettere e ricevere insieme: niente più collisioni.',
+  b:[['ul',['Indispensabile per il full-duplex: **poter ricevere e trasmettere simultaneamente** (coppie di fili separate).','Si usa tra una **stazione e una porta di switch**, oppure **tra porte di due switch** (collegamenti punto-punto).','Con terminali in full-duplex sulle porte di uno switch, il **CSMA/CD è di fatto inutile**: lo switch separa i domini di collisione e non ci sono collisioni.']]],
+  vf:[['In full-duplex su switch il CSMA/CD è di fatto inutile',true,'Non possono esserci collisioni.'],
+      ['Il full-duplex si può usare su un bus condiviso con molte stazioni',false,'Serve un collegamento punto-punto: stazione–switch o switch–switch.']],
+  qz:[30,214,230]});
+
+P('switch', {t:'Switch e bridge', par:'coll', lay:'coll',
+  sum:'Interconnettono LAN a livello 2, decidendo la porta d’uscita in base all’indirizzo MAC.',
+  kv:[['Livello','2 (legge i MAC)'],['Impara','backward learning'],['Se non sa','flooding'],['Domini di collisione','li separa']],
+  b:[['ul',['Una scheda Ethernet di switch o bridge **legge ed elabora tutte le trame**, qualunque sia l’indirizzo di destinazione.','I bridge trasparenti 802.1d instradano con **backward learning** (imparano il MAC sorgente sulla porta d’arrivo) e **flooding** (inviano su tutte le porte se non conoscono la destinazione).','Una trama **broadcast** (come la ARP Request) viene inoltrata **su tutte le porte tranne quella d’arrivo**.','Sono **trasparenti**: non serve modificare la configurazione dei nodi.']]],
+  vf:[['Una scheda Ethernet di uno switch elabora solo le trame con il proprio MAC come destinazione',false,'Le elabora tutte, per decidere se e dove inoltrarle.'],
+      ['I transparent bridge usano backward learning e flooding',true,'']],
+  qz:[19,51,129,190,272]});
+P('sw-partizione', {t:'Dividere una LAN con un bridge', par:'switch',
+  sum:'Cosa migliora, cosa no, cosa costa.',
+  b:[['ul',['Il bridge **separa i domini di collisione** delle due parti.','Introduce un **ritardo aggiuntivo** per le trame che lo attraversano.','**Non** serve riconfigurare i nodi.','Le prestazioni **non** migliorano in qualunque condizione: dipende da come è distribuito il traffico (se tutti parlano con l’altra metà, il guadagno è nullo).','In una LAN estesa con switch trasparenti è **falso** che si debba modificare la configurazione dei nodi.']]],
+  vf:[['Partizionare una LAN con un bridge migliora le prestazioni con qualunque distribuzione del traffico',false,'Dipende dal traffico tra le due parti.']],
+  qz:[147,238]});
+P('sw-router', {t:'Switch e router in parallelo', par:'switch',
+  sum:'Due LAN collegate sia da uno switch sia da un router: chi inoltra cosa?',
+  b:[['p','Lo switch guarda il **MAC di destinazione**; il router accetta solo le trame indirizzate al **suo** MAC.'],
+     ['ul',['Un **pacchetto IP** da LAN A a LAN B passa **dal bridge o dal router, a seconda del MAC di destinazione** nella trama: se è il MAC dell’host in B, passa dallo switch; se è il MAC del router, passa dal router.','Una **ARP Request** per il MAC del router è broadcast: lo **switch la inoltra** su LAN B; il router la riceve, capisce che è per lui e **risponde senza inoltrarla**. Quindi va su LAN B **solo tramite lo switch**.']]],
+  vf:[['Una ARP Request verso il MAC del router viene inoltrata su LAN B anche dal router',false,'Il router risponde e non inoltra. Solo lo switch la ripete.']],
+  qz:[82,148]});
+
+P('wifi', {t:'WiFi (IEEE 802.11)', par:'coll', lay:'coll',
+  sum:'La LAN radio: non si possono sentire le collisioni, quindi si cerca di evitarle e si conferma ogni trama.',
+  kv:[['Accesso','CSMA/CA (DCF)'],['Conferma','ACK obbligatorio'],['Prenotazione','RTS/CTS opzionale'],['Velocità oggi','alcuni Gbit/s']],
+  b:[['ul',['CSMA e CSMA/CA evitano le interferenze con un **ascolto preventivo**: si trasmette solo se il canale è libero.','Il ricevitore **deve sempre inviare un ACK** se ha ricevuto correttamente una trama unicast.','Se A e B trasmettono insieme e collidono, B **attende un ACK** che non arriverà, e ritrasmette dopo il timeout. Non esistono NACK.']]],
+  vf:[['In WiFi l’ACK per una trama unicast corretta è obbligatorio',true,''],
+      ['In WiFi l’ACK non è necessario se il canale è stato prenotato con RTS/CTS',false,'L’ACK resta obbligatorio.']],
+  qz:[88,256,307,300]});
+P('wifi-rts', {t:'RTS/CTS', par:'wifi',
+  sum:'Una piccola prenotazione prima dei dati.',
+  b:[['p','Prima di inviare i dati la stazione manda un breve **RTS** (Request To Send); il ricevitore risponde con **CTS** (Clear To Send), che sentono anche le stazioni nascoste al trasmettitore. Chi sente RTS o CTS rimanda la trasmissione (NAV).'],
+     ['ul',['RTS/CTS **riduce la probabilità** di collisione sui pacchetti dati.','**Non elimina** le collisioni: RTS stessi possono collidere.']],
+     ['trap','Attenta alle parole “elimina” e “sempre”: RTS/CTS riduce, non elimina.']],
+  vf:[['RTS/CTS elimina le collisioni tra le stazioni',false,'Le riduce.']],
+  qz:[184,282]});
+P('wifi-bt', {t:'Bluetooth', par:'wifi',
+  sum:'Radio a corto raggio, master e slave.',
+  b:[['ul',['Modulazione **frequency hopping spread spectrum**.','Trasmissione radio a **corto raggio** nella **banda ISM**.','Dispositivi collegati a un nodo **master** con topologia **a stella**.']]],
+  qz:[297]});
+
+P('ppp', {t:'PPP (Point-to-Point Protocol)', par:'coll', lay:'coll',
+  sum:'Protocollo di livello 2 per collegamenti punto-punto, come l’accesso domestico a Internet.',
+  kv:[['Delimitazione','flag 01111110'],['Trasparenza','byte stuffing'],['Errori','FCS (solo rilevazione)'],['Indirizzi','non servono']],
+  b:[['ul',['Usa, come LaPB, la sequenza **01111110 (0x7E)** per **delimitare** le unità dati.','**Non usa indirizzi** perché opera su collegamenti punto-punto: ogni trama è per forza per l’altro capo.','Rileva gli errori con il campo FCS.']]],
+  vf:[['PPP non usa i campi di indirizzo perché sfrutta gli indirizzi MAC sottostanti',false,'Non servono perché il collegamento è punto-punto.'],
+      ['PPP usa una sequenza nota di bit per delimitare le trame',true,'La flag 01111110.']],
+  qz:[35,49,119,219]});
+P('ppp-stuffing', {t:'Byte stuffing', par:'ppp',
+  sum:'Come si fa a mettere un 0x7E nei dati senza che sembri la fine della trama.',
+  b:[['p','Se nei dati compare un byte uguale al delimitatore, il trasmettitore inserisce prima un **byte di escape** (01111101, 0x7D). Il ricevitore, quando vede l’escape, **lo scarta** e tiene il byte successivo come dato.'],
+     ['w','stuff'],
+     ['ul',['Serve a **garantire la trasparenza** dei dati.','Serve a **rilevare correttamente l’inizio e la fine** della trama: il delimitatore resta univoco.']],
+     ['tip','Nello standard reale il byte dopo l’escape viene anche modificato (XOR con 0x20). Per i quiz basta sapere che si inserisce l’escape e che il ricevitore lo toglie.']],
+  vf:[['Nel byte stuffing il ricevitore scarta il byte di escape che precede il delimitatore',true,''],
+      ['Il byte stuffing serve a correggere gli errori di trasmissione',false,'Serve alla trasparenza: distinguere i delimitatori dai dati.']],
+  qz:[142,267,287]});
+
+P('llc', {t:'LLC (IEEE 802.2)', par:'coll', lay:'coll',
+  sum:'Il sottolivello alto del livello 2 nelle LAN: sta sopra il MAC e fa da interfaccia verso i protocolli di livello 3.',
+  kv:[['Sta sopra a','MAC (802.3, 802.11)'],['Delimitazione','no'],['Rilevazione errori','no'],['Indirizzi','SAP']],
+  b:[['ul',['LLC **non delimita** le trame: i delimitatori li mette il MAC sotto di lui.','LLC **non rileva errori**: nella sua PDU non c’è un CRC (lo fa il MAC).','Il formato **SNAP** permette la **coesistenza di molti protocolli di livello superiore**, indicando quale protocollo è trasportato.']],
+     ['trap','Nelle domande “quale NON fa delimitazione / rilevazione errori” tra LaPB, LaPF, PPP, LLC ed Ethernet la risposta è LLC. Vedi [[l2-confronto]].']],
+  vf:[['IEEE 802.2 LLC realizza la delimitazione delle unità dati',false,'Lo fa il MAC sottostante.'],
+      ['LLC SNAP permette la coesistenza di molti protocolli di livello superiore',true,'']],
+  qz:[29,115,144,263]});
+
+P('mac', {t:'Accesso multiplo: ALOHA e CSMA', par:'coll', lay:'coll',
+  sum:'Come più stazioni condividono un canale broadcast senza un arbitro centrale.',
+  b:[['p','I protocolli del sottolivello **MAC** permettono la condivisione di un canale broadcast **mediante un algoritmo distribuito**: ogni stazione decide da sola quando trasmettere.'],
+     ['tbl',['Protocollo','Ascolta prima?','Se collide'],[
+       ['ALOHA','no, trasmette subito','ritrasmette dopo un ritardo casuale'],
+       ['Slotted ALOHA','no, ma aspetta l’inizio dello slot','ritrasmette dopo un ritardo casuale'],
+       ['CSMA','sì','ritardo casuale'],
+       ['CSMA/CD (Ethernet)','sì, e ascolta anche mentre trasmette','interrompe subito'],
+       ['CSMA/CA (WiFi)','sì, con backoff prima di trasmettere','se ne accorge dalla mancanza di ACK']]]],
+  vf:[['I protocolli MAC permettono la condivisione di un canale broadcast mediante un algoritmo distribuito',true,'']],
+  qz:[134]});
+P('mac-aloha', {t:'ALOHA e Slotted ALOHA', par:'mac',
+  sum:'Trasmetti quando vuoi; se va male, riprova dopo un tempo casuale.',
+  b:[['ul',['Nessun controllo preventivo: si interviene solo dopo una collisione, **ripetendo la trasmissione dopo un ritardo casuale** (non fisso: con un ritardo fisso si ricollide).','ALOHA trasmette **indipendentemente dallo stato del canale**.','Slotted ALOHA divide il tempo in slot: si può trasmettere solo all’inizio di uno slot. Il periodo vulnerabile si dimezza.','Trasmettendo un solo pacchetto, ALOHA ha **ritardo di accesso minore** (non deve aspettare lo slot).']],
+     ['w','aloha'],
+     ['tip','Collisione in ALOHA: una trama che va da t a t+T collide con qualunque trama iniziata tra t−T e t+T. Con trama da 1100 a 1300 (T = 200), collide chi inizia tra 900 e 1300: per esempio 910.']],
+  vf:[['ALOHA ritrasmette dopo una collisione con un ritardo fisso',false,'Con un ritardo casuale.'],
+      ['Le prestazioni di ALOHA dipendono meno dai ritardi di propagazione rispetto a Slotted ALOHA',false,'Nel confronto tra i due, la raccolta indica proprio questa come affermazione falsa.'],
+      ['ALOHA inizia a trasmettere indipendentemente dallo stato del canale',true,'']],
+  qz:[9,77,286,312]});
+P('mac-instab', {t:'Instabilità di ALOHA', par:'mac',
+  sum:'Più traffico offerto non vuol dire più traffico smaltito.',
+  b:[['p','Il traffico smaltito cresce con il traffico offerto solo fino a un massimo (G = 0,5 per ALOHA, G = 1 per Slotted). Oltre, le collisioni e le ritrasmissioni aumentano e il traffico smaltito **diminuisce**: è l’instabilità.'],
+     ['w','aloha']],
+  vf:[['L’instabilità di ALOHA è la diminuzione del traffico smaltito quando il traffico offerto supera una soglia',true,'']],
+  qz:[166]});
+P('mac-csma', {t:'CSMA e persistenza', par:'mac',
+  sum:'Ascoltare prima di parlare. E se il canale è occupato?',
+  b:[['p','CSMA ascolta il canale e trasmette solo se è libero. La **persistenza** riguarda **cosa fare se il canale è occupato**.'],
+     ['tbl',['Versione','Canale occupato'],[['1-persistente','continua ad ascoltare e trasmette appena si libera'],['non-persistente','riprova ad ascoltare dopo un ritardo casuale']]],
+     ['ul',['Con stazioni tutte a portata radio, una stazione CSMA **non collide mai** con una trasmissione iniziata da più del massimo ritardo di propagazione (l’avrebbe sentita), a differenza di ALOHA.','La collisione è possibile solo nella finestra del ritardo di propagazione.']]],
+  vf:[['La persistenza nel CSMA riguarda il tentativo di trasmissione quando il canale è occupato',true,''],
+      ['Nel CSMA non-persistente, se il canale è occupato, si trasmette appena si libera',false,'Quello è l’1-persistente. Il non-persistente riprova dopo un tempo casuale.']],
+  qz:[88,95,116,268,273]});
+
+P('arq', {t:'Protocolli a finestra (ARQ)', par:'coll', lay:'coll',
+  sum:'Recupero degli errori con riscontri e ritrasmissioni: Stop-and-Wait, Go-Back-N, Selective Repeat.',
+  b:[['p','Si chiamano ARQ (Automatic Repeat reQuest) perché **lo scadere del timeout al trasmettitore equivale a una richiesta automatica di ritrasmissione**. Il trasmettitore può avere al massimo **Wt** unità non riscontrate; il ricevitore accetta unità dentro una finestra di **Wr**.'],
+     ['tbl',['','Wt','Wr','Ricevitore fuori sequenza'],[
+       ['Stop-and-Wait','1','1','scarta'],
+       ['Go-Back-N','>1','1','scarta, rimanda ACK dell’atteso'],
+       ['Selective Repeat','>1','>1','memorizza se dentro la finestra']]],
+     ['p','Nei quiz l’**ACK n** significa “ho ricevuto tutto fino a n−1, aspetto n” (ACK cumulativo).']],
+  vf:[['I protocolli a finestra si chiamano ARQ perché lo scadere del timeout corrisponde a una richiesta di ritrasmissione',true,'']],
+  qz:[107]});
+P('arq-sw', {t:'Stop-and-Wait', par:'arq',
+  sum:'Una unità alla volta: invio, aspetto il riscontro, poi la successiva.',
+  b:[['ul',['Può funzionare con un numero di bit di numerazione **maggiore o uguale a 1**.','Su un canale **non sequenziale** (che può invertire l’ordine) può dare malfunzionamenti, **fino a perdita di informazione e blocco**.','In assenza di errori, la sua efficienza è **sempre inferiore** a quella di Go-Back-N.']]],
+  vf:[['Stop-and-Wait su canale non sequenziale può causare perdita di informazione e blocco',true,''],
+      ['In assenza di errori Stop-and-Wait può essere più efficiente di Go-Back-N',false,'È sempre inferiore.']],
+  qz:[67,84,161]});
+P('arq-gbn', {t:'Go-Back-N', par:'arq',
+  sum:'Invio fino a N unità senza attendere; se una si perde, riparto da quella.',
+  b:[['ul',['Il trasmettitore **non può inviare più di N unità** prima di ricevere riscontri.','La complessità in più rispetto a Stop-and-Wait sta **nel trasmettitore** (memoria per Wt unità). Il ricevitore resta uguale (Wr = 1).','Se riceve una PDU duplicata o fuori sequenza, il ricevitore **invia sempre l’ACK del numero atteso**.','Numerazione: servono almeno **log₂(Wt+1) bit**, cioè Wt ≤ 2^k − 1.']],
+     ['w','gbn'],
+     ['tip','Esercizi tipici. Finestra 5, inviate 1–5, arriva ACK 2 → finestra [2…6] → si invia la **6**. Finestra 3, inviate 1–3, arriva ACK 3 → finestra [3,4,5] → si inviano **4 e 5**. Finestra 5, inviate 9, 10, 11 e arriva ACK 8 → finestra [8…12] → si può inviare la **12**.']],
+  vf:[['Go-Back-N richiede più memoria al ricevitore rispetto a Stop-and-Wait',false,'Il ricevitore ha comunque Wr = 1. È il trasmettitore a diventare più complesso.'],
+      ['In Go-Back-N il ricevitore che riceve un duplicato invia l’ACK del numero di sequenza atteso',true,'']],
+  qz:[8,58,72,156,198,231,257,280]});
+P('arq-sr', {t:'Selective Repeat', par:'arq',
+  sum:'Il ricevitore tiene da parte le unità fuori ordine e si ritrasmette solo quello che manca.',
+  b:[['ul',['Funziona solo se **Wt + Wr ≤ 2^k** (k bit di numerazione).','Il ricevitore accetta e memorizza le PDU fuori sequenza **dentro la sua finestra**; scarta quelle fuori.','Se arriva un **duplicato** senza perdite, il motivo più probabile è un **timeout troppo breve** al trasmettitore.','Con ACK cumulativi, se manca una PDU il ricevitore continua a chiedere quella; allo scadere del timeout il trasmettitore rimanda le non confermate.']],
+     ['tip','Esempio: Wr = 2, finestra su {0,1}. La sequenza 1,0,3,2 non scarta nulla: 1 e 0 sono nella finestra, poi la finestra va su {2,3}. Esempio: Wt = 10, ACK 9 → finestra [9…18] → si può inviare la **18**.']],
+  vf:[['Selective Repeat funziona se Wt + Wr ≤ 2^k',true,''],
+      ['Un duplicato al ricevitore Selective Repeat indica di solito un timeout troppo lungo',false,'Troppo breve: il trasmettitore ritrasmette prima che arrivi l’ACK.']],
+  qz:[34,197,252,299,313,319]});
+P('arq-num', {t:'Numerazione e canali non sequenziali', par:'arq',
+  sum:'Quanti numeri di sequenza servono perché il protocollo non si confonda.',
+  b:[['w','arqnum'],
+     ['ul',['Vincolo generale: con N numeri di sequenza serve **N ≥ Wt + Wr**.','Go-Back-N: **Wt ≤ 2^k − 1**. Selective Repeat: **Wt + Wr ≤ 2^k**.','Per evitare blocchi o perdite su **canali non sequenziali**: numerare su **più di 1 bit** e **limitare il tempo di vita** delle PDU in rete.','Aumentare i bit di numerazione rende il protocollo **più robusto** e può **aumentare il throughput** (finestre più grandi).','Su canale sequenziale, il primo numero della finestra di ricezione può essere **più grande** del primo della finestra di trasmissione (PDU ricevute ma ACK non ancora arrivati), mai più piccolo.']]],
+  vf:[['Un Go-Back-N con finestra Wt funziona con almeno log₂(Wt+1) bit di numerazione',true,''],
+      ['Aumentare i bit di numerazione riduce potenzialmente il throughput',false,'Lo può aumentare, perché permette finestre più grandi.']],
+  qz:[72,127,131,133,220,247,276]});
+P('arq-eff', {t:'Efficienza di una finestra', par:'arq',
+  sum:'Quanto deve essere grande la finestra per non restare fermi ad aspettare.',
+  b:[['p','Il trasmettitore resta impegnato se la finestra copre il tempo di andata e ritorno. Con tx = tempo di trasmissione e tp = propagazione: **efficienza = min(1, Wt·tx / (tx + 2tp))**.'],
+     ['w','arqeff'],
+     ['ul',['Conviene **aumentare la finestra quando aumenta la velocità** di trasmissione (tx si riduce, servono più PDU per coprire il viaggio).','Se la finestra è già troppo piccola per coprire l’andata e ritorno (Wt·tx < tx + 2tp), aumentare la velocità senza cambiare la finestra **non aumenta** la quantità di informazione trasferita per unità di tempo: il limite è Wt·L / RTT.']]],
+  vf:[['In Go-Back-N conviene aumentare la finestra quando aumenta la velocità di trasmissione',true,''],
+      ['Conviene aumentare la finestra quando diminuisce la distanza tra trasmettitore e ricevitore',false,'Con meno distanza il viaggio è più corto: basta una finestra più piccola.']],
+  qz:[7,96]});
+P('arq-piggy', {t:'Piggybacking e PDU errate', par:'arq',
+  sum:'Due dettagli che tornano spesso.',
+  b:[['ul',['**Piggybacking**: trasportare **riscontro e dati d’utente nella stessa unità dati**, nei flussi bidirezionali.','Vantaggio: **riduce la percentuale di informazione di controllo** in rete.','PDU ricevuta con **bit di parità errati** (dentro o fuori sequenza): si **scarta e non si invia alcun ACK**. È come se non fosse mai arrivata.','Una serie di riscontri con lo stesso numero indica al trasmettitore la **perdita di un’unità dati**.']]],
+  vf:[['Il piggybacking riduce la percentuale di informazioni di controllo in rete',true,''],
+      ['Una PDU con parità errata viene scartata e si invia un ACK negativo',false,'Si scarta e non si invia nulla.']],
+  qz:[43,158,212,271,278]});
+
+P('lapb', {t:'LaPB, HDLC e Frame Relay', par:'coll', lay:'coll',
+  sum:'I protocolli di livello 2 “classici” delle reti geografiche, orientati alla connessione.',
+  b:[['ul',['**LaPB** (famiglia HDLC, usato nel canale B ISDN): delimita con la flag 01111110, rileva e recupera gli errori con finestre.','Il bit **P/F** (Poll/Final) serve a **sollecitare l’invio di una conferma** dal ricevitore.','Distinguere **comandi e risposte** serve a distinguere **trame di supervisione da trame di informazione**.','**LaPF** è il livello 2 di Frame Relay: anche lui delimita e rileva errori.']]],
+  vf:[['Il bit P/F di LaPB permette di sollecitare una conferma dal ricevitore',true,'']],
+  qz:[28,44]});
+P('fr', {t:'Frame Relay e ATM', par:'lapb',
+  sum:'Reti a circuito virtuale.',
+  b:[['ul',['**Frame Relay** trasferisce unità dati **di dimensione variabile su circuiti virtuali**.','Differenza principale da Internet IP: è **orientato alla connessione**, mentre IP è senza connessione. Entrambi usano pacchetti di dimensione variabile.','**ATM** (B-ISDN) usa **celle fisse** da 48 byte di dati + 5 di intestazione, piccole per ridurre il ritardo di pacchettizzazione della voce.']]],
+  vf:[['Frame Relay trasferisce unità di dimensione fissa su datagram',false,'Dimensione variabile su circuiti virtuali.']],
+  qz:[99,146,201]});
+/* ================= DATI: livello 3 ================= */
+P('ip', {t:'IP (Internet Protocol)', par:'rete', lay:'rete',
+  sum:'Il protocollo che tiene insieme Internet: consegna datagram da un host all’altro, senza connessione e senza garanzie.',
+  kv:[['Servizio','connectionless, inaffidabile'],['Errori','checksum solo sull’intestazione'],['Indirizzi','32 bit (IPv4)'],['Viaggia dentro','Ethernet, WiFi, PPP…']],
+  b:[['ul',['Fornisce un servizio **inaffidabile** (best effort, nessuna garanzia di consegna) e **connectionless**.','Rende una rete grande **più scalabile** grazie all’**aggregabilità degli indirizzi**.','Il routing dei datagram è fatto dai router **sulla base dell’indirizzo IP di destinazione**.']]],
+  vf:[['Il protocollo IP fornisce un servizio affidabile e connection oriented',false,'Inaffidabile e connectionless.'],
+      ['IP rende una rete grande più scalabile grazie all’aggregabilità degli indirizzi',true,'']],
+  qz:[57,61,199,218]});
+P('ip-header', {t:'L’intestazione IPv4', par:'ip',
+  sum:'Clicca ogni campo. Le domande chiedono spesso cosa c’è e cosa non c’è.',
+  b:[['w','fields','ip'],
+     ['ul',['Obbligatori e citati nei quiz: **indirizzi IP sorgente e destinazione**, **TTL**, **Header Checksum**, **Identification e Fragment Offset** (per la frammentazione).','Nell’intestazione IP **non ci sono le porte**: quelle le aggiunge il livello trasporto.']],
+     ['trap','“Il checksum IP controlla i dati” è falso: controlla solo l’intestazione.']],
+  vf:[['Destination port è un campo dell’intestazione IPv4',false,'Le porte sono di TCP e UDP.'],
+      ['Identification e Fragment Offset servono a gestire la frammentazione',true,'']],
+  qz:[56,117,168,228]});
+P('ip-ttl', {t:'TTL e percorsi chiusi', par:'ip',
+  sum:'Il contatore che impedisce a un pacchetto di girare per sempre.',
+  b:[['ul',['Il **TTL** (Time To Live) permette di eliminare dalla rete i pacchetti che hanno attraversato **troppi router**.','Ogni router lo **decrementa di 1**; a 0 il pacchetto viene scartato.','Se le tabelle hanno un errore e creano un **percorso chiuso** (loop), un datagram che ci gira **prima o poi viene eliminato** grazie al TTL.','Un pacchetto con checksum corretto, sorgente uguale alla destinazione e TTL = 9 viene semplicemente **instradato** verso la destinazione.']],
+     ['trap','Attenta alla domanda “quale campo evita che un pacchetto passi per più di N router”: se tra le opzioni non c’è il TTL, la risposta è “nessuna delle risposte”.']],
+  vf:[['Un datagram che circola in un percorso chiuso viene prima o poi eliminato grazie al TTL',true,''],
+      ['Un router scarta i pacchetti con indirizzo sorgente uguale alla destinazione',false,'Se il checksum è corretto e il TTL è positivo, lo instrada.']],
+  qz:[178,228,236,264,281]});
+P('ip-frag', {t:'Frammentazione', par:'ip',
+  sum:'Quando il datagram è più grande di quello che il link successivo può portare.',
+  b:[['ul',['Un router IPv4 **esegue la frammentazione**, ma **non il riassemblaggio**: quello lo fa la destinazione finale.','Si usano i campi **Identification** e **Fragment Offset**.','È un esempio di **più 3-PDU generate da una 3-SDU**: vedi [[osi-segm]].']]],
+  vf:[['Un router IP esegue sia frammentazione sia riassemblaggio dei datagram',false,'Solo la frammentazione; il riassemblaggio è della destinazione.']],
+  qz:[152,261,292]});
+P('ip-checksum', {t:'Checksum IP', par:'ip',
+  sum:'Protegge solo l’intestazione, e il router lo deve ricalcolare.',
+  b:[['ul',['IP garantisce il rilevamento degli errori **solo sull’intestazione** del datagram.','Se un router trova un checksum errato, **scarta il pacchetto senza segnalarlo** a nessuno.','Siccome il router cambia il TTL, deve **ricalcolare l’Header Checksum**.']]],
+  vf:[['Un router che rileva un checksum IP errato lo segnala alla sorgente con ICMP',false,'Lo scarta in silenzio.'],
+      ['IP rileva errori solo sull’intestazione del datagram',true,'']],
+  qz:[50,57,112]});
+
+P('indirizzi', {t:'Indirizzi IP', par:'rete', lay:'rete',
+  sum:'32 bit divisi in una parte di rete e una parte di host. Maschere, classi, CIDR, network ID.',
+  b:[['ul',['Gli indirizzi IPv4 hanno **lunghezza totale fissa** (32 bit), con una parte di rete e una parte di host **di lunghezza variabile**.','Sono assegnati su **base geografica e topologica**, per favorire l’**aggregabilità**.','Gli indirizzi logici in Internet sono **organizzati in domini**, non scelti liberamente da ogni amministratore.','In una sottorete IP (LIS) gli host **condividono lo stesso prefisso di rete**.','A un router possono essere associati **più indirizzi IP**: uno per interfaccia.']],
+     ['w','subnet']],
+  vf:[['Gli indirizzi IPv4 hanno parte di rete e parte di host di lunghezza fissa',false,'La lunghezza totale è fissa, la divisione rete/host è variabile.'],
+      ['A un router possono essere associati più indirizzi IP',true,'Uno per ogni interfaccia.']],
+  qz:[13,25,32,191,285]});
+P('ind-classi', {t:'Classi di indirizzi', par:'indirizzi',
+  sum:'Il vecchio schema a classi, che i quiz chiedono ancora.',
+  b:[['tbl',['Classe','Primo byte','Rete / host','Adatta a'],[['A','0–127','8 / 24 bit','poche reti enormi'],['B','128–191','16 / 16 bit','reti medie'],['C','192–223','24 / 8 bit','molte reti con pochi host']]],
+     ['ul',['La classe C caratterizza **molte reti con un piccolo numero di host**.','Nell’instradamento originario, senza maschere, l’uscita si sceglie in base alla **parte di rete (net_id)** dell’indirizzo di destinazione.','Una maschera /24 in una tabella di routing **può** essere associata a un indirizzo di classe B “subnettato”.','Le subnet mask permettono di **suddividere una rete di classe B in più reti fisiche**.']]],
+  vf:[['Gli indirizzi di classe C caratterizzano poche reti con molti host',false,'Molte reti con pochi host.'],
+      ['Una maschera /24 può essere associata a un indirizzo di classe B subnettato',true,'']],
+  qz:[71,75,87,314]});
+P('ind-cidr', {t:'Maschere e CIDR', par:'indirizzi',
+  sum:'Il prefisso /n dice quanti bit sono di rete. Usa il calcolatore per gli esercizi.',
+  b:[['p','Con il **CIDR** (Classless Inter-Domain Routing) la divisione rete/host è data dal prefisso /n, indipendentemente dalla classe. Serve a **usare in modo efficiente lo spazio di indirizzamento**.'],
+     ['w','subnet'],
+     ['ul',['Host utilizzabili = 2^(32−n) − 2 (si tolgono network ID e broadcast). Con 255.255.255.128 (/25) → **126 host**.','512 indirizzi = 2^9 → prefisso **/23**.','Una rete con 200 stazioni ha bisogno di almeno 8 bit di host → **/24** (254 host). Un /25 (126) non basta.','Il **network ID** si ottiene con l’AND tra indirizzo e maschera: 121.8.2.5 AND 255.0.0.0 = **121.0.0.0**.']]],
+  vf:[['Con maschera 255.255.255.128 si possono gestire al massimo 126 host',true,'2^7 − 2.'],
+      ['Una rete classless con 512 indirizzi ha prefisso /22',false,'512 = 2^9 → /23.']],
+  qz:[63,204,270,309,316]});
+P('ind-netid', {t:'È un network ID valido?', par:'indirizzi',
+  sum:'Un network ID ha tutti i bit di host a zero.',
+  b:[['p','Regola: scrivi l’indirizzo, guarda i bit dopo il prefisso. Se **non sono tutti 0**, non è un network ID.'],
+     ['w','netid'],
+     ['ul',['130.192.55.0/16 **non** è un network ID: con /16 il terzo byte (55) dovrebbe essere 0.','192.168.16.0/16 **non** è un network ID per lo stesso motivo.']]],
+  qz:[279,284]});
+P('ind-consegna', {t:'Consegna diretta e indiretta', par:'indirizzi',
+  sum:'Stessa rete: si parla direttamente. Reti diverse: si passa dal router.',
+  b:[['ul',['Due host con lo **stesso prefisso** (es. 130.192.40.1/24 e 130.192.40.200/24) si scambiano pacchetti **direttamente**, usando [[arp|ARP]] per trovare il MAC.','Se la destinazione è fuori dalla rete, l’host consegna al **router di default** (consegna indiretta).','È falso che un host faccia sempre solo consegne dirette.','Per comunicare con Internet un host deve conoscere: **il proprio IP e la maschera, il proprio MAC, l’IP del router di default, l’IP di un DNS**. Di solito glieli dà [[dhcp|DHCP]].']]],
+  vf:[['130.192.40.1/24 e 130.192.40.200/24 possono comunicare solo tramite un router',false,'Hanno lo stesso prefisso: comunicano direttamente.'],
+      ['Un host IP effettua sempre solo consegne dirette',false,'Fuori dalla sua rete consegna al router.']],
+  qz:[52,130,180]});
+
+P('router', {t:'Router e instradamento', par:'rete', lay:'rete',
+  sum:'Cosa fa (e cosa non fa) un router quando inoltra un datagram, e come costruisce le tabelle.',
+  kv:[['Legge','intestazione IP'],['Modifica','TTL, checksum, MAC'],['Non tocca','indirizzi IP, porte'],['Decide con','tabella: next hop']],
+  b:[['p','Un router riceve una trama, **toglie l’intestazione di livello 2**, legge il datagram IP, decide l’interfaccia di uscita e lo rimette in una **nuova trama** verso il next hop.']],
+  qz:[]});
+P('rt-inoltro', {t:'Cosa fa un router quando inoltra', par:'router',
+  sum:'La lista che risolve metà delle domande sui router.',
+  b:[['tbl',['Cosa','Il router standard…'],[
+       ['TTL','lo decrementa'],['Header checksum','lo ricalcola'],['Indirizzi IP','non li cambia (solo con NAT)'],['Indirizzi MAC','la trama in uscita ha almeno un MAC diverso'],['Porte TCP/UDP','le ignora'],['Frammentazione','la fa se serve, non riassembla'],['Checksum errato','scarta in silenzio']]],
+     ['ul',['Il router **non usa ICMP** per decidere il percorso e **non usa ARP** per trovare l’IP del next hop (ARP serve per il MAC).','Se il pacchetto TCP è diretto a una porta inesistente, il router **ignora la porta e inoltra**: non guarda il livello 4.']],
+     ['trap','“Un router modifica almeno un indirizzo IP” è falso. Cambiano i MAC, non gli IP.']],
+  vf:[['Un router modifica almeno un indirizzo MAC dei pacchetti che contengono IP, ma non gli indirizzi IP',true,''],
+      ['Un router che riceve un pacchetto per una porta TCP inesistente lo scarta e avvisa la sorgente',false,'Il router ignora la porta e inoltra.'],
+      ['Un router IP modifica i campi TTL e Header Checksum',true,'']],
+  qz:[50,93,112,269,304]});
+P('rt-tabelle', {t:'Tabelle di instradamento', par:'router',
+  sum:'Indicano solo il prossimo passo. Vince il prefisso più lungo.',
+  b:[['ul',['Le tabelle in Internet indicano **solo il prossimo router** da attraversare (next hop), non tutto il percorso.','Se più righe coincidono con la destinazione, si sceglie quella con il **prefisso più lungo** (longest prefix match).']],
+     ['w','lpm']],
+  vf:[['Le tabelle di instradamento in Internet indicano l’intero percorso fino alla destinazione',false,'Solo il next hop.']],
+  qz:[80,253]});
+P('rt-algo', {t:'Algoritmi: link state e distance vector', par:'router',
+  sum:'Come i router imparano la rete e calcolano i percorsi.',
+  b:[['p','Un protocollo di instradamento prevede lo **scambio di informazioni sullo stato della rete** per costruire le tabelle.'],
+     ['tbl',['','Link state (es. OSPF)','Distance vector (es. RIP)'],[['Cosa si comunica','il costo verso i propri vicini','la propria tabella di distanze'],['A chi','a tutti i nodi della rete','solo ai vicini'],['Calcolo','ogni nodo ha la mappa e calcola i cammini minimi (Dijkstra)','iterativo (Bellman-Ford)']]],
+     ['ul',['La **metrica** (costo) esprime il **peso di un link** nella scelta del cammino.','Con LS la tabella si compila **una volta noto il cammino a costo minimo** verso gli altri nodi.','A parità di topologia e costi, il percorso ottimo è **lo stesso** con link state o distance vector.','Un costo **dinamico** (per esempio il carico) può causare **frequenti cambi di percorso**.']]],
+  vf:[['Nel link state ogni nodo comunica a tutti i nodi il costo verso i propri vicini',true,''],
+      ['Link state e distance vector possono trovare percorsi ottimi diversi sulla stessa topologia',false,'Il percorso ottimo è lo stesso.']],
+  qz:[17,189,200,229,293,305]});
+P('rt-as', {t:'Autonomous System: BGP, OSPF, RIP', par:'router',
+  sum:'Dentro un AS e tra AS diversi si usano protocolli diversi.',
+  b:[['tbl',['Protocollo','Dove','Tipo','Viaggia su'],[['RIP','dentro un AS','distance vector','UDP'],['OSPF','dentro un AS','link state','direttamente IP'],['BGP','tra AS diversi','path vector','TCP']]],
+     ['ul',['Tra Autonomous System si usa **BGP**.','Guarda nella mappa come questi tre si incapsulano in modo diverso: [[bgp]], [[rip]], [[ospf]].']]],
+  vf:[['Tra Autonomous System si può usare OSPF',false,'Si usa BGP. OSPF e RIP sono interni a un AS.']],
+  qz:[14]});
+
+P('nat', {t:'NAT (Network Address Translation)', par:'rete', lay:'rete',
+  sum:'Il router di casa che fa uscire tanti host privati con un solo indirizzo pubblico.',
+  b:[['ul',['Il NAT **può modificare gli indirizzi IP** dei pacchetti (è l’eccezione alla regola del router).','Usa una **combinazione indirizzo IP / porta** per associare host interni e destinazioni in Internet.','Su un pacchetto che esce dalla rete locale **non modifica il destination IP address**: cambia sorgente (IP e porta).','Il **port forwarding** fa l’opposto: permette a host esterni di raggiungere un host interno.']]],
+  vf:[['Il NAT usa coppie indirizzo IP / porta per le associazioni',true,''],
+      ['Il NAT modifica l’indirizzo IP di destinazione dei pacchetti in uscita',false,'Cambia la sorgente; la destinazione resta.']],
+  qz:[100,283,315]});
+P('icmp', {t:'ICMP e ping', par:'rete', lay:'rete',
+  sum:'Messaggi di errore e di controllo tra router e host. È del livello rete, ma viaggia dentro IP.',
+  b:[['ul',['ICMP permette lo **scambio di messaggi di errore** tra router e host.','Il programma **ping** usa ICMP (Echo Request / Echo Reply) per verificare la connettività.','Se A riceve un Echo Reply da B, **A e B sono in grado di scambiarsi pacchetti IP**.','Il router **non** usa ICMP per scegliere il percorso.']]],
+  vf:[['Ricevere un ICMP Echo Reply da B significa che A e B possono scambiarsi pacchetti IP',true,''],
+      ['ICMP serve ai router per determinare il percorso verso un host',false,'Il percorso lo decidono le tabelle di routing.']],
+  qz:[102,186,274]});
+P('arp', {t:'ARP (Address Resolution Protocol)', par:'rete', lay:'rete',
+  sum:'Conosco l’IP di un vicino, voglio il suo MAC. Sta a cavallo tra livello 3 e 2.',
+  kv:[['Traduce','IP → MAC'],['Viaggia in','trama Ethernet diretta'],['Request','broadcast'],['Solo per','nodi direttamente connessi']],
+  b:[['ul',['Realizza in termini OSI un **mapping tra (3)-indirizzi e (2)-indirizzi**.','Permette di ottenere il **MAC ignoto di un host a partire dal suo IP**.','La ARP Request serve a imparare il MAC di un nodo **direttamente connesso** (stessa rete).','I messaggi ARP sono incapsulati **direttamente in un frame Ethernet**: niente IP, niente UDP.','Uno switch inoltra la ARP Request (broadcast) **su tutte le porte tranne quella d’arrivo**.']],
+     ['w','steps','arp'],
+     ['trap','Non confondere: [[dns|DNS]] traduce nome → IP; ARP traduce IP → MAC; [[dhcp|DHCP]] assegna l’IP.']],
+  vf:[['I messaggi ARP sono incapsulati direttamente in un datagram IP',false,'Direttamente in una trama Ethernet.'],
+      ['ARP realizza un mapping tra indirizzi di livello 3 e di livello 2',true,'']],
+  qz:[125,164,187,190,233]});
+/* ================= DATI: livello 4 ================= */
+P('tcp', {t:'TCP (Transmission Control Protocol)', par:'tra', lay:'tra',
+  sum:'Trasporto affidabile e orientato alla connessione: ordina i byte, ritrasmette, controlla flusso e congestione.',
+  kv:[['Servizio','affidabile, connection oriented'],['Errori','checksum su intestazione e dati'],['ACK','cumulativi'],['Finestra','min(cwnd, rwnd)']],
+  b:[['tbl',['TCP fa','TCP non fa'],[['controllo di congestione','scelta dell’instradamento (è di IP)'],['mantenimento della sequenza dei byte','garanzia di ritardo o di banda'],['multiplazione con le porte',''],['controllo di flusso, recupero errori','']]],
+     ['p','Riprende le idee dei [[arq|protocolli a finestra]] del livello 2, ma lavora end-to-end tra processi.']],
+  vf:[['TCP fornisce un servizio affidabile e connection oriented',true,''],
+      ['Tra le funzioni di TCP c’è la scelta dell’instradamento dei pacchetti',false,'L’instradamento è del livello rete.']],
+  qz:[141,70,211]});
+P('tcp-header', {t:'L’intestazione TCP', par:'tcp',
+  sum:'Clicca ogni campo per sapere a cosa serve.',
+  b:[['w','fields','tcp'],
+     ['ul',['L’intestazione è di **dimensione variabile** a seconda delle opzioni presenti (20 byte minimo).','Obbligatori: **sequence number e acknowledgment number**, **flag** per apertura e chiusura, **porte**, **checksum**, **window** (rwnd).','Il **TTL non c’è**: è un campo di IP.']]],
+  vf:[['L’intestazione TCP ha dimensione fissa',false,'Variabile, per via delle opzioni.'],
+      ['Nell’intestazione TCP ci sono alcuni flag per l’apertura e la chiusura della connessione',true,'SYN e FIN (più ACK, RST…).']],
+  qz:[12,137,275]});
+P('tcp-seq', {t:'Numeri di sequenza e ACK', par:'tcp',
+  sum:'TCP conta i byte, non i segmenti.',
+  b:[['ul',['Il **numero di sequenza** indica la **posizione del primo byte** del segmento nella sequenza di byte della connessione.','L’**acknowledgment number** inviato da A a B indica il **prossimo byte che A si aspetta** di ricevere da B.','Il ricevitore invia **ACK cumulativi**.','Se arriva un segmento **fuori sequenza**, il ricevitore risponde con l’ACK riferito al **prossimo byte atteso** (un ACK duplicato).','I segmenti hanno **dimensione variabile**, che **non dipende** dal livello di congestione.']]],
+  vf:[['Il numero di sequenza TCP indica il numero progressivo del segmento',false,'Indica la posizione del primo byte nel flusso.'],
+      ['L’ACK number indica il prossimo byte atteso dall’host che lo invia',true,'']],
+  qz:[11,182,196,205,239]});
+P('tcp-conn', {t:'Apertura e chiusura della connessione', par:'tcp',
+  sum:'Three-way handshake con i flag SYN e ACK; chiusura con FIN.',
+  b:[['w','steps','tcp3'],
+     ['ul',['La connessione si apre e si chiude usando **flag** dell’intestazione (SYN, ACK, FIN).','Ogni lato sceglie il proprio numero di sequenza iniziale.']]],
+  qz:[275,141]});
+P('tcp-flusso', {t:'Controllo di flusso', par:'tcp',
+  sum:'Non mandare più di quanto il ricevitore riesce a tenere.',
+  b:[['ul',['Il controllo di flusso è offerto da TCP con un **campo apposito dell’intestazione**: la **receive window (rwnd)**.','La finestra al trasmettitore è sempre **≤ min(cwnd, rwnd)**: varia sia per la congestione sia per il controllo di flusso.','TCP varia dinamicamente la finestra per ottenere **sia il controllo di flusso sia il controllo di congestione**.']],
+     ['tip','Esempio: finestra corrente 10, ricevitore con finestra massima 40. Dopo un ACK la finestra non può diventare 51: supererebbe rwnd. Può invece scendere (a 1 per timeout, o a 5 per 3 ACK duplicati).']],
+  vf:[['Il controllo di flusso TCP si basa sul campo receive window',true,''],
+      ['La finestra del trasmettitore TCP dipende solo dalla congestione',false,'Anche dal ricevitore: è il minimo tra cwnd e rwnd.']],
+  qz:[149,167,209,224,249]});
+P('tcp-cong', {t:'Controllo di congestione', par:'tcp',
+  sum:'TCP regola la sua finestra osservando ACK duplicati e timeout. Prova il simulatore.',
+  b:[['p','Il controllo di congestione **limita la dimensione della finestra di trasmissione** e si basa sulla **dinamica della finestra** (cwnd). La congestione si riconosce dagli **ACK duplicati** e dallo **scadere del timeout**.'],
+     ['w','cwnd'],
+     ['ul',['L’incremento della finestra è regolato dalle fasi di **slow start** e **congestion avoidance**.','Si passa da slow start a congestion avoidance quando la finestra **raggiunge la soglia** (ssthresh).']]],
+  vf:[['Il controllo di congestione TCP limita la dimensione della finestra di trasmissione',true,''],
+      ['Il controllo di congestione TCP reagisce solo allo scadere del timeout',false,'Anche agli ACK duplicati.']],
+  qz:[94,106,173,183,215]});
+P('tcp-ss', {t:'Slow start', par:'tcp-cong',
+  sum:'Si parte piano, ma si cresce in fretta.',
+  b:[['ul',['All’inizio della connessione la finestra di congestione vale **1 MSS** (un segmento di dimensione massima).','Durante lo slow start la finestra **cresce di un segmento per ogni ACK ricevuto**: in pratica raddoppia a ogni RTT.','Permette alla finestra di **crescere velocemente partendo da un valore molto basso**.','Finisce quando cwnd raggiunge la **soglia**: da lì congestion avoidance.']],
+     ['tip','Esempio: finestra corrente 10, rwnd massima 20, arriva un ACK in slow start → la finestra diventa **11**.'],
+     ['trap','È falso che lo slow start “mantenga costantemente basso il throughput”: il nome inganna, la crescita è esponenziale.']],
+  vf:[['Durante lo slow start la finestra cresce di un segmento per ogni ACK ricevuto',true,''],
+      ['Lo slow start mantiene costantemente basso il throughput per evitare la congestione',false,'La crescita è esponenziale.'],
+      ['All’inizio della connessione la cwnd vale un MSS',true,'']],
+  qz:[40,122,170,192,248]});
+P('tcp-perdite', {t:'Tre ACK duplicati o timeout', par:'tcp-cong',
+  sum:'Due segnali di perdita, due reazioni diverse.',
+  b:[['tbl',['Evento','Soglia','Finestra (TCP Reno)','Fase dopo'],[['3 ACK duplicati','metà della finestra','= soglia','congestion avoidance'],['Timeout','metà della finestra','1 segmento','slow start']]],
+     ['ul',['Con **tre riscontri duplicati** la finestra di TCP Reno viene portata **al valore della soglia** (che è la metà della finestra precedente).','Con un **timeout** si riparte da **1 segmento**, in slow start.','Un timeout **non** causa la ritrasmissione di tutti i segmenti in attesa: la finestra si riduce.','Un **timeout molto più piccolo dell’RTT** causa **ritrasmissioni non necessarie**.']]],
+  vf:[['Con tre ACK duplicati TCP Reno porta la finestra al valore della soglia',true,''],
+      ['Un timeout causa la ritrasmissione di tutti i segmenti in attesa di conferma',false,'La finestra scende a 1: si ritrasmette il primo non confermato.'],
+      ['Un timeout molto più piccolo dell’RTT può causare ritrasmissioni inutili',true,'']],
+  qz:[106,150,165,221]});
+P('tcp-fair', {t:'TCP e UDP sullo stesso canale', par:'tcp-cong',
+  sum:'UDP non ha controllo di congestione: si prende la banda che vuole.',
+  b:[['p','UDP usa la banda di cui ha bisogno senza curarsi degli altri. TCP invece riduce la finestra quando vede perdite, e si divide quello che resta.'],
+     ['tip','Esempio: canale da 100 Mbit/s con 2 flussi UDP da 40 e 2 connessioni TCP da 30. UDP prende 80 Mbit/s; ai due TCP restano 20, cioè **10 Mbit/s ciascuno**.']],
+  vf:[['Su un canale condiviso le connessioni UDP rallentano quando c’è congestione',false,'UDP non ha controllo di congestione.']],
+  qz:[296]});
+
+P('udp', {t:'UDP (User Datagram Protocol)', par:'tra', lay:'tra',
+  sum:'Trasporto minimo: aggiunge a IP solo le porte e un checksum. Niente connessione, niente garanzie.',
+  kv:[['Servizio','inaffidabile, connectionless'],['Aggiunge a IP','porte, checksum'],['Intestazione','8 byte'],['Usato da','DNS, DHCP, RIP, RTP']],
+  b:[['ul',['Rispetto a IP, UDP **aggiunge la capacità di distinguere processi diversi** sullo stesso host (le porte).','Servizio **inaffidabile e connectionless**: nessun riscontro, nessun ordine, nessun controllo di congestione.','Permette il **multiplexing/demultiplexing** grazie alle porte.']]],
+  vf:[['UDP permette un trasporto affidabile dell’informazione',false,'Nessuna garanzia di consegna.'],
+      ['Rispetto a IP, UDP aggiunge la possibilità di distinguere processi diversi sullo stesso host',true,'']],
+  qz:[62,140,266]});
+P('udp-header', {t:'L’intestazione UDP', par:'udp',
+  sum:'Quattro campi da 16 bit. Clicca per i dettagli.',
+  b:[['w','fields','udp'],
+     ['ul',['Obbligatori: **porta sorgente e porta destinazione**.','Contiene il campo **checksum** per il rilevamento degli errori.']]],
+  vf:[['Nell’intestazione UDP ci sono obbligatoriamente porta sorgente e destinazione',true,'']],
+  qz:[69,79]});
+P('porte', {t:'Porte e multiplazione', par:'udp',
+  sum:'Come il trasporto capisce a quale processo consegnare i dati.',
+  b:[['ul',['I campi **source port e destination port** implementano il **multiplexing/demultiplexing** tra i processi sugli host.','Le porte sono presenti **sia in UDP sia in TCP**.','Una connessione si identifica con IP e porta di entrambi i lati.','Porte note: HTTP 80, SMTP 25, POP3 110, DNS 53, DHCP 67 (server) e 68 (client).']],
+     ['trap','Le porte non sono nell’intestazione IP, e i router non le guardano (salvo il [[nat|NAT]]).']],
+  vf:[['I numeri di porta sono presenti unicamente in TCP',false,'Ci sono in TCP e in UDP.']],
+  qz:[175,306,168]});
+
+/* ================= DATI: livello 7 ================= */
+P('http', {t:'HTTP', par:'app', lay:'app',
+  sum:'Il protocollo del web: richieste e risposte tra browser e server, sopra TCP.',
+  kv:[['Modello','client-server'],['Trasporto','TCP, porta 80'],['Stato','stateless (i cookie lo aggiungono)'],['Codifica','testo ASCII']],
+  b:[['ul',['HTTP è un **protocollo**, non un linguaggio: il formato delle pagine lo definisce HTML.','HTTP 1.1 si basa su un **paradigma client-server**.','Usa TCP ed è **stateless**: ogni richiesta è indipendente.']]],
+  vf:[['HTTP è un linguaggio che definisce il formato delle pagine web',false,'È un protocollo di trasferimento. Il formato è HTML.'],
+      ['HTTP 1.1 si basa su un paradigma client-server',true,'']],
+  qz:[157,291]});
+P('http-metodi', {t:'Metodi HTTP', par:'http',
+  sum:'GET, HEAD, POST.',
+  b:[['tbl',['Metodo','Cosa fa'],[['GET','chiede una risorsa (intestazione + corpo)'],['HEAD','chiede **solo l’intestazione** della risposta'],['POST','invia dati al server (es. un modulo)']]]],
+  vf:[['Il metodo HEAD serve a ricevere solo l’intestazione della risposta',true,'']],
+  qz:[185]});
+P('http-cookie', {t:'Cookie', par:'http',
+  sum:'Come un protocollo senza stato si ricorda di te.',
+  b:[['ul',['I cookie permettono di **associare tra loro più richieste** dello stesso browser o utente.','Il server crea il cookie e il browser lo **rimanda** a ogni richiesta allo stesso server.','È falso che il browser crei un cookie nuovo ogni volta che accede allo stesso server.']]],
+  vf:[['Il browser crea un cookie diverso ogni volta che accede allo stesso server',false,'Riusa quello ricevuto.'],
+      ['I cookie permettono di associare più richieste dello stesso utente',true,'']],
+  qz:[59,234]});
+
+P('mail', {t:'Posta elettronica', par:'app', lay:'app',
+  sum:'SMTP per spedire, POP3 per scaricare, MIME per gli allegati.',
+  b:[['w','steps','mail'],
+     ['tbl',['Protocollo','Ruolo'],[['SMTP','invio: dal client al server, e tra server di posta'],['POP3','prelievo: dal server al client sul PC'],['MIME','contenuti con codifiche diverse nello stesso messaggio']]]],
+  qz:[23,83,90,181]});
+P('mail-smtp', {t:'SMTP', par:'mail',
+  sum:'Spedizione della posta.',
+  b:[['ul',['Usato per la consegna dei messaggi **in uscita da un client verso un server**.','Permette a un server di posta di comunicare a un altro server **qual è il mittente** di un messaggio.','Gira su TCP (porta 25).']]],
+  vf:[['SMTP serve a scaricare la posta dal server al PC',false,'Quello è POP3 (o IMAP).']],
+  qz:[83,181]});
+P('mail-pop3', {t:'POP3 e MIME', par:'mail',
+  sum:'Scaricare la posta, e metterci dentro di tutto.',
+  b:[['ul',['**POP3** trasferisce i messaggi **da un server a un client** email installato sul PC.','**MIME** permette di avere **dati codificati in modo diverso** dentro lo stesso messaggio (testo, immagini, allegati).']]],
+  qz:[23,90]});
+
+P('dns', {t:'DNS (Domain Name System)', par:'app', lay:'app',
+  sum:'Traduce nomi come www.polito.it in indirizzi IP. Un database distribuito e gerarchico.',
+  kv:[['Traduce','nome → IP'],['Trasporto','UDP, porta 53'],['Struttura','gerarchia di server'],['Record','A, CNAME, MX, NS']],
+  b:[['ul',['Consente a un’applicazione di conoscere **l’indirizzo IP di un sito di cui conosce il nome**.','È un **database distribuito**: data una chiave, trova in una gerarchia di server un record di un tipo specificato.','Ogni server è **responsabile del naming di una zona**.','**Usa UDP** per risolvere i nomi.']],
+     ['trap','DNS non c’entra con gli indirizzi Ethernet (sono fissati nella scheda, e a trovarli dato l’IP ci pensa ARP), non serve a vendere domini e non bilancia il carico sui router.']],
+  vf:[['DNS realizza un mapping tra (3)-indirizzi e (2)-indirizzi',false,'Quello è ARP. DNS traduce nomi in indirizzi IP.'],
+      ['DNS utilizza UDP per risolvere nomi in indirizzi IP',true,'']],
+  qz:[41,202,310]});
+P('dns-gerarchia', {t:'Gerarchia e risoluzione', par:'dns',
+  sum:'Segui una risoluzione passo per passo.',
+  b:[['w','steps','dns'],
+     ['ul',['Sotto i **root server** ci sono i **TLD** (.it, .com, .org), poi i server **autoritativi** di ogni dominio.','Le **cache** aumentano velocità e affidabilità: una risposta in cache **non** deve per forza arrivare dal server autoritativo.']]],
+  vf:[['Immediatamente sotto il Root DNS Server ci sono i server TLD',true,''],
+      ['Ogni risoluzione deve sempre raggiungere il server autoritativo',false,'Se la risposta è in cache, no.']],
+  qz:[76,169]});
+P('dns-record', {t:'Record DNS', par:'dns',
+  sum:'I tipi di record che il database contiene.',
+  b:[['tbl',['Tipo','Contenuto'],[['A','indirizzo IP dato il nome dell’host'],['CNAME','alias di un nome canonico (qualunque nome, non solo mail)'],['MX','server di posta del dominio'],['NS','server autoritativo della zona']]]],
+  vf:[['Il record A serve a ottenere un indirizzo IP dato l’host name',true,''],
+      ['Il record CNAME è sempre associato a un mail server',false,'È un alias di un nome qualsiasi. Il mail server è MX.']],
+  qz:[303]});
+
+P('dhcp', {t:'DHCP', par:'app', lay:'app',
+  sum:'Configura automaticamente un host appena collegato: indirizzo IP, maschera, router, DNS.',
+  kv:[['Trasporto','UDP, porte 67/68'],['Discover verso','255.255.255.255'],['Sorgente iniziale','0.0.0.0'],['Server in rete','anche più di uno']],
+  b:[['ul',['Usato per la **configurazione automatica** di una stazione IP: configura i parametri della rete IP sulla rete locale.','Un client **può scollegarsi senza comunicarlo** al server (l’indirizzo scade da solo).','In una rete possono esserci **più server DHCP**.']],
+     ['trap','Dopo la DHCP Offer l’indirizzo è solo proposto. È assegnato con la DHCP Ack.']],
+  vf:[['In una rete può esistere al più un server DHCP',false,'Possono essercene più di uno.'],
+      ['Un client DHCP può scollegarsi senza comunicarlo al server',true,'']],
+  qz:[120,188,227,311]});
+P('dhcp-dora', {t:'Discover, Offer, Request, Ack', par:'dhcp',
+  sum:'I quattro messaggi, con indirizzi e porte veri.',
+  b:[['w','steps','dhcp'],
+     ['ul',['La **Discover** viaggia su UDP verso il **limited broadcast 255.255.255.255**, porta 67.','Il client non ha ancora un IP: usa **0.0.0.0** come sorgente.']]],
+  vf:[['La DHCP Discover è inviata all’indirizzo IP del server DHCP',false,'Il client non lo conosce: usa il broadcast 255.255.255.255.']],
+  qz:[159]});
+
+P('media', {t:'Multimedia: streaming e VoIP', par:'app', lay:'app',
+  sum:'Audio e video in rete: buffer, ritardi e protocolli dedicati.',
+  b:[['ul',['Il **playout buffer** serve a **compensare i ritardi di rete** (jitter) nello streaming.','VoIP usa **RTP**, normalmente sopra UDP.']]],
+  qz:[162]});
+P('media-playout', {t:'Playout buffer e ritardo', par:'media',
+  sum:'Aspettare un po’ prima di riprodurre per non avere scatti.',
+  b:[['ul',['Il ricevitore accumula i pacchetti e li riproduce con un ritardo fisso (playout delay), assorbendo la variabilità dei ritardi.','Un playout delay di **2 secondi** è compatibile con lo **streaming di contenuti memorizzati**, ma **non con il VoIP** (che chiede ritardi di centinaia di ms).']]],
+  vf:[['Un playout delay di 2 secondi va bene per il VoIP',false,'Troppo alto per una conversazione.']],
+  qz:[162,265]});
+P('media-voip', {t:'VoIP, RTP e DASH', par:'media',
+  sum:'Cosa fanno e cosa non garantiscono.',
+  b:[['ul',['**RTP** trasporta audio/video con numeri di sequenza e timestamp, ma **non garantisce** la consegna in tempo reale.','**DASH** è streaming adattivo su **HTTP**: divide il video in pezzi a qualità diverse. **Non** produce messaggi imbustati in RTP per la telefonia.']]],
+  vf:[['RTP fornisce meccanismi per garantire la consegna in tempo reale',false,'Fornisce strumenti (timestamp, sequenza) ma nessuna garanzia.'],
+      ['DASH produce messaggi imbustati in RTP per la telefonia su Internet',false,'DASH usa HTTP per lo streaming.']],
+  qz:[222,298]});
+
+P('apparch', {t:'Client-server e peer-to-peer', par:'app', lay:'app',
+  sum:'Due modi di organizzare un’applicazione distribuita.',
+  b:[['tbl',['','Client-server','Peer-to-peer'],[['Chi fornisce','il server fornisce risorse e informazioni richieste dal client','ogni peer è sia client sia server'],['Dove sono','server sempre attivi, spesso in data center','host degli utenti, distribuiti'],['Gestione','un amministratore','nessun amministratore unico']]]],
+  vf:[['Nel peer-to-peer i peer sono in grandi data center gestiti dallo stesso amministratore',false,'Quello descrive i server di un’architettura client-server.']],
+  qz:[217,318]});
+
+P('bgp', {t:'BGP', par:'rt-as', lay:'app',
+  sum:'Il protocollo di instradamento tra Autonomous System diversi. Gira come un’applicazione sopra TCP.',
+  b:[['ul',['È l’unico dei tre usato **tra AS**.','Viaggia su **TCP** (porta 179): per questo nella mappa sta nella fascia applicazione, anche se lavora per il livello rete.']]],
+  qz:[14]});
+P('rip', {t:'RIP', par:'rt-as', lay:'app',
+  sum:'Instradamento distance vector dentro un AS. Viaggia su UDP.',
+  b:[['ul',['Usato **dentro** un AS. Algoritmo **distance vector**: vedi [[rt-algo]].','I messaggi RIP viaggiano su **UDP** (porta 520).']]],
+  qz:[14]});
+P('ospf', {t:'OSPF', par:'rt-as', lay:'tra',
+  sum:'Instradamento link state dentro un AS. Salta il trasporto: va direttamente dentro IP.',
+  b:[['ul',['Usato **dentro** un AS. Algoritmo **link state**: ogni nodo comunica a tutti il costo verso i propri vicini. Vedi [[rt-algo]].','I messaggi OSPF sono incapsulati **direttamente in IP**, senza TCP né UDP.']]],
+  qz:[14,229,305]});
+
+/* ================= WIDGET ================= */
+const W = {};
+const el = (h)=>{const d=document.createElement('div'); d.innerHTML=h.trim(); return d.firstElementChild;};
+const fmt = (x,d=2)=>{ if(!isFinite(x)) return '—'; const r=Math.round(x*10**d)/10**d; return r.toLocaleString('it-IT'); };
+const fmtT = (s)=> s>=1? fmt(s,3)+' s' : s>=1e-3? fmt(s*1e3,3)+' ms' : fmt(s*1e6,2)+' µs';
+const LC = {app:'app',tra:'tra',rete:'rete',coll:'coll',fis:'fis'};
+const boxHTML = (layers, inner)=>{ let h=inner; for(let k=layers.length-1;k>=0;k--){const L=layers[k]; h=`<div class="box" style="color:var(--${L.c});background:var(--${L.c}s)"><div class="lbl"><span>${L.t}</span>${L.s?`<span style="font-weight:400">${L.s}</span>`:''}</div>${L.v?`<div class="val">${L.v}</div>`:''}${h}</div>`;} return `<div class="nest">${h}</div>`; };
+
+/* --- incapsulamento --- */
+W.encap = (root)=>{
+  const ST=[
+    {n:'Applicazione',c:'app',pci:null,name:'messaggio HTTP',txt:'Il processo applicativo produce il messaggio: “GET / HTTP/1.1, Host: www.polito.it”. Per il trasporto questa è la **SDU**.'},
+    {n:'Trasporto',c:'tra',pci:'PCI TCP: porte 51000 → 80, seq, ack, flag',name:'segmento TCP',txt:'TCP aggiunge la sua PCI (porte, numeri di sequenza). PCI + SDU = **4-PDU**, il segmento. Scendendo diventa la SDU di IP.'},
+    {n:'Rete',c:'rete',pci:'PCI IP: 192.168.1.20 → 130.192.x.x, TTL 64',name:'datagram IP',txt:'IP aggiunge la sua intestazione con gli **indirizzi IP** (i suoi indirizzi: una 3-PCI contiene 3-indirizzi). Le porte restano dentro, nella SDU.'},
+    {n:'Collegamento',c:'coll',pci:'PCI Ethernet: MAC dst, MAC src, type + FCS in coda',name:'trama Ethernet',txt:'Ethernet aggiunge intestazione e coda (FCS). Gli indirizzi qui sono MAC. Poi il livello fisico trasmette i bit.'}];
+  let k=0;
+  const w=el(`<div class="w"><div class="wt">Prova: scendi nella pila</div><div class="ctl"><button class="btn" data-a="-1">↑ Sali</button><button class="btn pri" data-a="1">↓ Scendi di un livello</button><span class="mono muted" data-o="lv"></span></div><div data-o="box"></div><p class="note" data-o="txt"></p></div>`);
+  const draw=()=>{
+    const layers=[]; for(let i=k;i>=1;i--){const s=ST[i]; layers.push({c:s.c,t:s.name,s:i===k?'PDU = PCI + SDU':'',v:s.pci});}
+    const inner=`<div class="box" style="color:var(--app);background:var(--apps)"><div class="lbl"><span>messaggio HTTP</span>${k>0?'<span style="font-weight:400">SDU</span>':''}</div><div class="val">GET / HTTP/1.1 · Host: www.polito.it</div></div>`;
+    w.querySelector('[data-o=box]').innerHTML= boxHTML(layers, inner);
+    w.querySelector('[data-o=lv]').textContent=`Livello: ${ST[k].n}`;
+    w.querySelector('[data-o=txt]').innerHTML=md(ST[k].txt);
+  };
+  w.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{k=Math.max(0,Math.min(3,k+ +b.dataset.a));draw();});
+  draw(); root.append(w);
+};
+
+/* --- topologie --- */
+W.topo = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Prova: conta i canali</div><div class="ctl"><label>Nodi N<input type="range" min="3" max="10" value="6" data-i="n"></label><label>Topologia<select data-i="t"><option value="m">Maglia completa</option><option value="a">Albero</option><option value="r">Anello</option><option value="s">Stella</option></select></label></div><div class="seqgrid"><div data-o="svg"></div><div class="out" data-o="out" style="align-content:start"></div></div></div>`);
+  const draw=()=>{
+    const n=+w.querySelector('[data-i=n]').value, t=w.querySelector('[data-i=t]').value;
+    const pts=[...Array(n)].map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/n; return [130+95*Math.cos(a),115+95*Math.sin(a)];});
+    let E=[]; if(t==='m'){for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)E.push([i,j]);}
+    else if(t==='r'){for(let i=0;i<n;i++)E.push([i,(i+1)%n]);}
+    else if(t==='s'){for(let i=1;i<n;i++)E.push([0,i]);}
+    else {for(let i=1;i<n;i++)E.push([Math.floor((i-1)/2),i]);}
+    let s=`<svg viewBox="0 0 260 230">`; let P=pts;
+    if(t==='s'){P=[[130,115],...[...Array(n-1)].map((_,i)=>{const a=-Math.PI/2+i*2*Math.PI/(n-1);return [130+95*Math.cos(a),115+95*Math.sin(a)];})];}
+    E.forEach(([a,b])=>s+=`<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="var(--fond)" stroke-width="1.6"/>`);
+    P.forEach((p,i)=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="9" fill="var(--surface)" stroke="var(--fond)" stroke-width="2"/><text x="${p[0]}" y="${p[1]+3.5}" text-anchor="middle" font-size="9" fill="var(--ink)">${i+1}</text>`);
+    s+='</svg>'; w.querySelector('[data-o=svg]').innerHTML=s;
+    const name={m:'maglia completa',a:'albero',r:'anello',s:'stella'}[t];
+    w.querySelector('[data-o=out]').innerHTML=`<div><span>Canali (${name})</span><b>${E.length}</b></div><div><span>Maglia N(N−1)/2</span><b>${n*(n-1)/2}</b></div><div><span>Albero N−1</span><b>${n-1}</b></div><div><span>Anello N</span><b>${n}</b></div>`;
+  };
+  w.querySelectorAll('input,select').forEach(i=>i.oninput=draw); draw(); root.append(w);
+};
+
+/* --- store and forward --- */
+W.sf = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Prova: store-and-forward</div><div class="ctl"><label>Pacchetto (byte)<input type="number" value="1000" min="1" data-i="L"></label><label>Bit rate (Mbit/s)<input type="number" value="1" min="0.001" step="any" data-i="R"></label><label>Nodi intermedi<input type="number" value="2" min="0" max="6" data-i="h"></label><label>Pacchetti<input type="number" value="3" min="1" max="6" data-i="m"></label></div><div data-o="svg" style="overflow-x:auto"></div><div class="out" data-o="out"></div><p class="note muted">Propagazione trascurata. Ogni nodo aspetta il pacchetto intero, poi lo ritrasmette: il tempo totale è (link + pacchetti − 1) × tempo di trasmissione.</p></div>`);
+  const draw=()=>{
+    const L=+w.querySelector('[data-i=L]').value||1, R=(+w.querySelector('[data-i=R]').value||1)*1e6, h=Math.min(6,Math.max(0,+w.querySelector('[data-i=h]').value|0)), m=Math.min(6,Math.max(1,+w.querySelector('[data-i=m]').value|0));
+    const tx=L*8/R, links=h+1, tot=(links+m-1)*tx, slots=links+m-1;
+    const cw=Math.max(40,Math.min(70,560/slots)), W0=90, Wd=W0+cw*slots+10, Hd=26*links+30;
+    let s=`<svg viewBox="0 0 ${Wd} ${Hd}" style="min-width:${Math.min(Wd,520)}px">`;
+    for(let l=0;l<links;l++){const y=10+l*26; s+=`<text x="4" y="${y+15}" font-size="10" fill="var(--muted)">link ${l+1}</text><line x1="${W0}" y1="${y+22}" x2="${W0+cw*slots}" y2="${y+22}" stroke="var(--line)"/>`;
+      for(let p=0;p<m;p++){const x=W0+(l+p)*cw; s+=`<rect x="${x+1}" y="${y+3}" width="${cw-2}" height="18" rx="4" fill="var(--fonds)" stroke="var(--fond)"/><text x="${x+cw/2}" y="${y+16}" text-anchor="middle" font-size="10" fill="var(--fond)">P${p+1}</text>`;}}
+    s+=`<text x="${W0}" y="${Hd-4}" font-size="10" fill="var(--muted)">0</text><text x="${W0+cw*slots}" y="${Hd-4}" font-size="10" text-anchor="end" fill="var(--muted)">${fmtT(tot)}</text></svg>`;
+    w.querySelector('[data-o=svg]').innerHTML=s;
+    w.querySelector('[data-o=out]').innerHTML=`<div><span>Tempo di trasmissione</span><b>${fmtT(tx)}</b></div><div><span>Primo pacchetto arriva</span><b>${fmtT(links*tx)}</b></div><div><span>Ultimo pacchetto arriva</span><b>${fmtT(tot)}</b></div>`;
+  };
+  w.querySelectorAll('input').forEach(i=>i.oninput=draw); draw(); root.append(w);
+};
+
+/* --- calcolo PDU --- */
+W.pdu = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Calcolatore</div><div class="ctl"><label>Dati da inviare (byte)<input type="number" value="4800" min="1" data-i="D"></label><label>PDU massima (byte)<input type="number" value="800" min="2" data-i="S"></label><label>PCI (byte)<input type="number" value="100" min="0" data-i="H"></label><label>Bit rate (Mbit/s)<input type="number" value="4" min="0.001" step="any" data-i="R"></label></div><div class="presets"><button data-p="4800,800,100,4">4800 / 800 / 100</button><button data-p="2200,900,100,4">2200 / 900 / 100 a 4 Mbit/s</button></div><div class="out" data-o="out"></div></div>`);
+  const draw=()=>{
+    const D=+w.querySelector('[data-i=D]').value, S=+w.querySelector('[data-i=S]').value, H=+w.querySelector('[data-i=H]').value, R=+w.querySelector('[data-i=R]').value*1e6;
+    const u=S-H; if(u<=0){w.querySelector('[data-o=out]').innerHTML='<div><span>Errore</span><b>PCI ≥ PDU</b></div>';return;}
+    const n=Math.ceil(D/u), last=D-(n-1)*u, lp=last+H;
+    w.querySelector('[data-o=out]').innerHTML=`<div><span>Dati utili per PDU</span><b>${u} byte</b></div><div><span>Numero di PDU</span><b>${n}</b></div><div><span>Dati nell’ultima</span><b>${last} byte</b></div><div><span>Ultima PDU</span><b>${lp} byte</b></div><div><span>Totale trasmesso</span><b>${D+n*H} byte</b></div><div><span>Tempo ultima PDU</span><b>${R?fmtT(lp*8/R):'—'}</b></div>`;
+  };
+  w.querySelectorAll('input').forEach(i=>i.oninput=draw);
+  w.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const v=b.dataset.p.split(',');['D','S','H','R'].forEach((k,i)=>w.querySelector(`[data-i=${k}]`).value=v[i]);draw();});
+  draw(); root.append(w);
+};
+
+/* --- codifiche nBmB --- */
+W.nbmb = (root)=>{
+  const C=[['4B5B',4,5],['8B10B',8,10],['12B15B',12,15],['64B66B',64,66],['Manchester',1,2]];
+  const w=el(`<div class="w"><div class="wt">Prova: bit rate sul canale</div><div class="ctl"><label>Informazione (Mbit/s)<input type="number" value="100" min="1" data-i="r"></label></div><div data-o="o"></div></div>`);
+  const draw=()=>{const r=+w.querySelector('[data-i=r]').value||0; const mx=r*2;
+    w.querySelector('[data-o=o]').innerHTML=C.map(([n,a,b])=>{const v=r*b/a; return `<div style="display:grid;grid-template-columns:100px 1fr 120px;gap:8px;align-items:center;margin:4px 0"><span class="mono">${n}</span><div style="background:var(--line);border-radius:4px;height:12px;overflow:hidden"><i style="display:block;height:100%;width:${v/mx*100}%;background:var(--fis)"></i></div><span class="mono" style="text-align:right">${fmt(v,1)} Mbit/s ×${fmt(b/a,3)}</span></div>`;}).join('');};
+  w.querySelector('input').oninput=draw; draw(); root.append(w);
+};
+
+/* --- QAM --- */
+W.qam = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Prova: bit per simbolo</div><div class="ctl"><label>Modulazione<select data-i="m"><option>2</option><option>4</option><option selected>16</option><option>64</option><option>256</option></select></label><label>Simboli/s (Mbaud)<input type="number" value="10" min="1" data-i="b"></label></div><div class="seqgrid"><div data-o="svg"></div><div class="out" data-o="out" style="align-content:start"></div></div></div>`);
+  const draw=()=>{const M=+w.querySelector('[data-i=m]').value, B=+w.querySelector('[data-i=b]').value, k=Math.log2(M);
+    let s='<svg viewBox="0 0 200 200"><line x1="100" y1="8" x2="100" y2="192" stroke="var(--line)"/><line x1="8" y1="100" x2="192" y2="100" stroke="var(--line)"/>';
+    if(M===2){[[50,100],[150,100]].forEach(p=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="var(--fis)"/>`);}
+    else{const q=Math.sqrt(M), st=170/(q); for(let i=0;i<q;i++)for(let j=0;j<q;j++){s+=`<circle cx="${15+st/2+i*st}" cy="${15+st/2+j*st}" r="${Math.max(2,Math.min(6,st/4))}" fill="var(--fis)"/>`;}}
+    s+='</svg>'; w.querySelector('[data-o=svg]').innerHTML=s;
+    w.querySelector('[data-o=out]').innerHTML=`<div><span>Punti</span><b>${M}</b></div><div><span>Bit per simbolo</span><b>log₂ ${M} = ${k}</b></div><div><span>Bit rate</span><b>${fmt(B*k,1)} Mbit/s</b></div>`;};
+  w.querySelectorAll('input,select').forEach(i=>i.oninput=draw); draw(); root.append(w);
+};
+
+/* --- matrice L2 --- */
+W.matrix = (root)=>{
+  const COLS=['Delimita','Rileva errori','Recupera errori','Connessione','Controllo flusso','Indirizzi'];
+  const ROWS=[
+   ['Ethernet 802.3','yynnny',['Preambolo + SFD segnano l’inizio della trama.','CRC nel campo FCS.','Scarta la trama errata e basta.','Nessuna connessione.','Nessun controllo di flusso.','MAC a 48 bit.']],
+   ['LLC 802.2','nnpppy',['Non delimita: se ne occupa il MAC sotto.','Non rileva errori: nella sua PDU non c’è CRC.','Solo nella versione con connessione (tipo 2).','Tipo 1 senza connessione, tipo 2 con.','Solo nel tipo 2.','Indirizzi SAP (DSAP/SSAP), estesi da SNAP.']],
+   ['PPP','yynpnn',['Flag 01111110 e byte stuffing.','FCS in coda alla trama.','Nessuna ritrasmissione.','LCP apre e chiude il collegamento.','Nessun controllo di flusso.','Niente indirizzi: il collegamento è punto-punto.']],
+   ['LaPB (HDLC)','yyyyyp',['Flag 01111110, come HDLC.','FCS.','ARQ con finestra, bit P/F.','Orientato alla connessione.','Sì, con la finestra.','Il campo indirizzo distingue comandi e risposte.']],
+   ['LaPF (Frame Relay)','yynyny',['Flag come HDLC.','FCS: rileva gli errori.','Scarta, non ritrasmette.','Circuiti virtuali.','No.','Etichetta del circuito virtuale (DLCI).']],
+   ['WiFi 802.11','yyynny',['Preambolo del livello fisico.','CRC.','ACK obbligatorio per ogni trama unicast corretta, ritrasmissione se manca.','Nessuna connessione.','No.','MAC a 48 bit (fino a 4 indirizzi).']],
+   ['IP','xpnnny',['Non pertinente al livello 3.','Checksum solo sull’intestazione.','Nessuna ritrasmissione.','Connectionless.','No.','IP a 32 bit.']],
+   ['UDP','xynnny',['Non pertinente.','Checksum su intestazione e dati.','Nessuna ritrasmissione.','Connectionless.','No.','Porte.']],
+   ['TCP','xyyyyy',['Non pertinente.','Checksum su intestazione e dati.','Ritrasmette su timeout o tre ACK duplicati.','Connection oriented.','Sì, con la receive window.','Porte.']]];
+  const SYM={y:'✓',n:'✗',p:'~',x:'–'}, WORD={y:'sì',n:'no',p:'in parte',x:'non pertinente'};
+  const w=el(`<div class="w"><div class="wt">Matrice: clicca una casella</div><div class="tbl-wrap"><table class="m"><thead><tr><th>Protocollo</th>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${ROWS.map((r,i)=>`<tr><td><b>${r[0]}</b></td>${[...r[1]].map((v,j)=>`<td><button class="cell ${v}" data-i="${i}" data-j="${j}" aria-label="${r[0]}: ${COLS[j]}">${SYM[v]}</button></td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="legend"><span><b class="okc">✓</b> sì</span><span><b class="noc">✗</b> no</span><span><b style="color:var(--mid)">~</b> in parte</span><span>– non pertinente</span></div><div class="fdesc" data-o="d"></div></div>`);
+  const show=(i,j)=>{w.querySelectorAll('.cell').forEach(b=>b.classList.toggle('on',+b.dataset.i===i&&+b.dataset.j===j)); const r=ROWS[i]; w.querySelector('[data-o=d]').innerHTML=`<b>${r[0]} · ${COLS[j]}: ${WORD[r[1][j]]}.</b> ${r[2][j]}`;};
+  w.querySelectorAll('.cell').forEach(b=>b.onclick=()=>show(+b.dataset.i,+b.dataset.j)); show(1,0); root.append(w);
+};
+
+/* --- campi delle intestazioni --- */
+const HDR = {
+ ip:{t:'Intestazione IPv4 (32 bit per riga)',rows:[
+   [['Version',4,'Versione del protocollo: 4.'],['IHL',4,'Lunghezza dell’intestazione, in parole da 32 bit (le opzioni la rendono variabile).'],['Type of Service',8,'Priorità e tipo di servizio richiesto.'],['Total Length',16,'Lunghezza totale del datagram, intestazione compresa.']],
+   [['Identification',16,'Identifica il datagram originale a cui appartiene un frammento. Serve alla frammentazione.',1],['Flags',3,'Tra cui “More Fragments” e “Don’t Fragment”.'],['Fragment Offset',13,'Posizione del frammento nel datagram originale. Serve alla frammentazione.',1]],
+   [['TTL',8,'Time To Live: ogni router lo decrementa; a 0 il pacchetto viene scartato. Elimina i pacchetti che hanno attraversato troppi router, per esempio in un percorso chiuso.',1],['Protocol',8,'Chi c’è dentro: 6 = TCP, 17 = UDP, 1 = ICMP, 89 = OSPF.'],['Header Checksum',16,'Controlla solo l’intestazione, non i dati. Il router lo ricalcola perché cambia il TTL. Se è errato, il pacchetto viene scartato in silenzio.',1]],
+   [['Source IP Address',32,'Indirizzo IP della sorgente. Obbligatorio. Un router standard non lo cambia (il NAT sì).',1]],
+   [['Destination IP Address',32,'Indirizzo IP della destinazione. Obbligatorio. È quello su cui il router decide l’instradamento.',1]],
+   [['Options (variabile)',32,'Facoltative, rendono l’intestazione di lunghezza variabile. Attenzione: qui non ci sono porte.']]]},
+ tcp:{t:'Intestazione TCP (32 bit per riga)',rows:[
+   [['Source Port',16,'Porta del processo mittente: multiplexing/demultiplexing.',1],['Destination Port',16,'Porta del processo destinatario.',1]],
+   [['Sequence Number',32,'Posizione del primo byte del segmento nella sequenza di byte della connessione.',1]],
+   [['Acknowledgment Number',32,'Il prossimo byte che chi invia questo segmento si aspetta di ricevere. ACK cumulativo.',1]],
+   [['Offset',4,'Lunghezza dell’intestazione (variabile per le opzioni).'],['Riserv.',6,'Riservato.'],['Flag',6,'URG, ACK, PSH, RST, SYN, FIN: SYN e FIN aprono e chiudono la connessione.',1],['Window (rwnd)',16,'Receive window: quanti byte il ricevitore può ancora accettare. È il campo del controllo di flusso.',1]],
+   [['Checksum',16,'Rilevamento degli errori su intestazione e dati del segmento.',1],['Urgent Pointer',16,'Indica dati urgenti, se il flag URG è attivo.']],
+   [['Options (variabile)',32,'Per esempio la MSS. Rendono l’intestazione di dimensione variabile.']]]},
+ udp:{t:'Intestazione UDP (8 byte)',rows:[
+   [['Source Port',16,'Porta del processo mittente. Obbligatoria.',1],['Destination Port',16,'Porta del processo destinatario. Obbligatoria.',1]],
+   [['Length',16,'Lunghezza di intestazione e dati.'],['Checksum',16,'Rilevamento degli errori su intestazione e dati.',1]]]},
+ eth:{t:'Trama Ethernet (larghezze in byte, non in scala per i dati)',bytes:[
+   ['Preambolo','7 byte',7,'Sette byte 10101010: servono a sincronizzare l’orologio di ricevitori e ripetitori con quello del trasmettitore.',1],
+   ['SFD','1',2,'Start Frame Delimiter 10101011: segna l’inizio della trama vera e propria.'],
+   ['MAC destinazione','6',6,'Indirizzo MAC del destinatario (può essere broadcast ff:ff:ff:ff:ff:ff).',1],
+   ['MAC sorgente','6',6,'Indirizzo MAC del mittente. Lo switch lo usa per imparare (backward learning).'],
+   ['Type / Length','2',3,'Indica il protocollo trasportato (per esempio IP o ARP) o la lunghezza.'],
+   ['Dati','46–1500',14,'Il datagram IP o il messaggio ARP. Minimo 46 byte: la trama non può essere più corta di 64 byte.',1],
+   ['FCS','4',4,'CRC su tutta la trama: rileva gli errori. Ethernet scarta le trame errate ma non ritrasmette.',1]]}
+};
+W.fields = (root, key)=>{
+  const H=HDR[key]; let body='';
+  if(H.rows){ body=`<div class="ruler">${[...Array(32)].map((_,i)=>`<span>${i%8===0?i:''}</span>`).join('')}</div>`+H.rows.map(r=>`<div class="hrow">${r.map(f=>`<button class="fld${f[3]?' star':''}" style="grid-column:span ${f[1]}" data-d="${encodeURIComponent(f[2])}" data-n="${f[0]}">${f[0]}<small>${f[1]} bit</small></button>`).join('')}</div>`).join(''); }
+  else { body=`<div class="brow">${H.bytes.map(f=>`<button class="fld${f[4]?' star':''}" style="flex:${f[2]} 1 0" data-d="${encodeURIComponent(f[3])}" data-n="${f[0]}">${f[0]}<small>${f[1]}</small></button>`).join('')}</div>`; }
+  const w=el(`<div class="w"><div class="wt">${H.t}</div><div class="hdr">${body}</div><div class="fdesc" data-o="d">Clicca un campo. Quelli con il bordo colorato sono quelli che compaiono nelle risposte dei quiz.</div></div>`);
+  w.querySelectorAll('.fld').forEach(b=>b.onclick=()=>{w.querySelectorAll('.fld').forEach(x=>x.classList.toggle('on',x===b)); w.querySelector('[data-o=d]').innerHTML=`<b>${b.dataset.n}.</b> ${decodeURIComponent(b.dataset.d)}`;});
+  root.append(w);
+};
+
+/* --- CSMA/CD --- */
+W.csmacd = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Prova: trama minima e distanza massima</div><div class="ctl"><label>Velocità<select data-i="c"><option value="10">10 Mbit/s (Ethernet)</option><option value="100">100 Mbit/s (Fast)</option><option value="1000">1 Gbit/s (Gigabit)</option></select></label><label>Trama minima (byte)<input type="number" value="64" min="1" data-i="l"></label><label>Velocità del segnale (m/s)<input type="number" value="200000000" data-i="v"></label></div><div class="presets"><button data-p="10,64">Ethernet 10 · 64 B</button><button data-p="100,64">Fast · 64 B</button><button data-p="1000,64">Gigabit · 64 B</button><button data-p="1000,512">Gigabit · 512 B</button></div><div class="out" data-o="o"></div><p class="note muted">Condizione: tempo di trasmissione della trama ≥ 2 × ritardo di propagazione. Distanza teorica, senza ritardi dei ripetitori.</p></div>`);
+  const draw=()=>{const C=+w.querySelector('[data-i=c]').value*1e6, L=+w.querySelector('[data-i=l]').value*8, v=+w.querySelector('[data-i=v]').value;
+    const tx=L/C, d=tx*v/2;
+    w.querySelector('[data-o=o]').innerHTML=`<div><span>Tempo di trasmissione</span><b>${fmtT(tx)}</b></div><div><span>Ritardo massimo ammesso (andata)</span><b>${fmtT(tx/2)}</b></div><div><span>Distanza massima</span><b>${d>=1000?fmt(d/1000,2)+' km':fmt(d,0)+' m'}</b></div>`;};
+  w.querySelectorAll('input,select').forEach(i=>i.oninput=draw);
+  w.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const [c,l]=b.dataset.p.split(','); w.querySelector('[data-i=c]').value=c; w.querySelector('[data-i=l]').value=l; draw();});
+  draw(); root.append(w);
+};
+
+/* --- byte stuffing --- */
+W.stuff = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Prova: byte stuffing (versione dei lucidi)</div><div class="ctl"><label style="flex:1 1 260px">Byte di dati in esadecimale<input type="text" value="45 7E 10 7D 22" data-i="x" style="width:100%"></label></div><div class="out" style="grid-template-columns:1fr"><div><span>Trama trasmessa</span><div class="stuffout" data-o="tx"></div></div><div><span>Il ricevitore toglie gli escape e ottiene</span><div class="stuffout" data-o="rx"></div></div></div><p class="note muted">7E = 01111110 (flag), 7D = 01111101 (escape).</p></div>`);
+  const draw=()=>{const by=w.querySelector('[data-i=x]').value.toUpperCase().split(/[^0-9A-F]+/).filter(Boolean).map(b=>b.slice(-2).padStart(2,'0'));
+    let t='<span class="flag">7E</span>'; by.forEach(b=>{ if(b==='7E'||b==='7D') t+='<span class="esc">7D</span>'; t+=`<span>${b}</span>`;}); t+='<span class="flag">7E</span>';
+    w.querySelector('[data-o=tx]').innerHTML=t; w.querySelector('[data-o=rx]').innerHTML=by.map(b=>`<span>${b}</span>`).join('')||'<span>—</span>';};
+  w.querySelector('input').oninput=draw; draw(); root.append(w);
+};
+
+/* --- ALOHA --- */
+W.aloha = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Traffico smaltito S in funzione del traffico offerto G</div><div class="ctl"><label>G<input type="range" min="0" max="300" value="50" data-i="g"></label><span class="mono" data-o="gv"></span></div><div data-o="svg"></div><div class="out" data-o="o"></div></div>`);
+  const X=(g)=>50+g/3*420, Y=(s)=>190-s/0.4*170;
+  const draw=()=>{const g=+w.querySelector('[data-i=g]').value/100; w.querySelector('[data-o=gv]').textContent='G = '+fmt(g,2);
+    const a=g*Math.exp(-2*g), sa=g*Math.exp(-g);
+    let pa='',ps=''; for(let i=0;i<=120;i++){const G=i/40; pa+=(i?'L':'M')+X(G).toFixed(1)+' '+Y(G*Math.exp(-2*G)).toFixed(1)+' '; ps+=(i?'L':'M')+X(G).toFixed(1)+' '+Y(G*Math.exp(-G)).toFixed(1)+' ';}
+    let s=`<svg viewBox="0 0 500 220">`;
+    [0,0.1,0.2,0.3,0.4].forEach(v=>s+=`<line x1="50" x2="470" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="44" y="${Y(v)+4}" font-size="10" text-anchor="end" fill="var(--muted)">${String(v).replace('.',',')}</text>`);
+    [0,0.5,1,1.5,2,2.5,3].forEach(v=>s+=`<text x="${X(v)}" y="206" font-size="10" text-anchor="middle" fill="var(--muted)">${String(v).replace('.',',')}</text>`);
+    s+=`<path d="${pa}" fill="none" stroke="var(--coll)" stroke-width="2.4"/><path d="${ps}" fill="none" stroke="var(--rete)" stroke-width="2.4"/>`;
+    s+=`<line x1="${X(g)}" x2="${X(g)}" y1="${Y(0)}" y2="${Y(0.4)}" stroke="var(--ink)" stroke-dasharray="3 3"/><circle cx="${X(g)}" cy="${Y(a)}" r="4.5" fill="var(--coll)"/><circle cx="${X(g)}" cy="${Y(sa)}" r="4.5" fill="var(--rete)"/>`;
+    s+=`<text x="${X(0.5)}" y="${Y(0.184)-8}" font-size="10.5" text-anchor="middle" fill="var(--coll)">ALOHA max 0,184</text><text x="${X(1)}" y="${Y(0.368)-8}" font-size="10.5" text-anchor="middle" fill="var(--rete)">Slotted max 0,368</text></svg>`;
+    w.querySelector('[data-o=svg]').innerHTML=s;
+    w.querySelector('[data-o=o]').innerHTML=`<div><span style="color:var(--coll)">ALOHA · S = G·e^(−2G)</span><b>${fmt(a,3)}</b></div><div><span style="color:var(--rete)">Slotted · S = G·e^(−G)</span><b>${fmt(sa,3)}</b></div><div><span>Oltre il massimo</span><b>${g>1?'instabile: S cala':g>0.5?'ALOHA oltre il picco':'zona stabile'}</b></div>`;};
+  w.querySelector('input').oninput=draw; draw(); root.append(w);
+};
+
+/* --- finestra Go-Back-N / SR --- */
+W.gbn = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Prova: cosa posso inviare?</div><div class="ctl"><label>Finestra Wt<input type="number" value="5" min="1" max="12" data-i="w"></label><label>Inviate fino a<input type="number" value="5" min="0" data-i="s"></label><label>Ultimo ACK ricevuto (n = aspetto n)<input type="number" value="2" min="0" data-i="a"></label></div><div class="presets"><button data-p="5,5,2">Wt 5 · inviate 1–5 · ACK 2</button><button data-p="3,3,3">Wt 3 · inviate 1–3 · ACK 3</button><button data-p="5,11,8">Wt 5 · inviate fino a 11 · ACK 8</button></div><div class="win" data-o="win"></div><div class="legend"><span><i class="lg" style="background:var(--oks);border-color:var(--ok)"></i>confermata</span><span><i class="lg" style="background:var(--ls);border-color:var(--lc)"></i>inviata, in attesa</span><span><i class="lg c" style="border-color:var(--lc)"></i>posso inviarla ora</span></div><p class="note" data-o="t"></p></div>`);
+  const draw=()=>{const Wt=+w.querySelector('[data-i=w]').value, s=+w.querySelector('[data-i=s]').value, a=+w.querySelector('[data-i=a]').value;
+    const hi=a+Wt-1, top=Math.max(hi,s)+3; let h=''; const can=[];
+    for(let i=Math.max(0,Math.min(a,s)-3);i<=top;i++){let c='out'; if(i<a)c='ack'; else if(i<=s&&i<=hi)c='sent'; else if(i<=hi){c='can';can.push(i);} h+=`<span class="${c}">${i}</span>`;}
+    w.querySelector('[data-o=win]').innerHTML=h;
+    w.querySelector('[data-o=t]').innerHTML=`ACK ${a} conferma tutto fino a ${a-1}. La finestra va da <b>${a}</b> a <b>${hi}</b>. ${can.length?`Senza attendere il timeout posso inviare: <b>${can.join(', ')}</b>.`:'Non posso inviare nulla di nuovo: aspetto altri ACK o il timeout.'}`;};
+  w.querySelectorAll('input').forEach(i=>i.oninput=draw);
+  w.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const v=b.dataset.p.split(',');['w','s','a'].forEach((k,i)=>w.querySelector(`[data-i=${k}]`).value=v[i]);draw();});
+  draw(); root.append(w);
+};
+
+/* --- numerazione ARQ --- */
+W.arqnum = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Prova: il protocollo funziona?</div><div class="ctl"><label>Protocollo<select data-i="p"><option value="sw">Stop-and-Wait</option><option value="gbn" selected>Go-Back-N</option><option value="sr">Selective Repeat</option></select></label><label>Bit di numerazione k<input type="number" value="3" min="1" max="10" data-i="k"></label><label>Wt<input type="number" value="7" min="1" data-i="wt"></label><label>Wr<input type="number" value="1" min="1" data-i="wr"></label></div><div class="out" data-o="o"></div><p class="note" data-o="t"></p></div>`);
+  const draw=()=>{const p=w.querySelector('[data-i=p]').value, k=+w.querySelector('[data-i=k]').value; let wt=+w.querySelector('[data-i=wt]').value, wr=+w.querySelector('[data-i=wr]').value;
+    if(p==='sw'){wt=1;wr=1;} if(p==='gbn'){wr=1;}
+    w.querySelector('[data-i=wt]').disabled=p==='sw'; w.querySelector('[data-i=wr]').disabled=p!=='sr';
+    const N=2**k; let ok, rule, kmin;
+    if(p==='sw'){ok=k>=1;rule='Stop-and-Wait: basta 1 bit (Wt = Wr = 1).';kmin=1;}
+    else if(p==='gbn'){ok=wt<=N-1;rule='Go-Back-N: Wt ≤ 2^k − 1, cioè k ≥ log₂(Wt + 1).';kmin=Math.ceil(Math.log2(wt+1));}
+    else {ok=wt+wr<=N;rule='Selective Repeat: Wt + Wr ≤ 2^k.';kmin=Math.ceil(Math.log2(wt+wr));}
+    w.querySelector('[data-o=o]').innerHTML=`<div><span>Numeri disponibili 2^k</span><b>${N}</b></div><div><span>Usati Wt + Wr</span><b>${wt+wr}</b></div><div><span>Funziona?</span><b class="${ok?'okc':'noc'}">${ok?'sì':'no'}</b></div><div><span>k minimo</span><b>${Math.max(1,kmin)}</b></div>`;
+    w.querySelector('[data-o=t]').textContent=rule;};
+  w.querySelectorAll('input,select').forEach(i=>i.oninput=draw); draw(); root.append(w);
+};
+
+/* --- efficienza finestra --- */
+W.arqeff = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Prova: efficienza</div><div class="ctl"><label>Finestra Wt<input type="number" value="4" min="1" data-i="w"></label><label>PDU (bit)<input type="number" value="8000" min="1" data-i="l"></label><label>Velocità (Mbit/s)<input type="number" value="10" min="0.001" step="any" data-i="c"></label><label>Propagazione tp (ms)<input type="number" value="1" min="0" step="any" data-i="p"></label></div><div class="out" data-o="o"></div><p class="note muted">Prova a moltiplicare la velocità per 10 lasciando la finestra uguale: l’efficienza crolla.</p></div>`);
+  const draw=()=>{const Wt=+w.querySelector('[data-i=w]').value, L=+w.querySelector('[data-i=l]').value, C=+w.querySelector('[data-i=c]').value*1e6, tp=+w.querySelector('[data-i=p]').value/1e3;
+    const tx=L/C, eta=Math.min(1,Wt*tx/(tx+2*tp)), need=Math.ceil((tx+2*tp)/tx);
+    w.querySelector('[data-o=o]').innerHTML=`<div><span>tx</span><b>${fmtT(tx)}</b></div><div><span>Andata e ritorno tx + 2tp</span><b>${fmtT(tx+2*tp)}</b></div><div><span>Efficienza</span><b>${fmt(eta*100,1)}%</b></div><div><span>Finestra per il 100%</span><b>${need}</b></div><div><span>Throughput</span><b>${fmt(eta*C/1e6,2)} Mbit/s</b></div>`;};
+  w.querySelectorAll('input').forEach(i=>i.oninput=draw); draw(); root.append(w);
+};
+
+/* --- indirizzi IP --- */
+const ip2n=s=>{const p=s.trim().split('.').map(Number); if(p.length!==4||p.some(x=>!Number.isInteger(x)||x<0||x>255))return null; return ((p[0]<<24)>>>0)+(p[1]<<16)+(p[2]<<8)+p[3];};
+const n2ip=n=>[24,16,8,0].map(s=>(n>>>s)&255).join('.');
+const maskOf=p=>p===0?0:((0xFFFFFFFF<<(32-p))>>>0);
+const parseCIDR=(s)=>{const m=s.trim().match(/^([\d.]+)\s*\/\s*(\d+)$/); if(!m)return null; const a=ip2n(m[1]),p=+m[2]; if(a===null||p<0||p>32)return null; return {a,p};};
+const clsOf=a=>{const f=a>>>24; return f<128?'A (/8)':f<192?'B (/16)':f<224?'C (/24)':f<240?'D (multicast)':'E';};
+W.subnet = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Calcolatore di sottorete</div><div class="ctl"><label>Indirizzo / prefisso<input type="text" value="130.192.40.1/24" data-i="a" style="width:190px"></label><label>Secondo host (facoltativo)<input type="text" value="130.192.40.200" data-i="b" style="width:160px"></label></div><div class="presets"><button data-p="130.192.40.1/24|130.192.40.200">due host /24</button><button data-p="121.8.2.5/8|">121.8.2.5 con 255.0.0.0</button><button data-p="10.0.0.1/25|">maschera 255.255.255.128</button><button data-p="130.192.2.0/24|">200 stazioni?</button><button data-p="10.0.0.0/23|">512 indirizzi</button></div><div class="out" data-o="o"></div><p class="note" data-o="t"></p></div>`);
+  const draw=()=>{const c=parseCIDR(w.querySelector('[data-i=a]').value); const o=w.querySelector('[data-o=o]'), t=w.querySelector('[data-o=t]');
+    if(!c){o.innerHTML='<div><span>Formato</span><b>a.b.c.d/n</b></div>';t.textContent='';return;}
+    const m=maskOf(c.p), net=(c.a&m)>>>0, bc=(net|(~m>>>0))>>>0, tot=2**(32-c.p), hosts=c.p>=31?(c.p===31?2:1):tot-2;
+    o.innerHTML=`<div><span>Maschera</span><b>${n2ip(m)}</b></div><div><span>Network ID (AND)</span><b>${n2ip(net)}/${c.p}</b></div><div><span>Broadcast</span><b>${n2ip(bc)}</b></div><div><span>Indirizzi totali</span><b>2^${32-c.p} = ${tot.toLocaleString('it-IT')}</b></div><div><span>Host utilizzabili</span><b>${hosts.toLocaleString('it-IT')}</b></div><div><span>Classe (vecchio schema)</span><b>${clsOf(c.a)}</b></div>`;
+    const bs=w.querySelector('[data-i=b]').value.trim(); let txt=c.a===net?`L’indirizzo inserito <b>è</b> un network ID valido. `:`L’indirizzo inserito non è un network ID (ha bit di host diversi da 0). `;
+    if(bs){const b=ip2n(bs); if(b===null) txt+='Il secondo host non è un indirizzo valido.'; else { const same=((b&m)>>>0)===net; txt+= same?`${bs} è <b>nella stessa rete</b>: i due host si parlano <b>direttamente</b> (con ARP), senza router.`:`${bs} è <b>in un’altra rete</b>: serve il router.`; }}
+    t.innerHTML=txt;};
+  w.querySelectorAll('input').forEach(i=>i.oninput=draw);
+  w.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const [a,bb]=b.dataset.p.split('|'); w.querySelector('[data-i=a]').value=a; w.querySelector('[data-i=b]').value=bb; draw();});
+  draw(); root.append(w);
+};
+W.netid = (root)=>{
+  const w=el(`<div class="w"><div class="wt">Prova: network ID valido?</div><div class="ctl"><label>Candidato<input type="text" value="130.192.55.0/16" data-i="a" style="width:190px"></label></div><div class="presets"><button data-p="130.192.55.0/16">130.192.55.0/16</button><button data-p="192.168.16.0/16">192.168.16.0/16</button><button data-p="192.168.16.0/20">192.168.16.0/20</button><button data-p="10.0.0.0/8">10.0.0.0/8</button></div><div class="bits" data-o="b"></div><p class="note" data-o="t"></p></div>`);
+  const draw=()=>{const c=parseCIDR(w.querySelector('[data-i=a]').value); if(!c){w.querySelector('[data-o=t]').textContent='Formato: a.b.c.d/n';w.querySelector('[data-o=b]').innerHTML='';return;}
+    const bin=c.a.toString(2).padStart(32,'0'); let h='', bad=0; for(let i=0;i<32;i++){ if(i&&i%8===0)h+=' . '; const isH=i>=c.p; if(isH&&bin[i]==='1')bad++; h+=`<span class="${isH?(bin[i]==='1'?'h':''):'n'}">${bin[i]}</span>`;}
+    w.querySelector('[data-o=b]').innerHTML=h;
+    w.querySelector('[data-o=t]').innerHTML= bad?`<b class="noc">Non è un network ID</b>: ci sono ${bad} bit a 1 nella parte host (in rosso). Il network ID corretto sarebbe ${n2ip((c.a&maskOf(c.p))>>>0)}/${c.p}.`:`<b class="okc">È un network ID valido</b>: tutti i bit dopo i primi ${c.p} sono 0.`;};
+  w.querySelector('input').oninput=draw;
+  w.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{w.querySelector('[data-i=a]').value=b.dataset.p;draw();});
+  draw(); root.append(w);
+};
+W.lpm = (root)=>{
+  const E=['0.0.0.0/0','130.192.14.128/25','130.192.0.0/16','130.192.15.128/25'];
+  const w=el(`<div class="w"><div class="wt">Prova: longest prefix match</div><div class="ctl"><label>Destinazione<input type="text" value="130.192.15.200" data-i="d" style="width:170px"></label></div><div class="tbl-wrap"><table class="t" style="min-width:340px"><thead><tr><th>Riga della tabella</th><th>Prefisso</th><th>Coincide?</th></tr></thead><tbody data-o="tb"></tbody></table></div><p class="note" data-o="t"></p></div>`);
+  const draw=()=>{const d=ip2n(w.querySelector('[data-i=d]').value); if(d===null){w.querySelector('[data-o=t]').textContent='Indirizzo non valido.';return;}
+    let best=-1,bi=-1; const rows=E.map((e,i)=>{const c=parseCIDR(e), m=maskOf(c.p), hit=((d&m)>>>0)===((c.a&m)>>>0); if(hit&&c.p>best){best=c.p;bi=i;} return {e,p:c.p,hit};});
+    w.querySelector('[data-o=tb]').innerHTML=rows.map((r,i)=>`<tr style="${i===bi?'background:var(--retes)':''}"><td class="mono">${r.e}${i===bi?' ← scelta':''}</td><td>/${r.p}</td><td class="${r.hit?'okc':'noc'}">${r.hit?'sì':'no'}</td></tr>`).join('');
+    w.querySelector('[data-o=t]').innerHTML=`Tra le righe che coincidono vince quella con il prefisso più lungo: <b>${E[bi]}</b>. La riga 0.0.0.0/0 (default) coincide sempre ma è la meno specifica.`;};
+  w.querySelector('input').oninput=draw; draw(); root.append(w);
+};
+
+/* --- finestra di congestione TCP --- */
+W.cwnd = (root)=>{
+  let S;
+  const reset=()=>{S={c:1,th:16,ph:'slow start',h:[{c:1,th:16,e:'inizio'}],msg:'La connessione parte con cwnd = 1 MSS, in slow start. Soglia iniziale 16.'};};
+  const w=el(`<div class="w"><div class="wt">Simulatore della finestra di congestione (TCP Reno)</div><div class="ctl"><button class="btn pri" data-a="rtt">Arrivano gli ACK di un RTT</button><button class="btn" data-a="dup">3 ACK duplicati</button><button class="btn" data-a="to">Timeout</button><button class="btn" data-a="reset">Ricomincia</button><label>rwnd del ricevitore<input type="number" value="40" min="1" data-i="rw"></label></div><div data-o="svg"></div><div class="out" data-o="o"></div><p class="note" data-o="t"></p></div>`);
+  const draw=()=>{const rw=+w.querySelector('[data-i=rw]').value||1; const H=S.h; const n=Math.max(H.length,12);
+    const mx=Math.max(20,...H.map(x=>Math.max(x.c,x.th)))+4; const X=i=>40+i*(440/(n-1||1)), Y=v=>180-v/mx*165;
+    let s=`<svg viewBox="0 0 500 210">`; for(let v=0;v<=mx;v+=Math.ceil(mx/5)){s+=`<line x1="40" x2="480" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="34" y="${Y(v)+4}" font-size="10" text-anchor="end" fill="var(--muted)">${v}</text>`;}
+    if(rw<mx) s+=`<line x1="40" x2="480" y1="${Y(rw)}" y2="${Y(rw)}" stroke="var(--fis)" stroke-dasharray="6 3"/><text x="478" y="${Y(rw)-4}" font-size="10" text-anchor="end" fill="var(--fis)">rwnd ${rw}</text>`;
+    let pth='',pc=''; H.forEach((x,i)=>{pth+=(i?'L':'M')+X(i)+' '+Y(x.th)+' '; pc+=(i?'L':'M')+X(i)+' '+Y(x.c)+' ';});
+    s+=`<path d="${pth}" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/><path d="${pc}" fill="none" stroke="var(--tra)" stroke-width="2.6"/>`;
+    H.forEach((x,i)=>{const col=x.e==='timeout'?'var(--no)':x.e==='3 dup'?'var(--mid)':'var(--tra)'; s+=`<circle cx="${X(i)}" cy="${Y(x.c)}" r="${x.e==='timeout'||x.e==='3 dup'?5:3.2}" fill="${col}"/>`;});
+    s+=`<text x="44" y="14" font-size="10.5" fill="var(--tra)">cwnd</text><text x="90" y="14" font-size="10.5" fill="var(--muted)">- - soglia</text><text x="480" y="200" font-size="10" text-anchor="end" fill="var(--muted)">eventi →</text></svg>`;
+    w.querySelector('[data-o=svg]').innerHTML=s;
+    w.querySelector('[data-o=o]').innerHTML=`<div><span>cwnd</span><b>${S.c}</b></div><div><span>Soglia</span><b>${S.th}</b></div><div><span>Fase</span><b>${S.ph}</b></div><div><span>Finestra effettiva min(cwnd, rwnd)</span><b>${Math.min(S.c,rw)}</b></div>`;
+    w.querySelector('[data-o=t]').innerHTML=md(S.msg);};
+  const act=(a)=>{
+    if(a==='reset'){reset();}
+    else if(a==='rtt'){ if(S.ph==='slow start'){const old=S.c; S.c=Math.min(S.c*2,S.th); if(S.c>=S.th){S.ph='congestion avoidance'; S.msg=`Slow start: +1 per ogni ACK, quindi da ${old} a ${S.c}. Raggiunta la soglia: si passa a **congestion avoidance**.`;} else S.msg=`Slow start: +1 segmento per ogni ACK. ${old} ACK → cwnd da ${old} a **${S.c}** (raddoppia in un RTT).`;}
+      else {S.c+=1; S.msg=`Congestion avoidance: **+1 segmento per RTT** (crescita lineare). cwnd = ${S.c}.`;}
+      S.h.push({c:S.c,th:S.th,e:'rtt'});}
+    else if(a==='dup'){const old=S.c; S.th=Math.max(2,Math.floor(S.c/2)); S.c=S.th; S.ph='congestion avoidance'; S.msg=`**Tre ACK duplicati**: perdita lieve. Soglia = metà di ${old} = ${S.th}; cwnd portata **al valore della soglia** (${S.c}); si resta in congestion avoidance.`; S.h.push({c:S.c,th:S.th,e:'3 dup'});}
+    else if(a==='to'){const old=S.c; S.th=Math.max(2,Math.floor(S.c/2)); S.c=1; S.ph='slow start'; S.msg=`**Timeout**: segnale grave. Soglia = metà di ${old} = ${S.th}; cwnd torna a **1 segmento**; si riparte in slow start.`; S.h.push({c:S.c,th:S.th,e:'timeout'});}
+    if(S.h.length>22) S.h.shift(); draw();};
+  reset(); w.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a)); w.querySelector('[data-i=rw]').oninput=draw; draw(); root.append(w);
+};
+
+/* --- sequenze passo per passo --- */
+const L_ = (c,t,v,s)=>({c,t,v,s});
+const SEQ = {
+ arp:{actors:['Host A · 192.168.1.20','Switch','Host B · 192.168.1.1'],steps:[
+   {f:0,to:1,t:'ARP Request',lay:[L_('coll','Trama Ethernet','dst ff:ff:ff:ff:ff:ff (broadcast) · src MAC A · type ARP')],in:L_('rete','ARP Request','“Chi ha 192.168.1.1? Lo dica a 192.168.1.20”'),n:'A conosce l’IP di B (stessa rete) ma non il suo MAC. Niente IP e niente UDP: ARP sta direttamente nella trama.'},
+   {f:1,to:2,t:'inoltro broadcast',lay:[L_('coll','Trama Ethernet','invariata, ripetuta su tutte le porte')],in:L_('rete','ARP Request','uguale'),n:'Lo switch inoltra la richiesta broadcast **su tutte le porte tranne quella d’arrivo**. Tutti la ricevono, ma risponde solo chi ha quell’IP.'},
+   {f:2,to:0,t:'ARP Reply',lay:[L_('coll','Trama Ethernet','dst MAC A (unicast) · src MAC B')],in:L_('rete','ARP Reply','“192.168.1.1 è aa:bb:cc:00:11:22”'),n:'B risponde in unicast. A salva la coppia IP–MAC nella sua cache ARP e da ora può mandare trame a B.'}]},
+ tcp3:{actors:['Client','Server'],steps:[
+   {f:0,to:1,t:'SYN',lay:[L_('rete','Datagram IP','client → server'),L_('tra','Segmento TCP','porta 51000 → 80 · SYN · seq = x')],in:null,n:'Il client chiede di aprire la connessione e sceglie il suo numero di sequenza iniziale x.'},
+   {f:1,to:0,t:'SYN + ACK',lay:[L_('rete','Datagram IP','server → client'),L_('tra','Segmento TCP','80 → 51000 · SYN, ACK · seq = y · ack = x+1')],in:null,n:'Il server accetta, sceglie il suo y e conferma: ack = x+1 è il prossimo byte che si aspetta.'},
+   {f:0,to:1,t:'ACK',lay:[L_('rete','Datagram IP','client → server'),L_('tra','Segmento TCP','ACK · ack = y+1')],in:null,n:'Il client conferma. La connessione è aperta in entrambe le direzioni.'},
+   {f:0,to:1,t:'dati',lay:[L_('rete','Datagram IP','client → server'),L_('tra','Segmento TCP','seq = x+1 · ack = y+1 · window = rwnd')],in:L_('app','HTTP GET','richiesta della pagina'),n:'Ora viaggiano i dati. Ogni segmento porta seq (primo byte) e ack (prossimo byte atteso), più la finestra del ricevitore.'},
+   {f:0,to:1,t:'FIN',lay:[L_('rete','Datagram IP',''),L_('tra','Segmento TCP','FIN')],in:null,n:'La chiusura usa il flag FIN, confermato da un ACK, in ciascuna direzione.'}]},
+ mail:{actors:['Alice (client)','Server di Alice','Server di Bob','Bob (client)'],steps:[
+   {f:0,to:1,t:'SMTP',lay:[L_('tra','TCP','porta 25')],in:L_('app','SMTP','MAIL FROM alice · RCPT TO bob · messaggio con parti MIME'),n:'Il client di Alice consegna il messaggio in uscita al suo server con SMTP. MIME permette di includere allegati con codifiche diverse.'},
+   {f:1,to:2,t:'SMTP',lay:[L_('tra','TCP','porta 25')],in:L_('app','SMTP','MAIL FROM alice …'),n:'Il server di Alice trasferisce il messaggio al server di Bob, sempre con SMTP, comunicandogli chi è il mittente.'},
+   {f:3,to:2,t:'POP3',lay:[L_('tra','TCP','porta 110')],in:L_('app','POP3','USER, PASS, RETR'),n:'Bob si collega al suo server e scarica i messaggi sul PC con POP3.'}]},
+ dns:{actors:['Host','DNS locale','Root','TLD .it','Autoritativo polito.it'],steps:[
+   {f:0,to:1,t:'query',lay:[L_('rete','IP','host → DNS locale'),L_('tra','UDP','porta 53')],in:L_('app','DNS query','A? www.polito.it'),n:'L’applicazione chiede l’IP di un nome. La richiesta va al DNS locale, su UDP porta 53.'},
+   {f:1,to:2,t:'query',lay:[L_('tra','UDP','53')],in:L_('app','DNS','A? www.polito.it'),n:'Il nome non è in cache: il DNS locale parte dalla cima della gerarchia, un root server.'},
+   {f:2,to:1,t:'rinvio',lay:[L_('tra','UDP','53')],in:L_('app','DNS','chiedi al server di .it'),n:'Il root non conosce il nome ma sa chi gestisce .it: subito sotto il root ci sono i TLD.'},
+   {f:1,to:3,t:'query',lay:[L_('tra','UDP','53')],in:L_('app','DNS','A? www.polito.it'),n:'Il DNS locale chiede al server TLD di .it.'},
+   {f:3,to:1,t:'rinvio',lay:[L_('tra','UDP','53')],in:L_('app','DNS','NS di polito.it'),n:'Il TLD indica il server autoritativo della zona polito.it.'},
+   {f:1,to:4,t:'query',lay:[L_('tra','UDP','53')],in:L_('app','DNS','A? www.polito.it'),n:'Domanda al server autoritativo, responsabile del naming di quella zona.'},
+   {f:4,to:1,t:'risposta',lay:[L_('tra','UDP','53')],in:L_('app','DNS','record A: 130.192.x.x'),n:'Il server autoritativo risponde con il record A.'},
+   {f:1,to:0,t:'risposta',lay:[L_('tra','UDP','53')],in:L_('app','DNS','www.polito.it = 130.192.x.x'),n:'Il DNS locale risponde all’host e mette la risposta in cache: la prossima volta non servirà risalire la gerarchia.'}]},
+ dhcp:{actors:['Client (senza IP)','Server DHCP'],steps:[
+   {f:0,to:1,t:'Discover',lay:[L_('coll','Ethernet','dst ff:ff:ff:ff:ff:ff'),L_('rete','IP','0.0.0.0 → 255.255.255.255'),L_('tra','UDP','68 → 67')],in:L_('app','DHCP Discover','“C’è un server DHCP?”'),n:'Il client non ha un indirizzo: usa 0.0.0.0 come sorgente e il **limited broadcast 255.255.255.255** come destinazione.'},
+   {f:1,to:0,t:'Offer',lay:[L_('coll','Ethernet',''),L_('rete','IP','server → 255.255.255.255'),L_('tra','UDP','67 → 68')],in:L_('app','DHCP Offer','“Ti propongo 192.168.1.20”'),n:'Il server propone un indirizzo. Attenzione: qui l’IP è solo **offerto**, non ancora assegnato. Se ci sono più server, arrivano più offerte.'},
+   {f:0,to:1,t:'Request',lay:[L_('coll','Ethernet','broadcast'),L_('rete','IP','0.0.0.0 → 255.255.255.255'),L_('tra','UDP','68 → 67')],in:L_('app','DHCP Request','“Accetto l’offerta di questo server”'),n:'Il client sceglie un’offerta e la richiede, ancora in broadcast così anche gli altri server sanno di essere stati scartati.'},
+   {f:1,to:0,t:'Ack',lay:[L_('coll','Ethernet',''),L_('rete','IP','server → client'),L_('tra','UDP','67 → 68')],in:L_('app','DHCP Ack','IP, maschera, router di default, DNS, durata'),n:'Solo ora l’indirizzo è assegnato. Il client ha tutto quello che serve per parlare con Internet: IP e maschera, router di default, DNS.'}]}
+};
+W.steps = (root,key)=>{
+  const D=SEQ[key]; let i=0;
+  const w=el(`<div class="w"><div class="wt">Passo per passo</div><div class="seqbar">${D.steps.map((s,k)=>`<button data-k="${k}">${k+1} · ${s.t}</button>`).join('')}</div><div class="seqgrid"><div data-o="svg" style="overflow-x:auto"></div><div style="display:grid;gap:10px;align-content:start"><div data-o="box"></div><p class="note" data-o="n"></p><div class="ctl"><button class="btn" data-a="-1">← Indietro</button><button class="btn pri" data-a="1">Avanti →</button></div></div></div></div>`);
+  const draw=()=>{const A=D.actors.length, cw=Math.max(110,Math.min(150,560/A)), Wd=cw*A, rh=30, Hd=50+D.steps.length*rh;
+    let s=`<svg viewBox="0 0 ${Wd} ${Hd}" style="min-width:${Math.min(Wd,420)}px">`;
+    D.actors.forEach((a,k)=>{const x=cw*k+cw/2; const parts=a.split(' · '); s+=`<line x1="${x}" x2="${x}" y1="36" y2="${Hd-6}" stroke="var(--line)" stroke-width="1.5"/><text x="${x}" y="14" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">${parts[0]}</text>${parts[1]?`<text x="${x}" y="27" text-anchor="middle" font-size="9.5" fill="var(--muted)">${parts[1]}</text>`:''}`;});
+    D.steps.forEach((st,k)=>{const y=50+k*rh, x1=cw*st.f+cw/2, x2=cw*st.to+cw/2, on=k===i, past=k<i; const col=on?'var(--lc)':past?'var(--muted)':'var(--line)'; const dir=x2>x1?1:-1;
+      s+=`<line x1="${x1}" x2="${x2-dir*6}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="${on?2.4:1.4}"/><path d="M${x2} ${y} l${-dir*8} -4 v8 z" fill="${col}"/><text x="${(x1+x2)/2}" y="${y-5}" text-anchor="middle" font-size="10" fill="${on?'var(--ink)':'var(--muted)'}" font-weight="${on?600:400}">${st.t}</text>`;});
+    s+='</svg>'; w.querySelector('[data-o=svg]').innerHTML=s;
+    const st=D.steps[i]; const inner= st.in?`<div class="box" style="color:var(--${st.in.c});background:var(--${st.in.c}s)"><div class="lbl"><span>${st.in.t}</span></div><div class="val">${st.in.v}</div></div>`:'<div class="payload">nessun dato applicativo</div>';
+    w.querySelector('[data-o=box]').innerHTML=boxHTML(st.lay,inner); w.querySelector('[data-o=n]').innerHTML=md(st.n);
+    w.querySelectorAll('.seqbar button').forEach(b=>b.classList.toggle('on',+b.dataset.k===i));};
+  w.querySelectorAll('.seqbar button').forEach(b=>b.onclick=()=>{i=+b.dataset.k;draw();});
+  w.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{i=Math.max(0,Math.min(D.steps.length-1,i+ +b.dataset.a));draw();});
+  draw(); root.append(w);
+};
+
+/* ================= MAPPA E MOTORE ================= */
+const LAYNAME={fond:'Fondamenti',app:'Livello 7 · Applicazione',tra:'Livello 4 · Trasporto',rete:'Livello 3 · Rete',coll:'Livello 2 · Collegamento',fis:'Livello 1 · Fisico'};
+const BANDS=[
+  {id:'fond',y:8,h:66,t:'FONDAMENTI'},
+  {id:'app',y:84,h:80,t:'L7 · APPLICAZIONE'},
+  {id:'tra',y:174,h:72,t:'L4 · TRASPORTO'},
+  {id:'rete',y:256,h:80,t:'L3 · RETE'},
+  {id:'coll',y:346,h:80,t:'L2 · COLLEGAMENTO'},
+  {id:'fis',y:436,h:72,t:'L1 · FISICO'}];
+const bandY=id=>{const b=BANDS.find(b=>b.id===id); return b.y+b.h/2+6;};
+const NODES=[
+  ['osi','Modello OSI','fond',130,'c'],['commut','Commutazione','fond',310,'c'],['topo','Topologie','fond',490,'c'],['ritardi','Ritardi','fond',670,'c'],['servizi','Servizi e QoS','fond',850,'c'],
+  ['http','HTTP','app',75,'p'],['mail','Posta','app',196,'p'],['bgp','BGP','app',317,'p'],['apparch','Client/P2P','app',438,'c'],['dns','DNS','app',559,'p'],['dhcp','DHCP','app',680,'p'],['rip','RIP','app',801,'p'],['media','Multimedia','app',922,'c'],
+  ['tcp','TCP','tra',250,'p'],['udp','UDP','tra',620,'p'],['ospf','OSPF','tra',880,'p'],
+  ['indirizzi','Indirizzi IP','rete',80,'c'],['router','Router','rete',205,'c'],['ip','IP','rete',400,'p'],['icmp','ICMP','rete',560,'p'],['nat','NAT','rete',710,'c'],['arp','ARP','rete',880,'p'],
+  ['switch','Switch/Bridge','coll',65,'c'],['llc','LLC 802.2','coll',180,'p'],['ethernet','Ethernet','coll',300,'p'],['wifi','WiFi 802.11','coll',420,'p'],['ppp','PPP','coll',540,'p'],['mac','ALOHA/CSMA','coll',660,'c'],['arq','Finestre ARQ','coll',780,'c'],['lapb','LaPB/F.Relay','coll',900,'p'],
+  ['mezzi','Mezzi','fis',110,'c'],['codifiche','Codifiche','fis',266,'c'],['modulazione','Modulazione','fis',422,'c'],['mux','Multiplazione','fis',578,'c'],['accesso','Reti d’accesso','fis',734,'c'],['ad','A/D','fis',890,'c']
+].map(([id,l,b,x,k])=>({id,l,b,x,k,y:bandY(b)}));
+const NODE=Object.fromEntries(NODES.map(n=>[n.id,n]));
+const EDGES=[['http','tcp'],['mail','tcp'],['bgp','tcp'],['dns','udp'],['dns','tcp',1],['dhcp','udp'],['rip','udp'],['media','udp'],['media','tcp',1],
+  ['tcp','ip'],['udp','ip'],['ospf','ip'],['icmp','ip'],['ip','ethernet'],['ip','wifi'],['ip','ppp'],['arp','ethernet'],['llc','ethernet']];
+const RELraw={ip:['indirizzi','router','nat','arp'],indirizzi:['dhcp','router'],router:['ospf','rip','bgp','nat','arp','topo'],arp:['switch','indirizzi'],dhcp:['dns'],
+  ethernet:['mac','switch','codifiche','mezzi'],wifi:['mac','modulazione'],mac:['mux'],arq:['tcp','lapb'],lapb:['commut'],tcp:['udp'],commut:['ip','ritardi'],
+  media:['servizi','http'],mux:['accesso','commut'],accesso:['mezzi'],osi:['ip','tcp','arp','dns'],llc:['wifi']};
+const REL={}; Object.entries(RELraw).forEach(([a,l])=>l.forEach(b=>{(REL[a]=REL[a]||new Set()).add(b);(REL[b]=REL[b]||new Set()).add(a);}));
+const NW=104, NH=30;
+
+/* --- testo con [[link]] e **grassetto** --- */
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function md(s){
+  return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g,(m,id,lab)=>{const p=PAGES[id]; if(!p) return lab||id; return `<button class="lk" data-go="${id}">${lab||p.t}</button>`;});
+}
+const kids=id=>Object.values(PAGES).filter(p=>p.par===id);
+const chain=id=>{const c=[]; let p=PAGES[id]; while(p){c.unshift(p); p=PAGES[p.par];} return c;};
+const layOf=id=>{for(const p of chain(id).reverse()){ if(p.lay) return p.lay; } return 'fond';};
+const nodeOf=id=>{for(const p of chain(id).reverse()){ if(NODE[p.id]) return p.id; } return null;};
+const desc=id=>kids(id).reduce((a,k)=>a+1+desc(k.id),0);
+
+/* --- memoria per-visitatore --- */
+let SEEN=new Set();
+const toQ=(o)=>{try{parent.postMessage(Object.assign({qzMap:1},o),'*');}catch(e){}};
+const saveSeen=()=>{ if(CUR) toQ({type:'seen',id:CUR}); };
+
+/* --- disegno del grafo --- */
+const G=document.getElementById('g');
+function drawGraph(){
+  let s='<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker><marker id="arh" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--ink)"/></marker></defs>';
+  BANDS.forEach(b=>{s+=`<g class="band" data-go="${b.id}" tabindex="0" role="button" aria-label="${LAYNAME[b.id]}"><rect x="4" y="${b.y}" width="992" height="${b.h}" rx="10" fill="var(--${b.id}s)"/><text x="16" y="${b.y+15}" font-size="10.5" letter-spacing=".06em" fill="var(--${b.id})" font-weight="600">${b.t} ›</text></g>`;});
+  s+='<g id="rels"></g>';
+  EDGES.forEach(([a,b,d])=>{const A=NODE[a],B=NODE[b]; let p;
+    if(A.y===B.y){const dir=B.x<A.x?-1:1; p=`M${A.x+dir*NW/2} ${A.y} L${B.x-dir*(NW/2+3)} ${B.y}`;}
+    else {const y1=A.y+NH/2, y2=B.y-NH/2-3, my=(y1+y2)/2; p=`M${A.x} ${y1} C${A.x} ${my} ${B.x} ${my} ${B.x} ${y2}`;}
+    s+=`<path class="edge${d?' dash':''}" data-a="${a}" data-b="${b}" d="${p}" marker-end="url(#ar)"/>`;});
+  NODES.forEach(n=>{s+=`<g class="node" data-go="${n.id}" data-n="${n.id}" tabindex="0" role="button" aria-label="${n.l}" transform="translate(${n.x-NW/2} ${n.y-NH/2})"><rect width="${NW}" height="${NH}" rx="7" fill="var(--surface)" stroke="var(--${n.b})" stroke-width="1.6" ${n.k==='c'?'stroke-dasharray="5 3"':''}/><text x="${NW/2}" y="19.5" text-anchor="middle" font-size="12" font-weight="600" fill="var(--${n.b})">${n.l}</text><circle class="seen" cx="${NW-7}" cy="7" r="3.2" visibility="hidden"/></g>`;});
+  G.innerHTML=s;
+  G.querySelectorAll('[data-go]').forEach(g=>{g.addEventListener('click',()=>go(g.dataset.go,true)); g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(g.dataset.go,true);}});});
+  G.querySelectorAll('.node').forEach(g=>{g.addEventListener('mouseenter',()=>focusNode(g.dataset.n,true)); g.addEventListener('mouseleave',()=>focusNode(nodeOf(CUR),false));});
+}
+function focusNode(id,hover){
+  G.classList.toggle('focus',!!id);
+  const hot=new Set(id?[id]:[]);
+  G.querySelectorAll('.edge').forEach(e=>{const h=id&&(e.dataset.a===id||e.dataset.b===id); e.classList.toggle('hot',!!h); e.setAttribute('marker-end',h?'url(#arh)':'url(#ar)'); if(h){hot.add(e.dataset.a);hot.add(e.dataset.b);}});
+  const rel=id&&REL[id]?[...REL[id]]:[];
+  let r=''; if(id){const A=NODE[id]; rel.forEach(b=>{const B=NODE[b]; if(!B) return; const mx=(A.x+B.x)/2, my=(A.y+B.y)/2 - (A.y===B.y?28:0); r+=`<path class="rel" d="M${A.x} ${A.y} Q${mx} ${my} ${B.x} ${B.y}"/>`;});}
+  G.querySelector('#rels').innerHTML=r;
+  G.querySelectorAll('.node').forEach(g=>{g.classList.toggle('hot',hot.has(g.dataset.n)); g.classList.toggle('relhot',rel.includes(g.dataset.n)); g.classList.toggle('cur',g.dataset.n===nodeOf(CUR));});
+  const hint=document.getElementById('hint'); const n=id&&NODE[id];
+  if(n){const down=EDGES.filter(e=>e[0]===id).map(e=>NODE[e[1]].l), up=EDGES.filter(e=>e[1]===id).map(e=>NODE[e[0]].l);
+    hint.innerHTML=`<b>${n.l}</b> · ${LAYNAME[n.b]}${down.length?` · viaggia dentro: ${down.join(', ')}`:''}${up.length?` · trasporta: ${up.join(', ')}`:''}${rel.length?` · collegato a: ${rel.map(x=>NODE[x]?NODE[x].l:x).join(', ')}`:''}`;}
+  else hint.textContent='Passa sopra un nodo per vedere i suoi collegamenti; cliccalo per aprire la scheda.';
+}
+function markSeen(){G.querySelectorAll('.node').forEach(g=>{const id=g.dataset.n; const all=[id,...allDesc(id)]; const any=all.some(x=>SEEN.has(x)); g.querySelector('.seen').setAttribute('visibility',any?'visible':'hidden');});
+  const tot=Object.keys(PAGES).length, s=[...SEEN].filter(x=>PAGES[x]).length;
+  document.getElementById('prog').innerHTML=`<span class="bar"><i style="width:${s/tot*100}%"></i></span>${s} / ${tot} schede viste`;}
+const allDesc=id=>kids(id).flatMap(k=>[k.id,...allDesc(k.id)]);
+
+/* --- scheda --- */
+let CUR=null;
+const panel=document.getElementById('panel');
+function render(id){
+  const p=PAGES[id]; const lay=layOf(id); const ch=chain(id);
+  panel.style.setProperty('--lc',`var(--${lay})`); panel.style.setProperty('--ls',`var(--${lay}s)`);
+  let h=`<nav class="crumbs" aria-label="Percorso"><button data-go="">Mappa</button>${ch.map((c,i)=>`<span class="sep">›</span>${i===ch.length-1?`<span class="here">${c.t}</span>`:`<button data-go="${c.id}">${c.t}</button>`}`).join('')}${ch.length>1?`<button class="back" data-go="${p.par}">← su</button>`:''}</nav><div class="body">`;
+  h+=`<div class="phead"><span class="eyebrow">${p.eyebrow||LAYNAME[lay]}</span><h2>${p.t}</h2><p class="sum">${md(p.sum)}</p></div>`;
+  if(p.kv) h+=`<div class="kv">${p.kv.map(([k,v])=>`<div><span>${k}</span>${md(v)}</div>`).join('')}</div>`;
+  h+='<div data-blocks style="display:grid;gap:16px"></div>';
+  const K=kids(id);
+  if(id && !p.par){ /* pagina di livello: nodi della fascia */
+    const ns=NODES.filter(n=>n.b===id);
+    h+=`<div class="sect"><h3>Cosa si trova in questa fascia <small>${ns.length} nodi</small></h3><div class="kids">${ns.map(n=>kidCard(PAGES[n.id])).join('')}</div></div>`;
+    const extra=K.filter(k=>!NODE[k.id]); if(extra.length) h+=`<div class="sect"><h3>Schede di sintesi</h3><div class="kids">${extra.map(kidCard).join('')}</div></div>`;
+  } else if(K.length){ h+=`<div class="sect"><h3>Approfondisci <small>${K.length} ${K.length===1?'scheda':'schede'}</small></h3><div class="kids">${K.map(kidCard).join('')}</div></div>`; }
+  const n=NODE[id]; if(n){const rel=[...(REL[id]||[])], down=EDGES.filter(e=>e[0]===id).map(e=>e[1]), up=EDGES.filter(e=>e[1]===id).map(e=>e[0]);
+    const chip=x=>`<button class="chip" style="color:var(--${NODE[x].b})" data-go="${x}">${NODE[x].l}</button>`;
+    h+=`<div class="sect"><h3>Nella mappa</h3>${down.length?`<p class="muted" style="font-size:14px">Viaggia dentro</p><div class="chips">${down.map(chip).join('')}</div>`:''}${up.length?`<p class="muted" style="font-size:14px">Trasporta</p><div class="chips">${up.map(chip).join('')}</div>`:''}${rel.length?`<p class="muted" style="font-size:14px">Collegato a</p><div class="chips">${rel.map(chip).join('')}</div>`:''}</div>`;}
+  if(p.vf&&p.vf.length) h+=`<div class="sect"><h3>Vero o falso? <small>come nei quiz</small></h3><div class="vf">${p.vf.map((v,i)=>`<div class="vfi" data-v="${i}"><div class="row"><p class="st">${md(v[0])}</p><div class="btns"><button data-ans="1">Vero</button><button data-ans="0">Falso</button></div></div><p class="fb" hidden></p></div>`).join('')}</div></div>`;
+  const sib=p.par!==undefined?kids(p.par):[]; const si=sib.findIndex(x=>x.id===id);
+  if(si>=0&&sib.length>1){const pr=sib[si-1], nx=sib[si+1]; h+=`<div class="pn">${pr?`<button data-go="${pr.id}"><small>← precedente</small>${pr.t}</button>`:'<span></span>'}${nx?`<button data-go="${nx.id}" style="text-align:right"><small>successiva →</small>${nx.t}</button>`:''}</div>`;}
+  {const all=[...new Set([id,...allDesc(id)].flatMap(x=>PAGES[x].qz||[]))]; if(all.length) h+=`<div class="qzgo"><button type="button" data-quiz>Fai i quiz di questo argomento (${all.length})</button><small>Es. ${all.slice().sort((a,b)=>a-b).join(', ')}</small></div>`;}
+  h+='</div>'; panel.innerHTML=h;
+  const B=panel.querySelector('[data-blocks]');
+  (p.b||[]).forEach(bl=>B.append(block(bl)));
+  if(!B.children.length) B.remove();
+  panel.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go||null)));
+  {const qb=panel.querySelector('[data-quiz]'); if(qb) qb.onclick=()=>toQ({type:'quiz',title:p.t,ids:[...new Set([id,...allDesc(id)].flatMap(x=>PAGES[x].qz||[]))]});}
+  panel.querySelectorAll('.vfi').forEach(v=>v.querySelectorAll('[data-ans]').forEach(b=>b.onclick=()=>{const it=p.vf[+v.dataset.v]; const right=(b.dataset.ans==='1')===it[1]; v.classList.toggle('right',right); v.classList.toggle('wrong',!right); const fb=v.querySelector('.fb'); fb.hidden=false; fb.innerHTML=`<b>${right?'Giusto':'No'}: è ${it[1]?'vera':'falsa'}.</b> ${md(it[2]||'')}`;}));
+}
+function kidCard(k){const d=desc(k.id); return `<button class="kid" data-go="${k.id}"><b>${k.t}</b><span>${md(k.sum).replace(/<button[^>]*>|<\/button>/g,'')}</span>${d?`<span class="more">${d} ${d===1?'scheda':'schede'} dentro ›</span>`:''}${SEEN.has(k.id)?'<i class="chk" aria-label="già vista">✓</i>':''}</button>`;}
+function block(bl){
+  const [t,a,c]=bl; const d=document.createElement('div');
+  if(t==='p'){d.className='blk-p'; d.innerHTML=md(a);}
+  else if(t==='ul'){d.innerHTML=`<ul class="facts">${a.map(x=>`<li>${md(x)}</li>`).join('')}</ul>`;}
+  else if(t==='trap'){d.className='trap'; d.innerHTML=`<span class="lab">Trappola da quiz</span><span>${md(a)}</span>`;}
+  else if(t==='tip'){d.className='tip'; d.innerHTML=`<span class="lab">Da ricordare</span><span>${md(a)}</span>`;}
+  else if(t==='tbl'){d.className='tbl-wrap'; d.innerHTML=`<table class="t"><thead><tr>${a.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${c.map(r=>`<tr>${r.map(x=>`<td>${md(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;}
+  else if(t==='go'){d.innerHTML=`<button class="btn" style="border:1px solid var(--lc);background:var(--ls);border-radius:9px;padding:8px 14px;cursor:pointer;font-size:14px" data-go="${a}">Apri: ${PAGES[a].t} →</button>`;}
+  else if(t==='w'){ if(W[a]) W[a](d,c); }
+  return d;
+}
+
+/* --- vista iniziale (nessun nodo scelto) --- */
+function renderHome(){
+  panel.style.setProperty('--lc','var(--accent)'); panel.style.setProperty('--ls','var(--retes)');
+  const card=b=>{const ns=NODES.filter(n=>n.b===b.id); return `<button class="kid" data-go="${b.id}" style="border-left:4px solid var(--${b.id})"><b style="color:var(--${b.id})">${LAYNAME[b.id]}</b><span>${ns.map(n=>n.l).join(' · ')}</span></button>`;};
+  panel.innerHTML=`<nav class="crumbs"><span class="here">Mappa</span></nav><div class="body"><div class="phead"><span class="eyebrow">Da dove parto?</span><h2>Scegli una fascia o un nodo</h2><p class="sum">Ogni fascia è un livello. Dentro ci sono i protocolli (bordo pieno) e gli argomenti (bordo tratteggiato). Ogni scheda ha altre schede dentro, strumenti da provare e un vero o falso finale.</p></div><div class="kids">${BANDS.map(card).join('')}</div><div class="tip"><span class="lab">Consiglio</span><span>Usa la ricerca in alto quando una domanda ti chiede “a cosa serve X” e non ricordi dove sta: ti porta dritta alla scheda giusta.</span></div></div>`;
+  panel.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+}
+
+/* --- navigazione --- */
+function go(id,fromMap){
+  if(id&&!PAGES[id]) id=null;
+  CUR=id; if(id){SEEN.add(id); saveSeen();}
+  toQ({type:'nav',id:id||null});
+  id?render(id):renderHome(); focusNode(nodeOf(id),false); markSeen();
+  const h=id?'#'+id:' '; if(location.hash!==(id?'#'+id:'')) { try{history.replaceState(null,'',id?'#'+id:location.pathname+location.search);}catch(e){} }
+  const r=panel.getBoundingClientRect(); if(fromMap||r.top<0) panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+}
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1); if(h!==CUR&&PAGES[h]) go(h);});
+
+/* --- ricerca --- */
+const Q=document.getElementById('q'), RES=document.getElementById('res');
+const plain=p=>[p.t,p.sum,...(p.b||[]).flatMap(b=>typeof b[1]==='string'?[b[1]]:Array.isArray(b[1])?b[1].flat():[]),...(p.kv||[]).flat(),...((p.b||[]).filter(b=>b[0]==='tbl').flatMap(b=>b[2].flat()))].join(' ').replace(/\[\[[^|\]]+\|?([^\]]*)\]\]/g,'$1').replace(/\*\*/g,'');
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const IDX=Object.values(PAGES).map(p=>({p,t:norm(p.t),x:norm(plain(p))}));
+let sel=0, hits=[];
+function search(){const q=norm(Q.value.trim()); if(q.length<2){RES.hidden=true;return;}
+  hits=IDX.map(o=>({o,s:(o.t.includes(q)?10:0)+(o.t.startsWith(q)?5:0)+(o.x.split(q).length-1)})).filter(h=>h.s>0).sort((a,b)=>b.s-a.s).slice(0,8);
+  sel=0; RES.hidden=false;
+  RES.innerHTML=hits.length?hits.map((h,i)=>`<button data-go="${h.o.p.id}" class="${i===0?'sel':''}"><span>${h.o.p.t}</span><small>${chain(h.o.p.id).slice(0,-1).map(c=>c.t).join(' › ')||'livello'}</small></button>`).join(''):'<button disabled><span>Nessun risultato</span><small>prova con un’altra parola</small></button>';
+  RES.querySelectorAll('[data-go]').forEach(b=>b.onmousedown=e=>{e.preventDefault(); pick(b.dataset.go);});}
+function pick(id){RES.hidden=true; Q.value=''; Q.blur(); go(id,true);}
+Q.addEventListener('input',search);
+Q.addEventListener('keydown',e=>{ if(RES.hidden) return; const bs=[...RES.querySelectorAll('[data-go]')];
+  if(e.key==='ArrowDown'){e.preventDefault(); sel=Math.min(bs.length-1,sel+1);} else if(e.key==='ArrowUp'){e.preventDefault(); sel=Math.max(0,sel-1);} else if(e.key==='Enter'){e.preventDefault(); if(bs[sel]) pick(bs[sel].dataset.go); return;} else if(e.key==='Escape'){RES.hidden=true; return;}
+  bs.forEach((b,i)=>b.classList.toggle('sel',i===sel));});
+Q.addEventListener('blur',()=>setTimeout(()=>RES.hidden=true,150));
+
+drawGraph();
+CUR=null; renderHome(); focusNode(null,false); markSeen();
+const setTheme=t=>{ if(t==='light'||t==='dark') document.documentElement.setAttribute('data-theme',t); else document.documentElement.removeAttribute('data-theme'); };
+window.addEventListener('message',e=>{ if(e.source!==parent) return; const d=e.data||{}; if(!d.qzMap) return;
+  if(d.type==='init'){ setTheme(d.theme); SEEN=new Set(d.seen||[]); markSeen(); if(d.open&&PAGES[d.open]) go(d.open,true); else if(CUR) render(CUR); else renderHome(); }
+  else if(d.type==='theme') setTheme(d.theme);
+  else if(d.type==='seen'){ (d.seen||[]).forEach(x=>SEEN.add(x)); markSeen(); }
+  else if(d.type==='open'&&PAGES[d.open]) go(d.open,true);
+  else if(d.type==='home') go(null);
+});
+toQ({type:'ready'});
+
+</script>
+
+</body></html>

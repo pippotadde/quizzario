@@ -1,0 +1,36 @@
+// Start-up of the claude.ai build: styles, wiring of every screen (in the order the old
+// single script ran it), first render, then the test hook.
+import "./styles/app.css";
+import { S, save, pool, challengePick, initStore } from "./ui/store";
+import { QUIZ, BY, TOPICS, SCLINK, SCTODO, COURSE, CO_BY, CO_CHAPTERS } from "./ui/data";
+import { initTheme } from "./ui/theme";
+import { renderHome, initHome } from "./ui/home";
+import { MPT, mapReady, mapCur, mapSend, openMappa, initMappa } from "./ui/mappa";
+import { tabSync, navNow, route, initNav } from "./ui/nav";
+import { R, answer, start, initQuiz } from "./ui/quiz";
+import { SCENES } from "./ui/scenes/index";
+import { SC, openScene, scClose, scGo, scRenderPF, scResolve, scTab, initScenesEngine } from "./ui/scenes/engine";
+import { coCur, coMark, coQuizzes, openCorso, initCorso } from "./ui/corso";
+
+initStore();
+initTheme();
+initHome();
+initMappa();
+initNav();
+initQuiz();
+initScenesEngine();
+initCorso();
+
+renderHome();
+tabSync("home");
+if (navNow()) route(navNow());
+
+// Test hook: the only way Playwright tests reach app internals (no reliance on globals).
+// Getters for bindings that get reassigned.
+(window as any).__qz = {
+  get S() { return S; }, get R() { return R; }, get SC() { return SC; },
+  get mapReady() { return mapReady; }, get mapCur() { return mapCur; }, get coCur() { return coCur; },
+  QUIZ, BY, MPT, SCENES, SCLINK, SCTODO, TOPICS, COURSE, CO_BY, CO_CHAPTERS,
+  answer, challengePick, coMark, coQuizzes, mapSend, openCorso, openMappa, openScene, pool,
+  renderHome, save, scClose, scGo, scRenderPF, scResolve, scTab, start
+};

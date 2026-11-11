@@ -1,0 +1,14 @@
+const { defineConfig } = require("@playwright/test");
+module.exports = defineConfig({
+  testDir: "tests",
+  testIgnore: "unit/**", // Vitest
+  timeout: 120000,
+  fullyParallel: true,
+  reporter: [["list"]],
+  use: { baseURL: "http://127.0.0.1:5173", trace: "retain-on-failure" },
+  webServer: { command: "node dev/serve.js", url: "http://127.0.0.1:5173/", reuseExistingServer: true },
+  projects: [
+    { name: "phone", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
+    { name: "pc", use: { viewport: { width: 1440, height: 900 } } }
+  ]
+});
