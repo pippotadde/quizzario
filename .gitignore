@@ -4,3 +4,4 @@ playwright-report/
 materiale/
 probe/dist/
 dist/
+.wrangler/

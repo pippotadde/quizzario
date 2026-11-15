@@ -1,0 +1,17 @@
+// Cloudflare Worker for the Quizzario Reti web app (ARCHITECTURE.md §7).
+// One Worker serves the static files (dist/web) and the API under /api.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quizzario-reti",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "quizzario-reti",
+      // Placeholder: the real id comes with step 6.1 (Cloudflare account). Local dev ignores it.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
