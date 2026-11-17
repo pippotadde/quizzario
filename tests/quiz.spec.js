@@ -54,8 +54,8 @@ test("ogni quiz si apre con domanda, opzioni e spiegazione", async ({ page }, in
 
 /* ---------- exam simulation per subject (Task 2.4) ---------- */
 // Open the site as Reti (config default), then switch the saved subject to Fisica 2 and reload.
-async function openFisica2(page) {
-  const errors = await openSite(page);
+async function openFisica2(page, opts) {
+  const errors = await openSite(page, opts);
   await page.evaluate(() => localStorage.setItem("quizApp.subject", "fisica2"));
   await page.reload();
   await expect(page.locator("#subjBtn")).toContainText("Fisica 2");
@@ -108,5 +108,59 @@ test("Fisica 2 simulation: 30′ countdown, delivered at 0, points out of 30 and
   await expect(page.locator("#rsub")).toContainText("Magnetostatica");
   await expect(page.locator("#rsub")).not.toContainText("33 domande");
   expect(await page.evaluate(() => __qz.sessions().slice(-1)[0].pts)).toBe(1.33);
+  expect(errors).toEqual([]);
+});
+
+/* ---------- Fisica 2 shows no Reti leftovers (Task 2.5) ---------- */
+
+test("Fisica 2: export file is named after the subject", async ({ page }) => {
+  const errors = await openFisica2(page, { stub: { noRuntime: true } });
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("#exportBtn").click()]);
+  expect(dl.suggestedFilename()).toMatch(/^quiz-fisica2-progressi-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(errors).toEqual([]);
+});
+
+test("Fisica 2: a non-simulation run uses the subject's scoring", async ({ page }) => {
+  const errors = await openFisica2(page);
+  // answers are recorded per quiz, so the test quizzes are registered in BY first
+  await page.evaluate(() => { const qs = [1, 2, 3].map(n => ({ n: 9000 + n, t: "F3", q: "Domanda di prova " + n, o: { A: "uno", B: "due" }, a: "A", v: 0, c: "", e: "", dup: null, sim: 0, x: {}, mp: "" })); qs.forEach(q => { __qz.BY[q.n] = q; }); __qz.start(qs, { label: "Quiz a caso" }); });
+  await page.locator('#qchoices [data-k="B"]').click();
+  await expect(page.locator("#qafter .verdict")).toContainText("Sbagliato · −0,67");
+  await page.locator("#next").click();
+  await page.locator('#qchoices [data-k="A"]').click();
+  await expect(page.locator("#qafter .verdict")).toContainText("Giusto · +2");
+  await page.locator("#next").click();
+  await page.locator('#qchoices [data-k="A"]').click();
+  await page.locator("#next").click();
+  await expect(page.locator("#results")).toBeVisible();
+  // 2 + 2 − 0.67 = 3.33 on 3 questions → 16.65 on 15
+  await expect(page.locator("#rscore")).toContainText("3,33");
+  await expect(page.locator("#rsub")).toContainText("Riportato su 15 domande: circa 16,7 punti su 30");
+  await expect(page.locator("#rsub")).not.toContainText("33 domande");
+  await expect(page.locator("#rsub")).not.toContainText("110");
+  expect(errors).toEqual([]);
+});
+
+test("Fisica 2: no Reti text, no scenes, on Oggi, Quiz, Corso and Impostazioni", async ({ page }) => {
+  const errors = await openFisica2(page);
+  const visible = () => page.locator("body").innerText();
+  expect(await visible()).not.toMatch(/Reti|SIM1|SIM2/);
+  await toQuiz(page);
+  await expect(page.getByRole("heading", { name: "Scene animate" })).toBeHidden();
+  await expect(page.locator("#scList")).toBeHidden();
+  expect(await visible()).not.toMatch(/Reti|SIM1|SIM2/);
+  await page.locator("#coOpen").click();
+  await expect(page.locator("#corso")).toBeVisible();
+  expect(await visible()).not.toMatch(/Reti/);
+  await page.locator("#tabHome").click();
+  await expect(page.locator("#home")).toBeVisible();
+  await expect(page.locator("#optSim")).toBeHidden();
+  expect(await visible()).not.toMatch(/Reti/);
+  expect(errors).toEqual([]);
+});
+
+test("Fisica 2: the page title names the subject", async ({ page }) => {
+  const errors = await openFisica2(page);
+  expect(await page.evaluate(() => document.title)).toBe("Quizzario Fisica 2");
   expect(errors).toEqual([]);
 });

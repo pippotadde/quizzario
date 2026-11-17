@@ -5,6 +5,7 @@ import { shuffle } from "../core/random";
 import { score, scoreWith, projectToExam } from "../core/score";
 import type { ExamRules } from "../../shared/subjects";
 import { TOPICS, BY } from "./data";
+import { SUBJECT } from "./subject";
 import { save, hist, isSaved, markSaved, recordOne, addRun, report, reportOf } from "./store";
 import { $, esc, fmt } from "./dom";
 import { renderHome } from "./home";
@@ -139,9 +140,13 @@ function initReport(): void {
   $("qrepDel").onclick = () => { report(cur(), "", ""); repDone(cur()); };
 }
 
+/** Exam rules for runs that carry none of their own: null for Reti (its scoring is the original one). */
+const subjectRules = (): ExamRules | null => SUBJECT.id === "reti" ? null : SUBJECT.exam;
+const signed = (x: number): string => fmt(x).replace("-", "−");
 export function verdictHTML(q: Quiz, a: OptionKey | null): string {
   const cls = !a ? "skip" : a === q.a ? "ok" : "ko";
-  const txt = !a ? `In bianco · la risposta giusta è ${q.a}` : a === q.a ? "Giusto · +1" : `Sbagliato · −⅓ · la risposta giusta è ${q.a}`;
+  const sr = subjectRules();
+  const txt = !a ? `In bianco · la risposta giusta è ${q.a}` : a === q.a ? `Giusto · ${sr ? "+" + fmt(sr.right) : "+1"}` : `Sbagliato · ${sr ? signed(sr.wrong) : "−⅓"} · la risposta giusta è ${q.a}`;
   return `<div class="verdict ${cls}"><span>${txt}</span>${q.e || q.c || q.x ? `<button type="button" class="btn" data-sol>Mostra la spiegazione</button>` : ""}</div>` +
     `<div class="sols" hidden>${solHTML(q, a)}</div>`;
 }
@@ -191,14 +196,16 @@ export function finish(stopped?: boolean): void {
   const cut = list.length < R.list.length ? `Interrotto dopo ${list.length} ${list.length === 1 ? "domanda" : "domande"} su ${R.list.length}. ` : "";
   const g = list.filter(q => R.ans[q.n] === q.a).length;
   const w = list.filter(q => R.ans[q.n] && R.ans[q.n] !== q.a).length;
-  const ex = R.opt.exam;
-  const { blank: b, pts } = ex ? scoreWith(ex, list.length, g, w) : score(list.length, g, w);
+  const ex = R.opt.exam ?? null, sr = subjectRules();
+  const { blank: b, pts } = ex || sr ? scoreWith((ex || sr)!, list.length, g, w) : score(list.length, g, w);
   const mins = Math.round((Date.now() - R.t0) / 60000);
   addRun({ at: Date.now(), label: R.opt.label, sim: R.opt.sim || 0, n: list.length, g, w, b, pts: Math.round(pts * 100) / 100, min: mins });
   $("rtitle").textContent = R.opt.label;
   const proj = projectToExam(pts, list.length);
+  const projEx = sr ? pts / list.length * sr.questions : 0;
   $("rsub").textContent = ex ? examResult(ex, list, R.ans) : R.opt.sim
     ? `Sull'esame vero (33 domande) questo ritmo vale circa ${fmt(Math.round(proj * 10) / 10)} punti. Il piano chiede almeno 28 in SIM2 e SIM3.`
+    : sr ? `${cut}Riportato su ${sr.questions} domande: circa ${fmt(Math.round(projEx * 10) / 10)} punti su ${fmt(sr.questions * sr.right)}. ${mins ? `Tempo: ${mins}′ (${fmt(Math.round(mins * 60 / list.length))}″ a domanda; all'esame circa ${fmt(Math.round(sr.minutes * 60 / sr.questions))}″).` : ""}`
     : `${cut}Riportato su 33 domande: circa ${fmt(Math.round(proj * 10) / 10)} punti. ${mins ? `Tempo: ${mins}′ (${fmt(Math.round(mins * 60 / list.length))}″ a domanda; all'esame circa 110″).` : ""}`;
   $("rscore").innerHTML = [["Punti", fmt(pts)], ["Giuste", g], ["Sbagliate", w], ["In bianco", b]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
   $<HTMLButtonElement>("retryWrong").disabled = !w;

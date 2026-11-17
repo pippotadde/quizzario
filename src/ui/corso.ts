@@ -8,6 +8,7 @@ import { $, esc, fmt, toast } from "./dom";
 import { renderHome, LEVELS } from "./home";
 import { MPT } from "./mappa";
 import { show } from "./nav";
+import { SUBJECT } from "./subject";
 import { R, start } from "./quiz";
 import { openScene, scDock } from "./scenes/engine";
 
@@ -49,7 +50,7 @@ export function openCorso(id: string | null, sec: number | null = null, fromQuiz
 export function renderCourseIndex(): void {
   $("coBar").textContent = "Corso";
   secSetup([]);
-  let h = `<h1>Corso</h1><p class="sub">Il programma di Reti di calcolatori 2026/27, dal livello fisico alle applicazioni. Ogni capitolo unisce la teoria, le scene e le schede della Mappa. I checkpoint usano solo i quiz degli argomenti già visti.</p>`;
+  let h = `<h1>Corso</h1><p class="sub">${SUBJECT.id === "reti" ? "Il programma di Reti di calcolatori 2026/27, dal livello fisico alle applicazioni. Ogni capitolo unisce la teoria, le scene e le schede della Mappa." : `Il programma di ${SUBJECT.name}. Ogni capitolo unisce la teoria e i quiz dell'argomento.`} I checkpoint usano solo i quiz degli argomenti già visti.</p>`;
   for (const part of [1, 2]) {
     h += `<div class="co-part">${esc(CO_PARTS[part])}</div><div class="co-list">`;
     for (const c of COURSE.filter(x => x.part === part)) {

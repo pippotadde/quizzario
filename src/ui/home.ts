@@ -67,6 +67,7 @@ export function renderHome(): void {
     });
   } else renderExamSim();
   $<HTMLInputElement>("optVer").checked = S.prefs.onlyVer; $<HTMLInputElement>("optSim").checked = S.prefs.keepSim;
+  $("optSim").closest("label")!.hidden = SUBJECT.id !== "reti"; // the simulations kept aside are Reti's SIM1-3
   renderToday(all, wrong, hardPick);
 }
 /* Subjects other than Reti: one simulation drawn at random from the verified quizzes, with the subject's exam rules. */
@@ -124,7 +125,7 @@ export function renderToday(all: Quiz[], wrong: Quiz[], hardPick: Quiz[] & { mix
    Outside claude.ai (or if the capability is missing) a plain link download is used. */
 export async function exportProgress(): Promise<void> {
   const d = new Date(), day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  const filename = "quiz-reti-progressi-" + day + ".json";
+  const filename = "quiz-" + SUBJECT.id + "-progressi-" + day + ".json";
   const text = JSON.stringify({ app: SUBJECT.exportTag, exported: Date.now(), data: S }, null, 1);
   const downloads = window.claude ? await window.claude.use("downloads").catch(() => null) : null;
   if (downloads) {
@@ -177,7 +178,7 @@ export function initHome() {
     });
     const wrong = all.filter(q => isWrongNow(q.n)).map(q => q.n);
     const recent = sessions().slice(-5).map(s => `- ${new Date(s.at).toLocaleDateString("it-IT")} ${s.label}: ${fmt(s.pts)} su ${s.n} (${s.g} giuste, ${s.w} sbagliate, ${s.b} vuote)`);
-    const txt = `Quizzario Reti, riepilogo del ${new Date().toLocaleDateString("it-IT")}:\n${lines.join("\n")}\nDa ripassare (${wrong.length}): ${wrong.join(", ") || "nessuno"}\nUltime sessioni:\n${recent.join("\n") || "- nessuna"}`;
+    const txt = `Quizzario ${SUBJECT.name}, riepilogo del ${new Date().toLocaleDateString("it-IT")}:\n${lines.join("\n")}\nDa ripassare (${wrong.length}): ${wrong.join(", ") || "nessuno"}\nUltime sessioni:\n${recent.join("\n") || "- nessuna"}`;
     const done = () => toast("Riepilogo copiato: incollalo nella chat");
     const fallback = () => { const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (e) { toast("Copia non riuscita"); } ta.remove(); };
     try { navigator.clipboard.writeText(txt).then(done, fallback); } catch (e) { fallback(); }

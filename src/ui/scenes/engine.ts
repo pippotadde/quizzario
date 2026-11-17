@@ -3,6 +3,7 @@ import { shuffle } from "../../core/random";
 import { QUIZ, BY } from "../data";
 import { pool } from "../store";
 import { $, esc, toast } from "../dom";
+import { SUBJECT } from "../subject";
 import { navSync } from "../nav";
 import { start } from "../quiz";
 import type { Quiz, SceneOpt } from "../../../shared/content-types";
@@ -281,7 +282,9 @@ export function scDock(): void {
 }
 export const scInChapter = () => !$("corso").hidden && !!document.querySelector<HTMLElement>(".c-scene.on .scin");
 export function renderSceneList(): void {
-  $("scList").innerHTML = Object.values(SCENES).map(sc => { const nq = QUIZ.filter(q => !q.dup && q.sc && q.sc.id === sc.id).length;
+  const scenes = SUBJECT.id === "reti" ? Object.values(SCENES) : []; // the scenes are Reti's
+  $("scH").hidden = $("scList").hidden = !scenes.length;
+  $("scList").innerHTML = scenes.map(sc => { const nq = QUIZ.filter(q => !q.dup && q.sc && q.sc.id === sc.id).length;
     return `<button type="button" class="sccard" data-open="${sc.id}"><strong>${esc(sc.title)}</strong><span>${esc(sc.sub)}</span><span>${esc(sc.tag)} · ${nq} quiz collegati</span><span class="go">Apri →</span></button>`; }).join("");
   $("scList").querySelectorAll<HTMLElement>("[data-open]").forEach(b => b.onclick = () => openScene(b.dataset.open!, 0));
 }

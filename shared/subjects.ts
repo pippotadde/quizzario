@@ -19,10 +19,11 @@ export interface Subject {
 }
 
 export const SUBJECTS: Record<SubjectId, Subject> = {
-  // Reti keeps the storage names it had before subjects existed. minutes is informational (33 × about 110″).
+  // Reti keeps the storage names it had before subjects existed. exam is only read for the shared UI texts and
+  // Oggi/Quiz labels: Reti keeps its own SIM1-3 path (27 quizzes in a 50′ countdown; the real exam scores 33 questions).
   reti: {
     id: "reti", name: "Reti", storageKey: "quizReti.v1", remoteDoc: "quizRetiProgress", exportTag: "quizReti",
-    exam: { questions: 33, minutes: 60, right: 1, wrong: -1 / 3, blank: 0, pass: null }, hasMappa: true,
+    exam: { questions: 33, minutes: 50, right: 1, wrong: -1 / 3, blank: 0, pass: null }, hasMappa: true,
   },
   fisica2: {
     id: "fisica2", name: "Fisica 2", storageKey: "quizFis2.v1", remoteDoc: "quizFis2Progress", exportTag: "quizFis2",
