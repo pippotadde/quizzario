@@ -5,7 +5,7 @@ import { sectionBlocks } from "../core/theory";
 import { quizTheory } from "./data";
 import { SCENES } from "./scenes/index";
 import { MPT } from "./mappa";
-import { $, esc } from "./dom";
+import { $, rich } from "./dom";
 import { coBlock, openCorso } from "./corso";
 import { R, goTo } from "./quiz";
 
@@ -17,8 +17,8 @@ export function theoryHTML(q: Quiz): string {
   if (!t) return "";
   const { ch, k } = t;
   const head = k === null ? ch.t : String(ch.body[k][1]);
-  const body = k === null ? `<p>${esc(ch.sum)}</p>` : sectionBlocks(ch, k).map(coBlock).join("");
-  return `<div class="qz-thhead"><div><small>Teoria · capitolo ${ch.n}</small><h3>${esc(head)}</h3></div>` +
+  const body = k === null ? `<p>${rich(ch.sum)}</p>` : sectionBlocks(ch, k).map(coBlock).join("");
+  return `<div class="qz-thhead"><div><small>Teoria · capitolo ${ch.n}</small><h3>${rich(head)}</h3></div>` +
     `<button type="button" class="ghost qz-thx" data-thclose aria-label="Chiudi la teoria">✕</button></div>` +
     `<div class="qz-thbody">${body}</div>` +
     `<div class="qz-thgo"><button type="button" class="btn" data-co="${ch.id}" data-sec="${k ?? ""}">${k === null ? `Apri il capitolo ${ch.n}` : `Apri il capitolo ${ch.n} a questa sezione`} →</button>` +

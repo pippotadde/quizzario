@@ -22,6 +22,37 @@ async function openFisica2(page, colorScheme) {
   return errors;
 }
 
+// Course text goes through the same rendering. Fisica 2 has no course parts yet, so the test chapter is
+// registered in the Reti course (part 1): the rendering does not depend on the subject.
+test("a course chapter with converted formulas renders math elements", async ({ page }) => {
+  const { texToMathml } = await import("../dev/vite-math.mjs");
+  const m = s => texToMathml(s);
+  const ch = {
+    id: "tmath", n: 99, part: 1, t: "Campo " + m("$\\vec E$"), sum: "Gauss e " + m("$\\Phi_E$"), src: "", maps: [], scenes: [],
+    body: [
+      ["h", "Flusso " + m("$\\Phi$")],
+      ["p", "Il campo **vale** " + m("$E = \\frac{\\sigma}{2\\epsilon_0}$") + " vicino al piano."],
+      ["f", m("$$\\oint_S \\vec E\\cdot d\\vec A = \\frac{Q}{\\epsilon_0}$$"), "con " + m("$Q$") + " carica interna"],
+      ["def", m("$\\epsilon_0$"), "costante dielettrica del vuoto"],
+    ],
+  };
+  const errors = await openSite(page);
+  await page.evaluate(ch => { __qz.CO_BY[ch.id] = ch; __qz.openCorso(ch.id); }, ch);
+  const art = page.locator("#coBody .co-ch");
+  await expect(art.locator("h1 math")).toBeVisible();
+  await expect(art.locator(".sub math")).toBeVisible();
+  await expect(art.locator("h3 math")).toBeVisible();
+  await expect(art.locator("p math mfrac")).toBeVisible();
+  await expect(art.locator("p b")).toHaveText("vale");
+  await expect(art.locator(".co-f > math")).toBeVisible();
+  await expect(art.locator(".co-f small math")).toBeVisible();
+  await expect(art.locator(".co-def b math")).toBeVisible();
+  await expect(art).not.toContainText("<math");
+  await expect(art).not.toContainText("$");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
 for (const scheme of ["light", "dark"]) {
   test(`a Fisica 2 quiz with a formula renders math elements (${scheme})`, async ({ page }, info) => {
     test.skip(scheme === "dark" && !process.env.SHOTS, "dark only for screenshots");

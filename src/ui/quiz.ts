@@ -72,7 +72,7 @@ export function renderQ(): void {
   } else tick();
   $("qbar").style.width = (R.i / R.list.length * 100) + "%";
   const h = hist(q.n);
-  $("qmeta").innerHTML = `<span class="tag">Es. ${q.n}</span><span class="tag acc">${esc(TOPICS[q.t][0])}</span>` +
+  $("qmeta").innerHTML = `<span class="tag">Es. ${q.n}</span><span class="tag acc">${rich(TOPICS[q.t][0])}</span>` +
     (q.ex ? `<span class="tag acc">${q.ex === "esame" ? "Uscita all'esame" : "Esame " + q.ex}</span>` : "") +
     (q.v === 1 ? `<span class="tag warn">risposta da verificare</span>` : q.v === 2 ? `<span class="tag warn">risposta non verificata</span>` : "") +
     (h && !sim ? `<span class="tag">già visto ${h.ok + h.ko}× · ${h.last === "ok" ? "giusto" : "sbagliato"} l'ultima volta</span>` : "") +

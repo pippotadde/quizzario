@@ -4,7 +4,7 @@ import type { LayerId, Quiz, TopicId } from "../../shared/content-types";
 import type { Mix } from "../core/challenge";
 import { QUIZ, TOPICS, TL, CO_CHAPTERS } from "./data";
 import { S, pool, hist, isSaved, challengePick, isWrongNow, mergeIn, resetAll, sessions, setPref } from "./store";
-import { $, esc, fmt, toast } from "./dom";
+import { $, esc, fmt, rich, toast } from "./dom";
 import { SUBJECTS } from "../../shared/subjects";
 import { SUBJECT } from "./subject";
 import { show } from "./nav";
@@ -47,8 +47,8 @@ export function renderHome(): void {
   $("topics").innerHTML = TOPIC_ENTRIES.map(([t, [layer, name]]) => {
     const qs = all.filter(q => q.t === t), sn = qs.filter(q => hist(q.n)), okn = sn.filter(q => hist(q.n)?.last === "ok").length;
     const w = qs.length ? sn.length / qs.length * 100 : 0, g = sn.length ? okn / sn.length : 0;
-    return `<button type="button" class="topic" data-t="${t}" style="--lc:var(--${TL[t]})"><span class="layer">${esc(layer)}</span>
-      <span><span class="nm">${esc(name)}</span><span class="meter" title="Visti ${sn.length} su ${qs.length}; giusti ${okn}"><i style="width:${w * g}%;background:var(--ok)"></i><i style="width:${w * (1 - g)}%;background:var(--ko)"></i></span></span>
+    return `<button type="button" class="topic" data-t="${t}" style="--lc:var(--${TL[t]})"><span class="layer">${rich(layer)}</span>
+      <span><span class="nm">${rich(name)}</span><span class="meter" title="Visti ${sn.length} su ${qs.length}; giusti ${okn}"><i style="width:${w * g}%;background:var(--ok)"></i><i style="width:${w * (1 - g)}%;background:var(--ko)"></i></span></span>
       <span class="num">${sn.length}/${qs.length}${sn.length ? ` · ${Math.round(g * 100)}%` : ""}</span></button>`;
   }).join("");
   $("topics").querySelectorAll<HTMLElement>(".topic").forEach(b => b.onclick = () => {
@@ -100,7 +100,7 @@ export function renderToday(all: Quiz[], wrong: Quiz[], hardPick: Quiz[] & { mix
   const next = CO_CHAPTERS.find(c => c.body && !coRead(c.id)), nRead = CO_CHAPTERS.filter(c => coRead(c.id)).length;
   const read = `${nRead} / ${CO_CHAPTERS.length} capitoli letti`;
   $("nextUp").innerHTML = next
-    ? `<small>Ti conviene fare adesso</small><b>Capitolo ${next.n} · ${esc(next.t)}</b><span>${read}. Poi i quiz del capitolo.</span><span class="go">Continua →</span>`
+    ? `<small>Ti conviene fare adesso</small><b>Capitolo ${next.n} · ${rich(next.t)}</b><span>${read}. Poi i quiz del capitolo.</span><span class="go">Continua →</span>`
     : `<small>Ti conviene fare adesso</small><b>Modalità sfida · ${S.prefs.count} quiz</b><span>${read}. Ora allenati sui punti deboli.</span><span class="go">Inizia →</span>`;
   $("nextUp").onclick = () => { if (next) openCorso(next.id); else start(hardPick, { label: "Modalità sfida" }); };
   const rows: [m: keyof typeof TODAY_IC, title: string, detail: string, n: string | number, enabled: number][] = [

@@ -4,7 +4,7 @@ import { SCENES } from "./scenes/index";
 import { shuffle } from "../core/random";
 import { CO_PARTS, COURSE, CO_BY, TL, quizTheory } from "./data";
 import { S, pool, hist, isWrongNow, markSeen, sessions } from "./store";
-import { $, esc, fmt, toast } from "./dom";
+import { $, esc, fmt, rich, toast } from "./dom";
 import { renderHome, LEVELS } from "./home";
 import { MPT } from "./mappa";
 import { show } from "./nav";
@@ -13,7 +13,7 @@ import { R, start } from "./quiz";
 import { openScene, scDock } from "./scenes/engine";
 
 export let coCur: string | null = null; // null = index, otherwise chapter id
-export const coMd = (s: string): string => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+export const coMd = (s: string): string => rich(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 export const coRead = (id: string): boolean => !!S.cs[id];
 export const coQuizzes = (ch: Chapter): Quiz[] => pool(q => (ch.maps || []).includes(q.mp) || !!(q.sc && (ch.scenes || []).includes(q.sc.id)));
 export const coLast = (c: CourseItem): Session | undefined => sessions().filter(s => s.label === c.t).slice(-1)[0];
@@ -52,14 +52,14 @@ export function renderCourseIndex(): void {
   secSetup([]);
   let h = `<h1>Corso</h1><p class="sub">${SUBJECT.id === "reti" ? "Il programma di Reti di calcolatori 2026/27, dal livello fisico alle applicazioni. Ogni capitolo unisce la teoria, le scene e le schede della Mappa." : `Il programma di ${SUBJECT.name}. Ogni capitolo unisce la teoria e i quiz dell'argomento.`} I checkpoint usano solo i quiz degli argomenti già visti.</p>`;
   for (const part of [1, 2]) {
-    h += `<div class="co-part">${esc(CO_PARTS[part])}</div><div class="co-list">`;
+    h += `<div class="co-part">${rich(CO_PARTS[part])}</div><div class="co-list">`;
     for (const c of COURSE.filter(x => x.part === part)) {
       if ("ck" in c) {
         const last = coLast(c);
-        h += `<button type="button" class="co-item ck" data-ck="${c.id}"><span class="n">✓</span><b>${esc(c.t)}</b><small>${c.k} quiz ${c.exam ? "in 60′, come all'esame" : "sugli argomenti visti fin qui"}</small><span class="st">${last ? fmt(last.pts) + " / " + last.n : ""}</span></button>`;
+        h += `<button type="button" class="co-item ck" data-ck="${c.id}"><span class="n">✓</span><b>${rich(c.t)}</b><small>${c.k} quiz ${c.exam ? "in 60′, come all'esame" : "sugli argomenti visti fin qui"}</small><span class="st">${last ? fmt(last.pts) + " / " + last.n : ""}</span></button>`;
       } else {
         const st = !c.body ? "in preparazione" : coRead(c.id) ? "✓ letto" : "";
-        h += `<button type="button" class="co-item" data-co="${c.id}" ${c.body ? "" : "disabled"}><span class="n">${String(c.n).padStart(2, "0")}</span><b>${esc(c.t)}</b><small>${esc(c.sum)}</small><span class="st ${coRead(c.id) ? "ok" : ""}">${st}</span></button>`;
+        h += `<button type="button" class="co-item" data-co="${c.id}" ${c.body ? "" : "disabled"}><span class="n">${String(c.n).padStart(2, "0")}</span><b>${rich(c.t)}</b><small>${rich(c.sum)}</small><span class="st ${coRead(c.id) ? "ok" : ""}">${st}</span></button>`;
       }
     }
     h += `</div>`;
@@ -75,16 +75,16 @@ export function coCheckpoint(c: Checkpoint): void {
 }
 export function coBlock(b: Block, k: number): string {
   switch (b[0]) {
-    case "h": return `<h3 id="co-s${k}">${esc(b[1])}</h3>`;
+    case "h": return `<h3 id="co-s${k}">${rich(b[1])}</h3>`;
     case "p": return `<p>${coMd(b[1])}</p>`;
-    case "def": return `<div class="co-def"><b>${esc(b[1])}</b> · ${coMd(b[2])}</div>`;
+    case "def": return `<div class="co-def"><b>${rich(b[1])}</b> · ${coMd(b[2])}</div>`;
     case "ul": return `<ul>${b[1].map(x => `<li>${coMd(x)}</li>`).join("")}</ul>`;
     case "trap": case "tip": case "warn": {
       const md = b[1], inner = Array.isArray(md) ? `<ul>${md.map(x => `<li>${coMd(x)}</li>`).join("")}</ul>` : coMd(md);
       return `<div class="co-box ${b[0]}"><span class="lab">${BOX_LABEL[b[0]]}</span>${inner}</div>`;
     }
-    case "f": return `<div class="co-f">${esc(b[1])}${b[2] ? `<small>${coMd(b[2])}</small>` : ""}</div>`;
-    case "tbl": return `<div class="co-tbl"><table><thead><tr>${b[1].map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(x => `<td>${coMd(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    case "f": return `<div class="co-f">${rich(b[1])}${b[2] ? `<small>${coMd(b[2])}</small>` : ""}</div>`;
+    case "tbl": return `<div class="co-tbl"><table><thead><tr>${b[1].map(x => `<th>${rich(x)}</th>`).join("")}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(x => `<td>${coMd(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     case "scene": {
       const sc = SCENES[b[1]]; if (!sc) return "";
       return `<div class="c-scene" data-k="${k}"><button type="button" class="deeper c-scbtn">▶ Scena · ${esc(sc.title)}, passo ${b[2] + 1}<small>${esc(b[4] || "")}</small></button><div class="c-schost"></div></div>`;
@@ -105,7 +105,7 @@ export function coTries(ch: Chapter): Map<number, Quiz[]> {
 }
 function tryBox(ch: Chapter, k: number, qs: Quiz[]): string {
   const n = Math.min(TRY_N, qs.length), t = String(ch.body[k][1]);
-  return `<div class="co-try"><span><b>Prova subito</b><small>${n} quiz su ${esc(t)}</small></span>` +
+  return `<div class="co-try"><span><b>Prova subito</b><small>${n} quiz su ${rich(t)}</small></span>` +
     `<button type="button" class="btn primary" data-try="${k}">${n === 1 ? "Inizia il quiz" : `Inizia i ${n} quiz`}</button></div>`;
 }
 /** Back from "Prova subito": the chapter, scrolled so that the section's box is under the bar. */
@@ -129,8 +129,8 @@ export function renderChapter(ch: Chapter): void {
   const secs = ch.body.map((b, k) => [b, k] as const).filter(([b]) => b[0] === "h");
   const tries = coTries(ch);
   const layer = coLayer(ch), layerName = (LEVELS.find(([l]) => l === layer) || LEVELS[0])[1];
-  const pn = (c: CourseItem | undefined, cls: string, lab: string) => !c ? "<span></span>" : `<button type="button" class="${cls}" data-go="${c.id}" ${"ck" in c || c.body ? "" : "disabled"}><small>${lab}</small>${esc("ck" in c ? c.t : c.n + ". " + c.t)}${"ck" in c || c.body ? "" : " · in preparazione"}</button>`;
-  $("coBody").innerHTML = `<article class="co-ch" data-layer="${layer}" style="--lc:var(--${layer})"><div class="co-eb">${layerName} · Capitolo ${ch.n} · ${esc(CO_PARTS[ch.part].split(" · ")[0])}</div><h1>${esc(ch.t)}</h1><p class="sub">${esc(ch.sum)}</p>` +
+  const pn = (c: CourseItem | undefined, cls: string, lab: string) => !c ? "<span></span>" : `<button type="button" class="${cls}" data-go="${c.id}" ${"ck" in c || c.body ? "" : "disabled"}><small>${lab}</small>${rich("ck" in c ? c.t : c.n + ". " + c.t)}${"ck" in c || c.body ? "" : " · in preparazione"}</button>`;
+  $("coBody").innerHTML = `<article class="co-ch" data-layer="${layer}" style="--lc:var(--${layer})"><div class="co-eb">${layerName} · Capitolo ${ch.n} · ${rich(CO_PARTS[ch.part].split(" · ")[0])}</div><h1>${rich(ch.t)}</h1><p class="sub">${rich(ch.sum)}</p>` +
     `<p class="co-src">${secs.length} ${secs.length === 1 ? "sezione" : "sezioni"} · circa ${coMinutes(ch)} minuti di lettura${ch.src ? ` · Fonte · ${esc(ch.src)}` : ""}</p>` +
     bodyWithTries(ch, tries) +
     `<div class="co-end"><h3>Per esercitarti</h3>` +
@@ -178,7 +178,7 @@ function secMenu(open: boolean): void {
   $("coSecBtn").setAttribute("aria-expanded", String(open));
 }
 function secList(): string {
-  return SECS.map((s, i) => `<button type="button" data-sec="${s.k}"${i === secCur ? ' aria-current="true"' : ""}><span class="mk">${i < secCur ? "✓" : i + 1}</span>${esc(s.t)}</button>`).join("");
+  return SECS.map((s, i) => `<button type="button" data-sec="${s.k}"${i === secCur ? ' aria-current="true"' : ""}><span class="mk">${i < secCur ? "✓" : i + 1}</span>${rich(s.t)}</button>`).join("");
 }
 /** Fills the index and the bar for a chapter (an empty list hides them: course index). */
 function secSetup(secs: Sec[], layer?: LayerId): void {
@@ -204,7 +204,7 @@ export function secUpdate(): void {
   $("coFill").style.width = (p * 100).toFixed(1) + "%";
   if (cur === secCur && !$("coToc").hidden) return;
   secCur = cur;
-  $("coSecTxt").innerHTML = cur < 0 ? `<b>Inizio</b> · ${SECS.length} sezioni` : `<b>Sezione ${cur + 1} di ${SECS.length}</b> · ${esc(SECS[cur].t)}`;
+  $("coSecTxt").innerHTML = cur < 0 ? `<b>Inizio</b> · ${SECS.length} sezioni` : `<b>Sezione ${cur + 1} di ${SECS.length}</b> · ${rich(SECS[cur].t)}`;
   const head = (document.querySelector("#coBody .co-eb")?.textContent?.split(" · ")[1] || "") + " · " + (art.querySelector("h1")?.textContent || "");
   $("coSecList").innerHTML = secList();
   $("coToc").innerHTML = `<div class="tt">${esc(head)}</div>` + secList();

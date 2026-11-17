@@ -57,4 +57,15 @@ describe("mathPlugin", () => {
     expect(all.map(([f]) => f)).toContain("/content/fisica2/quiz.json");
     for (const [f, code] of all) expect(() => plugin.transform(code, f), f).not.toThrow();
   });
+
+  test("a template with substitutions and a formula is a build error with the snippet", () => {
+    const code = "const x = 1; export const A = `Flusso $\\\\Phi$ di ${x}`;";
+    expect(() => plugin.transform(code, FISICA2 + "/course/x.ts")).toThrow("Flusso $\\\\Phi$"); // the snippet as written in the source
+    expect(() => plugin.transform("const x = 1; export const A = `${x} vale $E$`;", FISICA2 + "/course/x.ts")).toThrow("vale $E$");
+  });
+
+  test("a template with substitutions and no formula is left as it is", () => {
+    const code = "const x = 1; export const A = `costa ${x} euro, 5\\\\$`;";
+    expect(plugin.transform(code, FISICA2 + "/course/x.ts")?.code ?? code).toBe(code);
+  });
 });

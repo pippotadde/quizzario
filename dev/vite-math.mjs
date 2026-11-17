@@ -37,6 +37,10 @@ function convertTs(code, id) {
     if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && node.text.includes("$")) {
       edits.push([node.getStart(sf), node.getEnd(), JSON.stringify(texToMathml(node.text))]);
     }
+    // a template with substitutions cannot be converted at build time: a formula there would ship as raw LaTeX
+    if ((ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) && node.text.replaceAll("\\$", "").includes("$")) {
+      throw new Error(`Formula in a template literal with substitutions, ${id}: ${node.parent.getText(sf)} (use a plain string)`);
+    }
     ts.forEachChild(node, visit);
   };
   visit(sf);
