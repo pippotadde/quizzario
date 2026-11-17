@@ -2,7 +2,10 @@
 import { describe, expect, test } from "vitest";
 import { contentFor } from "../../src/content";
 import { SUBJECTS, isSubjectId, type SubjectId } from "../../shared/subjects";
-import type { Chapter, Checkpoint, CourseItem } from "../../shared/content-types";
+import type { Chapter, Checkpoint, CourseItem, Quiz } from "../../shared/content-types";
+import { texToMathml } from "../../dev/vite-math.mjs";
+// Fisica 2 quizzes as written (LaTeX), before the build plugin turns formulas into MathML
+import FISICA2_QUIZ_RAW from "../../content/fisica2/quiz.json?raw";
 
 const isChapter = (c: CourseItem): c is Chapter => "n" in c;
 const isCheckpoint = (c: CourseItem): c is Checkpoint => "ck" in c;
@@ -44,7 +47,9 @@ describe.each(Object.keys(SUBJECTS) as SubjectId[])("%s", (id) => {
         if (!q.q.trim()) bad.push(`${q.n} empty question`);
         if (keys.length < 2 || keys.some((k) => !"ABCDE".includes(k))) bad.push(`${q.n} options ${keys}`);
         if (!keys.includes(q.a)) bad.push(`${q.n} answer ${q.a} not an option`);
-        if (keys.some((k) => !q.x[k as keyof typeof q.x])) bad.push(`${q.n} missing why-text`);
+        // an unverified quiz (v 2) may have no why-texts yet; once it has some, it needs one per option
+        const noWhyYet = q.v === 2 && !Object.keys(q.x).length;
+        if (!noWhyYet && keys.some((k) => !q.x[k as keyof typeof q.x])) bad.push(`${q.n} missing why-text`);
         if (![0, 1, 2].includes(q.v)) bad.push(`${q.n} v ${q.v}`);
         if (SUBJECTS[id].hasMappa && !C.mappaTitles[q.mp]) bad.push(`${q.n} mappa ${q.mp}`);
         if (q.dup !== null && !BY.has(q.dup)) bad.push(`${q.n} dup ${q.dup}`);
@@ -116,10 +121,28 @@ describe("reti course", () => {
 });
 
 describe("fisica2", () => {
-  test("starts empty, with topics F1–F9", () => {
-    const C = contentFor("fisica2");
-    expect(C.quiz).toEqual([]);
+  const C = contentFor("fisica2");
+  const RAW: Quiz[] = JSON.parse(FISICA2_QUIZ_RAW);
+
+  test("no course yet, topics F1–F9", () => {
     expect(C.course).toEqual([]);
     expect(Object.keys(C.topics)).toEqual(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]);
+  });
+
+  test("155 Moodle quizzes numbered 1–155, unverified, with four options", () => {
+    expect(C.quiz.map((q) => q.n)).toEqual(Array.from({ length: 155 }, (_, i) => i + 1));
+    const bad = C.quiz.filter((q) => q.src !== "moodle" || q.v !== 2 || Object.keys(q.o).join("") !== "ABCD").map((q) => q.n);
+    expect(bad).toEqual([]);
+  });
+
+  test("every formula in questions and options converts to MathML", () => {
+    expect(RAW.length).toBe(155);
+    const bad: string[] = [];
+    for (const q of RAW) {
+      for (const s of [q.q, ...Object.values(q.o)]) {
+        try { texToMathml(s ?? ""); } catch (e) { bad.push(`${q.n} ${(e as Error).message}`); }
+      }
+    }
+    expect(bad).toEqual([]);
   });
 });
