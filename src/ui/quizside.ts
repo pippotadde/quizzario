@@ -3,7 +3,7 @@
 import type { Quiz } from "../../shared/content-types";
 import { sectionBlocks } from "../core/theory";
 import { quizTheory } from "./data";
-import { hasVisual } from "./visual";
+import { hasVisual, visualKind } from "./visual";
 import { MPT } from "./mappa";
 import { $, rich } from "./dom";
 import { coBlock, openCorso } from "./corso";
@@ -22,7 +22,7 @@ export function theoryHTML(q: Quiz): string {
     `<button type="button" class="ghost qz-thx" data-thclose aria-label="Chiudi la teoria">✕</button></div>` +
     `<div class="qz-thbody">${body}</div>` +
     `<div class="qz-thgo"><button type="button" class="btn" data-co="${ch.id}" data-sec="${k ?? ""}">${k === null ? `Apri il capitolo ${ch.n}` : `Apri il capitolo ${ch.n} a questa sezione`} →</button>` +
-    (q.sc && hasVisual(q.sc.id) ? `<button type="button" class="btn" data-sc="${q.n}">Scena</button>` : "") +
+    (q.sc && hasVisual(q.sc.id) ? `<button type="button" class="btn" data-sc="${q.n}">${visualKind(q.sc.id)}</button>` : "") +
     (q.mp && MPT[q.mp] ? `<button type="button" class="btn" data-mp="${q.mp}">Mappa</button>` : "") + `</div>`;
 }
 

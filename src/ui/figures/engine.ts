@@ -41,7 +41,8 @@ function figBuildAll(): void {
   $("figVars").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
     const C = cur(), o = Object.assign({}, C.fg.opt, { [b.dataset.k!]: b.dataset.v! });
     C.fg = figResolve(C.fg.id, o); C.link = null;
-    C.vals = Object.assign(figDefaults(C.fg), Object.fromEntries(Object.entries(C.vals).filter(([k]) => k in figDefaults(C.fg))));
+    const def = figDefaults(C.fg);
+    C.vals = Object.assign(def, Object.fromEntries(Object.entries(C.vals).filter(([k]) => k in def)));
     figBuildAll(); figGo(Math.min(C.i, C.fg.steps.length - 1));
   });
   const o = fg.opt || {};
@@ -90,7 +91,7 @@ export function figGo(i: number): void {
 export function figQuiz(qs: Quiz[], title: string): void {
   const ids = new Set(qs.map(q => q.n)), list = pool(q => ids.has(q.n));
   if (!list.length) { toast("Nessun quiz disponibile con le impostazioni attuali"); return; }
-  figClose(); start(shuffle(list), { label: "Scena · " + title });
+  figClose(); start(shuffle(list), { label: "Figura · " + title });
 }
 export function figClose(): void { $("figura").hidden = true; figDock(); navSync(); }
 /* Put the figure console back in its overlay if a course chapter borrowed it. */

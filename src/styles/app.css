@@ -601,3 +601,13 @@ h2 { margin: 34px 0 12px; }
 .figsvg .ph-arrow line { stroke-width: 1.8; stroke-linecap: round; }
 .figsvg .ph-fl { stroke-width: 1.2; opacity: .85; }
 .figsvg .ph-q text { fill: var(--st-bg); font-size: 13px; font-weight: 700; }
+.console { --ph-hl: #f3c04f; }
+.figsvg .ph-hl { color: var(--ph-hl); }
+.figsvg .ph-fla { opacity: .85; }
+.figsvg .ph-tx { fill: currentColor; }
+.figsvg .ph-b { font-weight: 700; }
+.figsvg .ph-strike { text-decoration: line-through; opacity: .6; }
+.figsvg .ph-ln { stroke-width: 1.4; }
+.figsvg .ph-dash { stroke-dasharray: 5 4; }
+.figsvg .ph-fill { fill-opacity: .14; }
+.figsvg .ph-thick line { stroke-width: 3; }

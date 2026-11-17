@@ -162,7 +162,7 @@ test("figure engine: docked in a chapter, then back home", async ({ page }) => {
   await addTestFigure(page);
   await page.evaluate(() => { __qz.CO_BY.c01.body.push(["h", "Prova"], ["scene", "tfig", 1, null, "didascalia"]); __qz.openCorso("c01"); });
   const block = page.locator(".c-scene").last();
-  await expect(block.locator(".c-scbtn")).toContainText("Scena · Figura di prova, passo 2");
+  await expect(block.locator(".c-scbtn")).toContainText("Figura · Figura di prova, passo 2");
   await block.locator(".c-scbtn").click();
   await expect(page.locator(".c-scene.on .figin")).toBeVisible();
   await expect(page.locator("#figura")).toBeHidden();
@@ -172,5 +172,101 @@ test("figure engine: docked in a chapter, then back home", async ({ page }) => {
   await page.evaluate(() => __qz.openCorso(null));
   await expect(page.locator("#figura .scbody > .figin")).toHaveCount(1);
   await expect(page.locator(".c-scene.on")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+// Task 4: the first five figures of chapter f03, and the f03 scene blocks that open them.
+const F03A = ["f03Maxwell", "f03Coulomb", "f03Gauss", "f03GaussSym", "f03Potenziale"];
+
+test("f03 figures 1-5 exist", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  const res = await page.evaluate(ids => ids.map(id => {
+    const f = __qz.FIGURES[id];
+    if (!f) return [id, "missing"];
+    const vars = f.vars || []; let list = [{}];
+    for (const [k, , opts] of vars) list = list.flatMap(o => opts.map(([v]) => Object.assign({}, o, { [k]: v })));
+    return [id, list.map(opt => { __qz.openFigure(id, 0, { opt, step: -1, hl: [], note: "" }); const n = __qz.FG.fg.steps.length; __qz.figClose(); return n; })];
+  }), F03A);
+  for (const [id, ns] of res) {
+    expect(ns, id).not.toBe("missing");
+    for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(6); }
+  }
+  // the four Gauss symmetries are variants of one figure
+  expect(await page.evaluate(() => __qz.FIGURES.f03GaussSym.vars[0][2].map(o => o[0]))).toEqual(["sfera", "filo", "piano", "duepiani"]);
+  expect(errors).toEqual([]);
+});
+
+test("figure ids and Reti scene ids never overlap", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openSite(page);
+  const both = await page.evaluate(() => Object.keys(__qz.FIGURES).filter(id => id in __qz.SCENES));
+  expect(both).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("f03 chapter: scene blocks open the figures docked, labelled «Figura»", async ({ page }, info) => {
+  const errors = await openFisica2(page);
+  const bad = await page.evaluate(ids => {
+    const c = __qz.CO_BY.f03, out = [];
+    for (const id of ids) if (!c.scenes.includes(id)) out.push("not in scenes " + id);
+    const heads = c.body.flatMap((b, k) => (b[0] === "h" ? [k] : []));
+    c.body.forEach((b, k) => {
+      if (b[0] !== "scene") return;
+      if (!__qz.FIGURES[b[1]]) { out.push("no figure " + b[1]); return; }
+      if (!c.scenes.includes(b[1])) out.push("block not in scenes " + b[1]);
+      __qz.openFigure(b[1], 0, { opt: b[3] || undefined, step: -1, hl: [], note: "" });
+      const n = __qz.FG.fg.steps.length; __qz.figClose();
+      if (!(b[2] >= 0 && b[2] < n)) out.push("step " + b[1] + "#" + b[2]);
+      if (/[$<]/.test(b[4])) out.push("caption with markup " + b[1]);
+      // the section the block sits in (index of the last heading before it)
+      const sec = heads.filter(h => h < k).length - 1;
+      const want = { f03Maxwell: 0, f03Coulomb: 1, f03Gauss: 2, f03GaussSym: 3, f03Potenziale: 4 }[b[1]];
+      if (want !== undefined && sec !== want) out.push(`${b[1]} in section ${sec + 1}`);
+    });
+    for (const id of ids) if (!c.body.some(b => b[0] === "scene" && b[1] === id)) out.push("no block " + id);
+    return out;
+  }, F03A);
+  expect(bad).toEqual([]);
+  await page.locator("#coOpen").click();
+  await page.locator('[data-co="f03"]').click();
+  const block = page.locator(".c-scene").first();
+  await expect(block.locator(".c-scbtn")).toContainText("Figura · ");
+  expect((await page.locator("#coBody .c-scbtn").allTextContents()).filter(t => !t.includes("Figura · "))).toEqual([]);
+  expect(await page.locator("#coBody .c-scbtn").count()).toBe(5);
+  await block.locator(".c-scbtn").click();
+  await expect(page.locator(".c-scene.on .figin")).toBeVisible();
+  await expect(page.locator(".c-scene.on #figSvg svg")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+// Screenshots of every step of the five figures on the phone, light and dark (SHOTS=1).
+for (const scheme of ["light", "dark"]) test(`f03 figures screenshots (${scheme})`, async ({ page }, info) => {
+  test.skip(!process.env.SHOTS || info.project.name !== "phone", "only with SHOTS=1, on the phone");
+  const DIR = process.env.SHOTS_DIR || "test-results/shots";
+  const errors = await openFisica2(page, { colorScheme: scheme });
+  for (const id of F03A) {
+    const opts = await page.evaluate(id => { const v = __qz.FIGURES[id].vars; return v ? v[0][2].map(o => ({ [v[0][0]]: o[0] })) : [null]; }, id);
+    for (const opt of opts) {
+      await page.evaluate(([id, opt]) => __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null), [id, opt]);
+      const n = await page.evaluate(() => __qz.FG.fg.steps.length);
+      for (let i = 0; i < n; i++) {
+        await page.evaluate(i => __qz.figGo(i), i);
+        const tag = `${id}${opt ? "-" + Object.values(opt)[0] : ""}-${i + 1}`;
+        await page.screenshot({ path: `${DIR}/fig-${scheme}-${tag}.png` });
+      }
+      await page.evaluate(() => __qz.figClose());
+    }
+  }
+  // a figure docked in the chapter page
+  await page.locator("#coOpen").click();
+  await page.locator('[data-co="f03"]').click();
+  const block = page.locator(".c-scene").nth(2);
+  await block.locator(".c-scbtn").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${DIR}/fig-${scheme}-chapter-button.png` });
+  await block.locator(".c-scbtn").click();
+  await block.locator("#figSvg").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${DIR}/fig-${scheme}-chapter-docked.png` });
   expect(errors).toEqual([]);
 });

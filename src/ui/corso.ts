@@ -9,7 +9,7 @@ import { MPT } from "./mappa";
 import { show } from "./nav";
 import { SUBJECT } from "./subject";
 import { R, start } from "./quiz";
-import { hasVisual, openVisual, visualDock, visualTitle } from "./visual";
+import { hasVisual, openVisual, visualDock, visualKind, visualTitle } from "./visual";
 
 export let coCur: string | null = null; // null = index, otherwise chapter id
 export const coMd = (s: string): string => rich(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
@@ -89,7 +89,7 @@ export function coBlock(b: Block, k: number): string {
     case "tbl": return `<div class="co-tbl"><table><thead><tr>${b[1].map(x => `<th>${rich(x)}</th>`).join("")}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(x => `<td>${coMd(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     case "scene": {
       if (!hasVisual(b[1])) return "";
-      return `<div class="c-scene" data-k="${k}"><button type="button" class="deeper c-scbtn">▶ Scena · ${esc(visualTitle(b[1]))}, passo ${b[2] + 1}<small>${esc(b[4] || "")}</small></button><div class="c-schost"></div></div>`;
+      return `<div class="c-scene" data-k="${k}"><button type="button" class="deeper c-scbtn">▶ ${visualKind(b[1])} · ${esc(visualTitle(b[1]))}, passo ${b[2] + 1}<small>${esc(b[4] || "")}</small></button><div class="c-schost"></div></div>`;
     }
   }
   return "";

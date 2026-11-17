@@ -1,5 +1,7 @@
-// SVG helpers for the physics figures. Colours come only from CSS variables (--st-ink, --st-mut, --pos, --neg),
-// through the classes ph-ink, ph-mut, ph-pos, ph-neg and currentColor: never a fixed black.
+// SVG helpers for the physics figures. Colours come only from CSS variables (--st-ink, --st-mut, --pos, --neg, --ph-hl),
+// through the classes ph-ink, ph-mut, ph-pos, ph-neg, ph-hl and currentColor: never a fixed black.
+// Shapes: ph-ln (thin stroke), ph-dash (dashed), ph-fill (light fill), ph-thick (thick arrow), ph-tx (text), ph-b (bold),
+// ph-strike (struck-out text).
 
 export interface PointCharge { x: number; y: number; q: number }
 
@@ -97,4 +99,42 @@ export function fieldLines(charges: PointCharge[], opts: FieldLineOpts = {}): st
     }
   }
   return out;
+}
+
+const escT = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Text at (x,y): a = anchor (start, middle, end), sz = font size, extra classes in cls (ph-b for bold). */
+export function tx(x: number, y: number, s: string, cls = "ph-ink", a: "start" | "middle" | "end" = "start", sz = 12): string {
+  return `<text class="ph-tx ${cls}" x="${r1(x)}" y="${r1(y)}" text-anchor="${a}" font-size="${sz}">${escT(s)}</text>`;
+}
+
+/** Text made of runs, each with its own classes: [[text, cls], …] (a run without cls takes the text's class). */
+export function txRuns(x: number, y: number, runs: [string, string?][], cls = "ph-ink", a: "start" | "middle" | "end" = "start", sz = 12): string {
+  return `<text class="ph-tx ${cls}" x="${r1(x)}" y="${r1(y)}" text-anchor="${a}" font-size="${sz}">` +
+    runs.map(([t, c]) => c ? `<tspan class="ph-tx ${c}">${escT(t)}</tspan>` : escT(t)).join("") + `</text>`;
+}
+
+/** Straight line; cls = colour class plus ph-dash for a dashed line. */
+export function ln(x1: number, y1: number, x2: number, y2: number, cls = "ph-mut"): string {
+  return `<line class="ph-ln ${cls}" x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" stroke="currentColor"/>`;
+}
+
+/** Polyline through the points (closed with z when close is true); add ph-fill to cls for a light fill. */
+export function poly(pts: [number, number][], cls = "ph-mut", close = false): string {
+  return `<path class="ph-ln ${cls}" d="M${pts.map(p => r1(p[0]) + "," + r1(p[1])).join(" L")}${close ? " z" : ""}" stroke="currentColor"${cls.includes("ph-fill") ? ` fill="currentColor"` : ` fill="none"`}/>`;
+}
+
+/** Circle outline (ph-fill in cls also fills it lightly). */
+export function circ(cx: number, cy: number, r: number, cls = "ph-mut"): string {
+  return `<circle class="ph-ln ${cls}" cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r)}" stroke="currentColor"${cls.includes("ph-fill") ? ` fill="currentColor"` : ` fill="none"`}/>`;
+}
+
+/** Ellipse outline. */
+export function ell(cx: number, cy: number, rx: number, ry: number, cls = "ph-mut"): string {
+  return `<ellipse class="ph-ln ${cls}" cx="${r1(cx)}" cy="${r1(cy)}" rx="${r1(rx)}" ry="${r1(ry)}" stroke="currentColor" fill="none"/>`;
+}
+
+/** A probe point (where the field is measured): a small open ring with its label. */
+export function probe(x: number, y: number, label = "P"): string {
+  return `<circle class="ph-ln ph-ink" cx="${r1(x)}" cy="${r1(y)}" r="4" stroke="currentColor" fill="none"/>` + tx(x + 7, y - 7, label, "ph-ink ph-b");
 }
