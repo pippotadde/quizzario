@@ -213,3 +213,31 @@ test("Prova subito: riquadro a fine sezione, 3 quiz al massimo, poi Torna al cap
   await expect(page.locator("#toChapter")).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+// Fisica 2 course (sub-phase 5.1): chapter f03 written in LaTeX, converted to MathML at build time.
+test("Fisica 2 f03 opens, formulas render, no overflow on phone", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("quizApp.subject", "fisica2"); } catch (e) {} });
+  const errors = await openSite(page);
+  await expect(page.locator("#subjBtn")).toContainText("Fisica 2");
+  await page.locator("#coOpen").click();
+  await expect(page.locator("#corso")).toBeVisible();
+  // only the parts the subject has (Fisica 2 has one)
+  await expect(page.locator("#coBody .co-part")).toHaveCount(1);
+  await expect(page.locator("#coBody")).not.toContainText("undefined");
+  await page.locator('[data-co="f03"]').click();
+  await expect(page.locator("#coBody h1")).toHaveText("Elettrostatica");
+  await expect(page.locator("#coBody .co-eb")).toContainText("Capitolo 3");
+  await expect(page.locator('#coBody h3[id^="co-s"]')).toHaveCount(6);
+  await expect(page.locator("#coBody .co-ch math").first()).toBeVisible();
+  expect(await page.locator("#coBody .co-ch math").count()).toBeGreaterThan(20);
+  await expect(page.locator("#coBody .co-ch")).not.toContainText("$");
+  await expect(page.locator("#coBody .co-ch")).not.toContainText("\\frac");
+  // every section closes with «Da ricordare»
+  await expect(page.locator("#coBody .co-box.tip")).toHaveCount(6);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // section tags point at their headings
+  const sec = await page.evaluate(() => { const c = __qz.CO_BY.f03; return c.maps.map(m => [m, c.body[c.sec[m]][0]]); });
+  expect(sec.map(s => s[0])).toEqual(["f03-maxwell", "f03-coulomb", "f03-gauss", "f03-gauss-app", "f03-potenziale", "f03-poisson"]);
+  expect(sec.every(s => s[1] === "h")).toBe(true);
+  expect(errors).toEqual([]);
+});
