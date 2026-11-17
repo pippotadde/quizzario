@@ -47,8 +47,8 @@ describe.each(Object.keys(SUBJECTS) as SubjectId[])("%s", (id) => {
         if (!q.q.trim()) bad.push(`${q.n} empty question`);
         if (keys.length < 2 || keys.some((k) => !"ABCDE".includes(k))) bad.push(`${q.n} options ${keys}`);
         if (!keys.includes(q.a)) bad.push(`${q.n} answer ${q.a} not an option`);
-        // an unverified quiz (v 2) may have no why-texts yet; once it has some, it needs one per option
-        const noWhyYet = q.v === 2 && !Object.keys(q.x).length;
+        // an unverified Fisica 2 quiz (v 2) may have no why-texts yet; once it has some, it needs one per option
+        const noWhyYet = id === "fisica2" && q.v === 2 && !Object.keys(q.x).length;
         if (!noWhyYet && keys.some((k) => !q.x[k as keyof typeof q.x])) bad.push(`${q.n} missing why-text`);
         if (![0, 1, 2].includes(q.v)) bad.push(`${q.n} v ${q.v}`);
         if (SUBJECTS[id].hasMappa && !C.mappaTitles[q.mp]) bad.push(`${q.n} mappa ${q.mp}`);
@@ -129,9 +129,18 @@ describe("fisica2", () => {
     expect(Object.keys(C.topics)).toEqual(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]);
   });
 
-  test("155 Moodle quizzes numbered 1–155, unverified, with four options", () => {
+  test("155 Moodle quizzes numbered 1–155, with four options", () => {
     expect(C.quiz.map((q) => q.n)).toEqual(Array.from({ length: 155 }, (_, i) => i + 1));
-    const bad = C.quiz.filter((q) => q.src !== "moodle" || q.v !== 2 || Object.keys(q.o).join("") !== "ABCD").map((q) => q.n);
+    const bad = C.quiz.filter((q) => q.src !== "moodle" || Object.keys(q.o).join("") !== "ABCD").map((q) => q.n);
+    expect(bad).toEqual([]);
+  });
+
+  test("every Moodle quiz has been checked (v 0 or 1)", () => {
+    expect(C.quiz.filter((q) => q.v === 2).map((q) => q.n)).toEqual([]);
+  });
+
+  test("a checked quiz (v 0 or 1) has an explanation that names its source", () => {
+    const bad = C.quiz.filter((q) => q.v !== 2 && !/Fonte /.test(q.e)).map((q) => q.n);
     expect(bad).toEqual([]);
   });
 
@@ -139,7 +148,7 @@ describe("fisica2", () => {
     expect(RAW.length).toBe(155);
     const bad: string[] = [];
     for (const q of RAW) {
-      for (const s of [q.q, ...Object.values(q.o)]) {
+      for (const s of [q.q, ...Object.values(q.o), q.e, ...Object.values(q.x)]) {
         try { texToMathml(s ?? ""); } catch (e) { bad.push(`${q.n} ${(e as Error).message}`); }
       }
     }
