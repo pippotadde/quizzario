@@ -1,12 +1,14 @@
 // Pure logic of the app (src/core, shared/state), without a browser.
 import { describe, expect, test } from "vitest";
-import { bundledContent as C } from "../../src/content/bundled";
+import { contentFor } from "../../src/content";
 import type { Quiz } from "../../shared/content-types";
 import type { HistEntry } from "../../shared/state";
 import { shuffle, type Rng } from "../../src/core/random";
 import { pool } from "../../src/core/pool";
 import { challengePick } from "../../src/core/challenge";
 import { EXAM_QUESTIONS, projectToExam, score } from "../../src/core/score";
+
+const C = contentFor("reti");
 
 /** Deterministic rng (mulberry32). */
 function seeded(seed: number): Rng {

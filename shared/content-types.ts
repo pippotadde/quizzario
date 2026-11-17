@@ -1,8 +1,9 @@
-// Types of the course content (content/). Data only: no logic here.
+// Types of the course content (content/<subject>/). Data only: no logic here.
 
-export type TopicId = "T1" | "T2" | "T3" | "T4" | "T5" | "T6" | "T7" | "T8";
-/** Layer colour of a topic: CSS variables --gen, --l1 ... --l7. */
-export type LayerId = "gen" | "l1" | "l2" | "l3" | "l4" | "l7";
+/** Quiz topic id, unique within a subject (Reti T1–T8, Fisica 2 F1–F9). */
+export type TopicId = string;
+/** Colour of a topic: name of a CSS variable (--gen, --l1 ... --l7). */
+export type LayerId = string;
 export type OptionKey = "A" | "B" | "C" | "D" | "E";
 
 /** Options that select a variant of a scene (e.g. { p: "gbn" }). */
@@ -20,6 +21,8 @@ export interface SceneLink {
 export interface Quiz {
   /** Number in the original collection. */
   n: number;
+  /** Collection the quiz comes from, when a subject has more than one. */
+  src?: string;
   t: TopicId;
   /** Question text. */
   q: string;
@@ -45,7 +48,7 @@ export interface Quiz {
   ng?: [string, string];
   /** Seen at an exam: "esame" or a date. */
   ex?: string;
-  /** Set at startup from SCLINK (not stored in content/quiz.json). */
+  /** Set at startup from SCLINK (not stored in quiz.json). */
   sc?: SceneLink;
 }
 
@@ -86,7 +89,8 @@ export interface Checkpoint {
 
 export type CourseItem = Chapter | Checkpoint;
 
-/** Where the app gets its content: bundled in the build (claude.ai) or downloaded (web app, later). */
+/** Where the app gets the content of one subject: bundled in the build (claude.ai) or downloaded (web app, later).
+ *  mappaTitles and sceneTodo may be empty (Fisica 2 has no Mappa). */
 export interface ContentSource {
   quiz: Quiz[];
   topics: Record<TopicId, [short: string, long: string]>;

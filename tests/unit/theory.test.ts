@@ -1,8 +1,10 @@
 // Theory of a quiz (src/core/theory.ts): small fixtures plus the real content.
 import { describe, expect, test } from "vitest";
-import { bundledContent as C } from "../../src/content/bundled";
+import { contentFor } from "../../src/content";
 import { findTheory, sectionBlocks } from "../../src/core/theory";
 import type { Chapter, CourseItem } from "../../shared/content-types";
+
+const C = contentFor("reti");
 
 const ch = (id: string, maps: string[], body: Chapter["body"]): Chapter =>
   ({ id, n: 1, part: 1, t: id, sum: "", maps, scenes: [], body } as unknown as Chapter);

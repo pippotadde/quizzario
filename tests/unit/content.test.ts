@@ -1,52 +1,106 @@
 // Content consistency, without a browser. Scene steps and rendering are checked by the Playwright suite.
 import { describe, expect, test } from "vitest";
-import { bundledContent as C } from "../../src/content/bundled";
+import { contentFor } from "../../src/content";
+import { SUBJECTS, isSubjectId, type SubjectId } from "../../shared/subjects";
 import type { Chapter, Checkpoint, CourseItem } from "../../shared/content-types";
 
 const isChapter = (c: CourseItem): c is Chapter => "n" in c;
 const isCheckpoint = (c: CourseItem): c is Checkpoint => "ck" in c;
-const BY = new Map(C.quiz.map((q) => [q.n, q]));
-const TOPIC_IDS = Object.keys(C.topics);
+/** Topic colours available in src/styles/app.css. */
+const LAYERS = ["gen", "l1", "l2", "l3", "l4", "l7"];
 
-describe("quiz", () => {
-  test("numbers are unique", () => {
-    expect(BY.size).toBe(C.quiz.length);
-  });
-
-  test("every quiz is well formed", () => {
-    const bad: string[] = [];
-    for (const q of C.quiz) {
-      const keys = Object.keys(q.o);
-      if (!TOPIC_IDS.includes(q.t)) bad.push(`${q.n} topic ${q.t}`);
-      if (!q.q.trim()) bad.push(`${q.n} empty question`);
-      if (keys.length < 2 || keys.some((k) => !"ABCDE".includes(k))) bad.push(`${q.n} options ${keys}`);
-      if (!keys.includes(q.a)) bad.push(`${q.n} answer ${q.a} not an option`);
-      if (keys.some((k) => !q.x[k as keyof typeof q.x])) bad.push(`${q.n} missing why-text`);
-      if (![0, 1, 2].includes(q.v)) bad.push(`${q.n} v ${q.v}`);
-      if (!C.mappaTitles[q.mp]) bad.push(`${q.n} mappa ${q.mp}`);
-      if (q.dup !== null && !BY.has(q.dup)) bad.push(`${q.n} dup ${q.dup}`);
-      if (q.ng && (q.ng.length !== 2 || q.ng.some((s) => !s))) bad.push(`${q.n} ng`);
+describe("subjects", () => {
+  test("registry ids match their keys and each subject has content", () => {
+    for (const [id, s] of Object.entries(SUBJECTS)) {
+      expect(s.id).toBe(id);
+      expect(isSubjectId(id)).toBe(true);
+      expect(contentFor(s.id).quiz).toBeInstanceOf(Array);
     }
-    expect(bad).toEqual([]);
+    expect(isSubjectId("chimica")).toBe(false);
+    expect(isSubjectId("toString")).toBe(false);
   });
 
-  test("explanations have no colons (writing rule)", () => {
-    const bad = C.quiz.filter((q) => [q.e, ...Object.values(q.x)].some((t) => /:(\s|$)/.test(t ?? ""))).map((q) => q.n);
-    expect(bad).toEqual([]);
-  });
-
-  test("every layer colour belongs to a known topic", () => {
-    expect(Object.keys(C.topicLayer).sort()).toEqual([...TOPIC_IDS].sort());
+  test("Reti keeps its storage names", () => {
+    const r = SUBJECTS.reti;
+    expect([r.storageKey, r.remoteDoc, r.exportTag]).toEqual(["quizReti.v1", "quizRetiProgress", "quizReti"]);
   });
 });
 
-describe("course", () => {
+describe.each(Object.keys(SUBJECTS) as SubjectId[])("%s", (id) => {
+  const C = contentFor(id);
+  const BY = new Map(C.quiz.map((q) => [q.n, q]));
+  const TOPIC_IDS = Object.keys(C.topics);
+
+  describe("quiz", () => {
+    test("numbers are unique", () => {
+      expect(BY.size).toBe(C.quiz.length);
+    });
+
+    test("every quiz is well formed and its topic exists in the subject", () => {
+      const bad: string[] = [];
+      for (const q of C.quiz) {
+        const keys = Object.keys(q.o);
+        if (!TOPIC_IDS.includes(q.t)) bad.push(`${q.n} topic ${q.t}`);
+        if (!q.q.trim()) bad.push(`${q.n} empty question`);
+        if (keys.length < 2 || keys.some((k) => !"ABCDE".includes(k))) bad.push(`${q.n} options ${keys}`);
+        if (!keys.includes(q.a)) bad.push(`${q.n} answer ${q.a} not an option`);
+        if (keys.some((k) => !q.x[k as keyof typeof q.x])) bad.push(`${q.n} missing why-text`);
+        if (![0, 1, 2].includes(q.v)) bad.push(`${q.n} v ${q.v}`);
+        if (SUBJECTS[id].hasMappa && !C.mappaTitles[q.mp]) bad.push(`${q.n} mappa ${q.mp}`);
+        if (q.dup !== null && !BY.has(q.dup)) bad.push(`${q.n} dup ${q.dup}`);
+        if (q.ng && (q.ng.length !== 2 || q.ng.some((s) => !s))) bad.push(`${q.n} ng`);
+      }
+      expect(bad).toEqual([]);
+    });
+
+    test("explanations have no colons (writing rule)", () => {
+      const bad = C.quiz.filter((q) => [q.e, ...Object.values(q.x)].some((t) => /:(\s|$)/.test(t ?? ""))).map((q) => q.n);
+      expect(bad).toEqual([]);
+    });
+  });
+
+  describe("topics", () => {
+    test("every topic has a short and a long label", () => {
+      expect(TOPIC_IDS.length).toBeGreaterThan(0);
+      for (const t of TOPIC_IDS) expect(C.topics[t].every((s) => !!s.trim()), t).toBe(true);
+    });
+
+    test("every topic has exactly one known layer colour", () => {
+      expect(Object.keys(C.topicLayer).sort()).toEqual([...TOPIC_IDS].sort());
+      expect(Object.values(C.topicLayer).filter((l) => !LAYERS.includes(l))).toEqual([]);
+    });
+  });
+
+  describe("course", () => {
+    test("unique ids, known parts", () => {
+      expect(new Set(C.course.map((c) => c.id)).size).toBe(C.course.length);
+      for (const c of C.course) expect(C.courseParts[c.part], c.id).toBeTruthy();
+    });
+
+    test("checkpoints ask for known topics", () => {
+      for (const k of C.course.filter(isCheckpoint)) {
+        expect(k.topics.every((t) => TOPIC_IDS.includes(t)), k.id).toBe(true);
+        expect(k.k).toBeGreaterThan(0);
+      }
+    });
+  });
+
+  describe("scene links", () => {
+    test("links and the no-scene list point to existing quizzes", () => {
+      const bad = Object.keys(C.sceneLinks).map(Number).filter((n) => !BY.has(n));
+      const todo = Object.values(C.sceneTodo).flatMap((o) => Object.values(o ?? {}).flat());
+      expect(bad).toEqual([]);
+      expect(todo.filter((n) => !BY.has(n))).toEqual([]);
+    });
+  });
+});
+
+describe("reti course", () => {
+  const C = contentFor("reti");
   const chapters = C.course.filter(isChapter);
 
-  test("19 chapters numbered 1–19 in order, unique ids, known parts", () => {
+  test("19 chapters numbered 1–19 in order", () => {
     expect(chapters.map((c) => c.n)).toEqual(Array.from({ length: 19 }, (_, i) => i + 1));
-    expect(new Set(C.course.map((c) => c.id)).size).toBe(C.course.length);
-    for (const c of C.course) expect(C.courseParts[c.part], c.id).toBeTruthy();
   });
 
   test("chapters point to existing Mappa pages, and each one has quizzes", () => {
@@ -59,20 +113,13 @@ describe("course", () => {
     }
     expect(bad).toEqual([]);
   });
-
-  test("checkpoints ask for known topics", () => {
-    for (const k of C.course.filter(isCheckpoint)) {
-      expect(k.topics.every((t) => TOPIC_IDS.includes(t)), k.id).toBe(true);
-      expect(k.k).toBeGreaterThan(0);
-    }
-  });
 });
 
-describe("scene links", () => {
-  test("links and the no-scene list point to existing quizzes", () => {
-    const bad = Object.keys(C.sceneLinks).map(Number).filter((n) => !BY.has(n));
-    const todo = Object.values(C.sceneTodo).flatMap((o) => Object.values(o ?? {}).flat());
-    expect(bad).toEqual([]);
-    expect(todo.filter((n) => !BY.has(n))).toEqual([]);
+describe("fisica2", () => {
+  test("starts empty, with topics F1–F9", () => {
+    const C = contentFor("fisica2");
+    expect(C.quiz).toEqual([]);
+    expect(C.course).toEqual([]);
+    expect(Object.keys(C.topics)).toEqual(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]);
   });
 });

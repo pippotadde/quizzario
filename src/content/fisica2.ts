@@ -1,0 +1,16 @@
+// ContentSource of Fisica 2 for the claude.ai build. No Mappa and no scene links yet.
+import type { ContentSource, Quiz } from "../../shared/content-types";
+import quiz from "../../content/fisica2/quiz.json";
+import { TOPICS, TL } from "../../content/fisica2/topics";
+import { CO_PARTS, COURSE } from "../../content/fisica2/course";
+
+export const fisica2Content: ContentSource = {
+  quiz: quiz as Quiz[], // shape checked by tests/unit/content.test.ts
+  topics: TOPICS,
+  topicLayer: TL,
+  mappaTitles: {},
+  courseParts: CO_PARTS,
+  course: COURSE,
+  sceneLinks: {},
+  sceneTodo: {},
+};

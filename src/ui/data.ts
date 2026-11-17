@@ -1,7 +1,9 @@
 // Content and lookups shared by the screens.
-import { bundledContent as CONTENT } from "../content/bundled";
+import { contentFor } from "../content";
 import type { Chapter, CourseItem, Quiz } from "../../shared/content-types";
 import { findTheory, type Theory } from "../core/theory";
+
+const CONTENT = contentFor("reti");
 
 export const QUIZ = CONTENT.quiz;
 export const { topics: TOPICS, topicLayer: TL } = CONTENT;

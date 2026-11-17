@@ -1,4 +1,4 @@
-import { bundledContent as CONTENT } from "../content/bundled";
+import { contentFor } from "../content";
 import { shuffle } from "../core/random";
 import MAPPA_HTML from "../mappa/mappa.html?raw";
 import { S, pool, hist, isWrongNow, markSeen } from "./store";
@@ -8,6 +8,8 @@ import { show, navSync, type Screen } from "./nav";
 import { start } from "./quiz";
 
 import type { FromMappa, ToMappa } from "../../shared/mappa-messages";
+
+const CONTENT = contentFor("reti");
 
 /* ---------- mappa dei protocolli (sezione con i dati dell'amica, in un iframe) ---------- */
 export const MPT = CONTENT.mappaTitles;
