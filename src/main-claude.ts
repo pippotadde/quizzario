@@ -13,8 +13,10 @@ import { initQuizSide } from "./ui/quizside";
 import { SCENES } from "./ui/scenes/index";
 import { SC, openScene, scClose, scGo, scRenderPF, scResolve, scTab, initScenesEngine } from "./ui/scenes/engine";
 import { coCur, coMark, coQuizzes, openCorso, initCorso } from "./ui/corso";
+import { SUBJECT, initSubject } from "./ui/subject";
 
 initStore();
+initSubject();
 initTheme();
 initHome();
 initMappa();
@@ -32,7 +34,7 @@ if (navNow()) route(navNow());
 // Getters for bindings that get reassigned.
 window.__qz = {
   get S() { return S; }, get R() { return R; }, get SC() { return SC; },
-  get DEVICE() { return store.device; }, store, get mapReady() { return mapReady; }, get mapCur() { return mapCur; }, get coCur() { return coCur; },
+  get DEVICE() { return store.device; }, store, SUBJECT, get mapReady() { return mapReady; }, get mapCur() { return mapCur; }, get coCur() { return coCur; },
   QUIZ, BY, MPT, SCENES, SCLINK, SCTODO, TOPICS, COURSE, CO_BY, CO_CHAPTERS,
   answer, challengePick, coMark, coQuizzes, mapSend, openCorso, openMappa, openScene, pool,
   hist, markSaved, sessions, setPref,

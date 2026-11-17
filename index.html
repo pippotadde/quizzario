@@ -9,10 +9,11 @@
     <div class="top">
       <div>
         <h1>Oggi</h1>
-        <p class="sub">Quizzario Reti · quello che conviene fare adesso</p>
+        <p class="sub"><span data-subj-title>Quizzario Reti</span> · quello che conviene fare adesso</p>
       </div>
       <button class="ghost" id="theme" type="button">Tema: auto</button>
     </div>
+    <button type="button" class="subj" id="subjBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="subjSheet">Materia · <b id="subjName">Reti</b> <span class="ar" aria-hidden="true">▸</span></button>
     <button type="button" class="next" id="nextUp"></button>
     <div class="todo" id="todo"></div>
     <div class="stats" id="stats"></div>
@@ -175,13 +176,32 @@
 </div>
 
 <nav class="tabs" id="tabs" aria-label="Sezioni">
-  <div class="brand">Quizzario Reti</div>
+  <div class="brand" data-subj-title>Quizzario Reti</div>
   <button type="button" id="tabHome"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>Oggi</button>
   <button type="button" id="coOpen"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6"/></svg></span>Corso</button>
   <button type="button" id="tabQuiz"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg></span>Quiz</button>
   <button type="button" id="mapOpen"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="M8.3 7l7.4.8M16.7 10.2l-6 6M6.6 8.4l1.8 7.2"/></svg></span>Mappa</button>
   <div class="co-sidetoc" id="coToc" hidden></div>
 </nav>
+
+<!-- SUBJECT: start screen when no subject is saved yet -->
+<section class="subj-start" id="subjStart" aria-labelledby="subjStartT" hidden>
+  <div class="subj-start-in">
+    <h1 id="subjStartT">Quizzario</h1>
+    <p class="sub">Che materia vuoi studiare?</p>
+    <div class="subj-list" id="subjStartList"></div>
+    <p class="note">Ogni materia ha i suoi progressi. Puoi cambiarla quando vuoi da Oggi.</p>
+  </div>
+</section>
+
+<!-- SUBJECT: the switcher opened from Oggi -->
+<div class="subj-veil" id="subjVeil" hidden></div>
+<section class="subj-sheet" id="subjSheet" role="dialog" aria-modal="true" aria-labelledby="subjSheetT" hidden>
+  <h2 id="subjSheetT">Scegli la materia</h2>
+  <div class="subj-list" id="subjList"></div>
+  <p class="note">Ogni materia ha i suoi progressi. La scelta resta su questo dispositivo.</p>
+  <button class="btn" id="subjClose" type="button">Chiudi</button>
+</section>
 
 <script type="module" src="./src/main-claude.ts"></script>
 

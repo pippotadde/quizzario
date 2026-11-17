@@ -2,8 +2,9 @@
 import { contentFor } from "../content";
 import type { Chapter, CourseItem, Quiz } from "../../shared/content-types";
 import { findTheory, type Theory } from "../core/theory";
+import { SUBJECT } from "./subject";
 
-const CONTENT = contentFor("reti");
+const CONTENT = contentFor(SUBJECT.id);
 
 export const QUIZ = CONTENT.quiz;
 export const { topics: TOPICS, topicLayer: TL } = CONTENT;

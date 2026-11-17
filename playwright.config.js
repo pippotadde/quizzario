@@ -5,7 +5,11 @@ module.exports = defineConfig({
   timeout: 120000,
   fullyParallel: true,
   reporter: [["list"]],
-  use: { baseURL: "http://127.0.0.1:5173", trace: "retain-on-failure" },
+  // Every test starts with Reti already chosen (no start screen); tests/subject.spec.js clears it where needed.
+  use: {
+    baseURL: "http://127.0.0.1:5173", trace: "retain-on-failure",
+    storageState: { cookies: [], origins: [{ origin: "http://127.0.0.1:5173", localStorage: [{ name: "quizApp.subject", value: "reti" }] }] },
+  },
   webServer: { command: "node dev/serve.js", url: "http://127.0.0.1:5173/", reuseExistingServer: true },
   projects: [
     { name: "phone", use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },

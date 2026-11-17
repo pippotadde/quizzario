@@ -6,10 +6,11 @@ import { $, toast } from "./dom";
 import { renderHome } from "./home";
 import { show, navSync, type Screen } from "./nav";
 import { start } from "./quiz";
+import { SUBJECT } from "./subject";
 
 import type { FromMappa, ToMappa } from "../../shared/mappa-messages";
 
-const CONTENT = contentFor("reti");
+const CONTENT = contentFor(SUBJECT.id);
 
 /* ---------- mappa dei protocolli (sezione con i dati dell'amica, in un iframe) ---------- */
 export const MPT = CONTENT.mappaTitles;
@@ -50,5 +51,6 @@ export function initMappa() {
   });
   $("mapBack").onclick = () => { if (mapFrom === "home" || mapFrom === "allena") { show(mapFrom); renderHome(); } else show(mapFrom); };
   $("mapOpen").onclick = () => openMappa(null);
+  $("mapOpen").hidden = !SUBJECT.hasMappa;
   document.addEventListener("click", e => { const b = (e.target as Element).closest && (e.target as Element).closest<HTMLElement>("[data-mp]"); if (b) openMappa(b.dataset.mp ?? null); });
 }

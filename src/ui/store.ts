@@ -10,8 +10,9 @@ import { challengePick as pickChallenge } from "../core/challenge";
 import { QUIZ } from "./data";
 import { $ } from "./dom";
 import { renderHome } from "./home";
+import { SUBJECT } from "./subject";
 
-export const KEY = "quizReti.v1";
+export const KEY = SUBJECT.storageKey;
 const SYNC_TEXT: Record<SyncStatus, string> = {
   local: "Progressi salvati solo su questo dispositivo.",
   login: "Progressi salvati solo su questo dispositivo (accedi a claude.ai per sincronizzarli).",
@@ -25,7 +26,7 @@ function safeStorage(): Storage | null { try { return window.localStorage; } cat
 export function setSync(s: SyncStatus): void { const el = $("syncNote"); if (el) el.textContent = SYNC_TEXT[s]; }
 
 export const store = createStore({
-  storage: safeStorage(), key: KEY, deviceKey: "quizReti.device",
+  storage: safeStorage(), key: KEY, deviceKey: "quizReti.device", // one device id for every subject
   onStatus: setSync,
   onChange: () => { if (!$("home").hidden) { renderHome(); document.dispatchEvent(new Event("themesync")); } },
 });
@@ -56,5 +57,5 @@ export const mergeIn = (other: unknown): void => store.mergeIn(other);
 export function initStore() {
   store.load();
   store.attach(document, window);
-  setTimeout(() => { void store.connect(claudeRemote()); }, 0);
+  setTimeout(() => { void store.connect(claudeRemote(window.claude, 10000, SUBJECT.remoteDoc)); }, 0);
 }

@@ -549,3 +549,27 @@ h2 { margin: 34px 0 12px; }
   .meta .tag.star, .meta .tag.thbtn { margin: -10px; }
   .meta:has(.tag.star) { column-gap: 14px; }
 }
+/* ---------- subject switcher (Task 2.2) ---------- */
+.tabs:has(> #mapOpen[hidden]) { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 1000px) { .tabs:has(> #mapOpen[hidden]) { grid-template-columns: none; } }
+.subj { display: flex; align-items: center; gap: 6px; width: 100%; margin-top: 14px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--muted); font: inherit; font-size: 14.5px; text-align: left; }
+.subj b { color: var(--ink); }
+.subj .ar { margin-left: auto; color: var(--muted); }
+.subj-veil { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .35); }
+.subj-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 71; background: var(--surface); color: var(--ink); border-radius: 18px 18px 0 0; padding: 4px 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -4px 24px rgba(0, 0, 0, .18); }
+.subj-sheet h2 { margin-top: 16px; }
+.subj-list { display: grid; gap: 8px; }
+.subj-list button { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit; }
+.subj-list button b { font-size: 16px; }
+.subj-list button small { font-size: 13px; color: var(--muted); }
+.subj-list button[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.subj-sheet .btn { width: 100%; }
+@media (min-width: 700px) {
+  .subj-sheet { left: 50%; right: auto; top: 50%; bottom: auto; width: 380px; transform: translate(-50%, -50%); border-radius: 18px; padding-bottom: 16px; }
+}
+.subj-start { position: fixed; inset: 0; z-index: 80; overflow: auto; background: var(--bg); display: grid; place-items: center; padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.subj-start-in { width: 100%; max-width: 420px; }
+.subj-start .subj-list { margin-top: 22px; gap: 12px; }
+.subj-start .subj-list button { padding: 20px 20px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+.subj-start .subj-list button b { font-size: 21px; }
+.subj-start .subj-list button small { font-size: 14px; }

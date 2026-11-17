@@ -4,10 +4,10 @@ import type { State } from "../../shared/state";
 import type { DocRef } from "../ui/globals";
 import type { Remote } from "./remote";
 
-export const DOC = "quizRetiProgress";
 const copy = (s: State): State => JSON.parse(JSON.stringify(s)) as State;
 
-export function claudeRemote(runtime: Window["claude"] = window.claude, timeoutMs = 10000): Remote {
+/** `docName`: the subject's document (Subject.remoteDoc). */
+export function claudeRemote(runtime: Window["claude"], timeoutMs: number, docName: string): Remote {
   let ref: DocRef | null = null;
   return {
     async connect(onRemote, onStatus) {
@@ -15,7 +15,7 @@ export function claudeRemote(runtime: Window["claude"] = window.claude, timeoutM
       const [db, user] = await Promise.all([runtime.use("db"), runtime.use("user")]);
       const id = user && await user.id();
       if (!db || !id) { onStatus("login"); return; }
-      const doc = db.doc("data/users/" + id + "/" + DOC);
+      const doc = db.doc("data/users/" + id + "/" + docName);
       onStatus("connecting");
       const timer = setTimeout(() => onStatus("unreachable"), timeoutMs);
       doc.onSnapshot(snap => {

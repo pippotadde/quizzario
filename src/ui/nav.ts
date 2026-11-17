@@ -5,6 +5,7 @@ import { MPT, mapCur, mapSend, openMappa, setMapCur } from "./mappa";
 import { R, timerId, finish } from "./quiz";
 import { SC, openScene, scClose, scDock } from "./scenes/engine";
 import { coCur, openCorso, secUpdate } from "./corso";
+import { SUBJECT } from "./subject";
 
 /** Screens (sections of index.html); only one is visible. */
 export type Screen = "home" | "allena" | "quiz" | "results" | "mappa" | "corso";
@@ -58,7 +59,7 @@ export function route(h: string): void {
   if (v === "scena" && SCENES[a]) { openScene(a, 0); return; }
   if (!$("scena").hidden) { scClose(); if (h === navHash()) return; }
   if (v === "corso") openCorso(a || null);
-  else if (v === "mappa") {
+  else if (v === "mappa" && SUBJECT.hasMappa) {
     if (!$("mappa").hidden) { setMapCur(a && MPT[a] ? a : null); mapSend(mapCur ? { type: "open", open: mapCur } : { type: "home" }); }
     else openMappa(a && MPT[a] ? a : null);
   }
