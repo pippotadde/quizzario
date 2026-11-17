@@ -62,24 +62,43 @@ async function openFisica2(page, opts) {
   return errors;
 }
 
-test("Fisica 2 with no verified quiz: the simulation never starts empty, other modes do not crash", async ({ page }) => {
+test("Fisica 2 with verified quizzes: the simulation starts from the button with only verified quizzes", async ({ page }) => {
   const errors = await openFisica2(page);
-  // Oggi: the simulation row says why it is off
+  // the count of verified quizzes changes as the content is verified: read it from the app, never hard-code it
+  const ver = await page.evaluate(() => __qz.QUIZ.filter(q => q.v === 0 && !q.dup).map(q => q.n));
+  expect(ver.length).toBeGreaterThan(0);
+  const expected = Math.min(15, ver.length);
   const row = page.locator('#todo [data-m="sim"]');
-  await expect(row).toBeDisabled();
-  await expect(row).toContainText("Nessuna domanda verificata disponibile");
+  await expect(row).toBeEnabled();
   await toQuiz(page);
   await expect(page.locator("#allenaSub")).toContainText("+2 giusta");
   const sim = page.locator("#sims button");
   await expect(sim).toHaveCount(1);
-  await expect(sim).toBeDisabled();
+  await expect(sim).toBeEnabled();
   await expect(page.locator("#simNote")).toContainText("15 quiz in 30′");
-  await expect(page.locator("#sims")).toContainText("Nessuna domanda verificata disponibile");
-  // call every handler directly (the buttons are disabled): no run starts, nothing throws
-  await page.evaluate(() => document.querySelectorAll("#sims button, #modes .mode").forEach(b => b.onclick && b.onclick(new MouseEvent("click"))));
-  await expect(page.locator("#allena")).toBeVisible();
-  await expect(page.locator("#quiz")).toBeHidden();
-  expect(await page.evaluate(() => __qz.R)).toBeNull();
+  if (ver.length < 15) await expect(page.locator("#sims")).toContainText(`${ver.length} domande verificate disponibili su 15`);
+  else await expect(page.locator("#sims")).not.toContainText("verificate disponibili su 15");
+  await sim.click();
+  await expect(page.locator("#quiz")).toBeVisible();
+  await expect(page.locator("#qright .timer")).toContainText("30:00");
+  const run = await page.evaluate(() => __qz.R.list.map(q => ({ n: q.n, v: q.v })));
+  expect(run).toHaveLength(expected);
+  expect(new Set(run.map(q => q.n)).size).toBe(expected);
+  for (const q of run) { expect(q.v).toBe(0); expect(ver).toContain(q.n); }
+  // no console errors while opening Oggi, Quiz and starting the run
+  expect(errors).toEqual([]);
+});
+
+test("Fisica 2: an unverified quiz shows the warning tag in a normal run", async ({ page }) => {
+  const errors = await openFisica2(page);
+  const found = await page.evaluate(() => {
+    const q = __qz.QUIZ.find(x => x.v === 1 || x.v === 2);
+    if (!q) return null;
+    __qz.start([q], { label: "Quiz a caso" });
+    return q.v;
+  });
+  test.skip(found === null, "no unverified Fisica 2 quiz left in the content");
+  await expect(page.locator("#qmeta .tag.warn")).toContainText(found === 1 ? "risposta da verificare" : "risposta non verificata");
   expect(errors).toEqual([]);
 });
 
