@@ -4,6 +4,8 @@ import type { Mix } from "../core/challenge";
 import { QUIZ, TOPICS, TL, CO_CHAPTERS } from "./data";
 import { S, pool, hist, isSaved, challengePick, isWrongNow, mergeIn, resetAll, sessions, setPref } from "./store";
 import { $, esc, fmt, toast } from "./dom";
+import { SUBJECTS } from "../../shared/subjects";
+import { SUBJECT } from "./subject";
 import { show } from "./nav";
 import { start } from "./quiz";
 import { coRead, openCorso } from "./corso";
@@ -101,7 +103,7 @@ export function renderToday(all: Quiz[], wrong: Quiz[], hardPick: Quiz[] & { mix
 export async function exportProgress(): Promise<void> {
   const d = new Date(), day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const filename = "quiz-reti-progressi-" + day + ".json";
-  const text = JSON.stringify({ app: "quizReti", exported: Date.now(), data: S }, null, 1);
+  const text = JSON.stringify({ app: SUBJECT.exportTag, exported: Date.now(), data: S }, null, 1);
   const downloads = window.claude ? await window.claude.use("downloads").catch(() => null) : null;
   if (downloads) {
     try { await downloads.save({ filename, data: text }); toast("File dei progressi salvato"); }
@@ -130,8 +132,11 @@ export function initHome() {
   $("importFile").onchange = async e => {
     const input = e.target as HTMLInputElement, f = input.files && input.files[0]; input.value = "";
     if (!f) return;
-    let data = null;
-    try { const j = JSON.parse(await f.text()); data = j && j.app === "quizReti" ? j.data : j; } catch (err) {}
+    let data = null, tag: unknown = null;
+    try { const j = JSON.parse(await f.text()); tag = j && j.app; data = tag === SUBJECT.exportTag ? j.data : j; } catch (err) {}
+    // a file of another subject is refused; a bare S (no tag, old exports) is Reti's
+    const owner = Object.values(SUBJECTS).find(s => s.exportTag === tag) ?? (data && typeof data === "object" && !("app" in data) && "h" in data ? SUBJECTS.reti : null);
+    if (owner && owner.id !== SUBJECT.id) { toast(`Questo file è di ${owner.name}: apri ${owner.name} per importarlo`); return; }
     const ok = data && typeof data === "object" && !Array.isArray(data) && data.h && typeof data.h === "object" && !Array.isArray(data.h);
     if (!ok) { toast("File non valido: serve un file esportato da questo sito"); return; }
     // merge, never overwrite: the same rules as the sync between devices
