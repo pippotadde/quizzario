@@ -40,3 +40,26 @@ for (const scheme of ["light", "dark"]) {
     await page.screenshot({ path: `${DIR}/${tag}-0-materia-cambio.png` });
   });
 }
+
+// Fisica 2 exam simulation (Task 2.4): the entry with no verified quiz, then the results on three test quizzes.
+test("shots fisica2 exam", async ({ page }, info) => {
+  const tag = `${info.project.name}-fisica2`;
+  await openSite(page);
+  await page.evaluate(() => localStorage.setItem("quizApp.subject", "fisica2"));
+  await page.reload();
+  await page.locator("#home").waitFor();
+  await page.screenshot({ path: `${DIR}/${tag}-1-oggi.png`, fullPage: true });
+  await toQuiz(page);
+  await page.locator("#simH").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${DIR}/${tag}-2-simulazione.png` });
+  await page.evaluate(() => {
+    const mk = (n, t, a) => ({ n, t, q: "Domanda di prova " + n, o: { A: "uno", B: "due", C: "tre" }, a, v: 0, c: "", e: "", dup: null, sim: 0, x: {}, mp: "" });
+    const list = [mk(9001, "F3", "A"), mk(9002, "F6", "A"), mk(9003, "F6", "B"), mk(9004, "F7", "C")];
+    __qz.start(list, { label: "Simulazione d'esame", sim: 1, seconds: 1800, exam: __qz.SUBJECT.exam });
+    ["A", "B", "B"].forEach((k, i) => { __qz.answer(k); if (i < 2) document.getElementById("next").click(); });
+  });
+  await page.screenshot({ path: `${DIR}/${tag}-3-in-corso.png` });
+  await page.evaluate(() => { document.getElementById("quit").click(); document.getElementById("quitSubmit").click(); });
+  await page.locator("#results").waitFor();
+  await page.screenshot({ path: `${DIR}/${tag}-4-risultati.png`, fullPage: true });
+});

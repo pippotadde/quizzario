@@ -6,7 +6,8 @@ import type { HistEntry } from "../../shared/state";
 import { shuffle, type Rng } from "../../src/core/random";
 import { pool } from "../../src/core/pool";
 import { challengePick } from "../../src/core/challenge";
-import { EXAM_QUESTIONS, projectToExam, score } from "../../src/core/score";
+import { EXAM_QUESTIONS, examPick, projectToExam, score, scoreWith } from "../../src/core/score";
+import { SUBJECTS } from "../../shared/subjects";
 
 const C = contentFor("reti");
 
@@ -61,6 +62,48 @@ describe("score", () => {
     expect(EXAM_QUESTIONS).toBe(33);
     expect(projectToExam(5, 10)).toBeCloseTo(16.5);
     expect(projectToExam(33, 33)).toBe(33);
+  });
+});
+
+describe("scoreWith (exam rules per subject)", () => {
+  const F2 = SUBJECTS.fisica2.exam, RETI = SUBJECTS.reti.exam;
+  test("Fisica 2: +2 right, -0.67 wrong, pass above 14.5", () => {
+    const a = scoreWith(F2, 15, 8, 7);
+    expect(a.blank).toBe(0); expect(a.pts).toBeCloseTo(11.31, 10); expect(a.passed).toBe(false);
+    const b = scoreWith(F2, 15, 8, 0);
+    expect(b.blank).toBe(7); expect(b.pts).toBeCloseTo(16, 10); expect(b.passed).toBe(true);
+    const c = scoreWith(F2, 15, 7, 1);
+    expect(c.blank).toBe(7); expect(c.pts).toBeCloseTo(13.33, 10); expect(c.passed).toBe(false);
+  });
+  test("Reti rules give the same numbers as score, with no pass mark", () => {
+    for (const [n, g, w] of [[10, 6, 3], [33, 0, 0], [33, 20, 9], [27, 13, 14]]) {
+      const r = scoreWith(RETI, n, g, w), s = score(n, g, w);
+      expect(r.blank).toBe(s.blank); expect(r.pts).toBeCloseTo(s.pts, 10); expect(r.passed).toBeNull();
+    }
+  });
+});
+
+describe("examPick", () => {
+  const F2 = SUBJECTS.fisica2.exam;
+  const mk = (n: number, v: 0 | 1 | 2) => ({ n, t: "F3", q: "q" + n, o: { A: "a", B: "b" }, a: "A", v, c: "", e: "", dup: null, sim: 0, x: {}, mp: "" }) as unknown as Quiz;
+  test("3 verified + 2 unverified: the 3 verified, with the availability text", () => {
+    const fx = [mk(1, 0), mk(2, 2), mk(3, 0), mk(4, 1), mk(5, 0)];
+    const { list, note } = examPick(fx, F2, seeded(3));
+    expect(list.map(q => q.n).sort()).toEqual([1, 3, 5]);
+    expect(note).toBe("3 domande verificate disponibili su 15");
+  });
+  test("no verified quiz: empty list and a clear message", () => {
+    const { list, note } = examPick([mk(1, 2), mk(2, 1)], F2, seeded(1));
+    expect(list).toEqual([]);
+    expect(note).toBe("Nessuna domanda verificata disponibile");
+  });
+  test("more verified than the exam asks: a random pick of rules.questions, no duplicates", () => {
+    const fx = Array.from({ length: 40 }, (_, i) => mk(i + 1, 0)).concat([{ ...mk(41, 0), dup: 1 } as Quiz]);
+    const { list, note } = examPick(fx, F2, seeded(7));
+    expect(list).toHaveLength(15);
+    expect(new Set(list.map(q => q.n)).size).toBe(15);
+    expect(list.some(q => q.n === 41)).toBe(false);
+    expect(note).toBe("15 domande estratte a caso tra 40 verificate");
   });
 });
 

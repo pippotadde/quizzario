@@ -1,6 +1,6 @@
 // Every quiz renders question, options and explanation (e, x, ng) with working Mappa and scene buttons.
 const { test, expect } = require("@playwright/test");
-const { openSite } = require("./helpers");
+const { openSite, toQuiz } = require("./helpers");
 
 test("ogni quiz si apre con domanda, opzioni e spiegazione", async ({ page }, info) => {
   test.skip(info.project.name !== "pc", "data check, one viewport is enough");
@@ -49,5 +49,64 @@ test("ogni quiz si apre con domanda, opzioni e spiegazione", async ({ page }, in
     await expect(page.frameLocator("#mappa iframe").locator(".phead h2")).toHaveText(await page.evaluate(mp => __qz.MPT[mp], mp));
     await page.locator("#mapBack").click();
   }
+  expect(errors).toEqual([]);
+});
+
+/* ---------- exam simulation per subject (Task 2.4) ---------- */
+// Open the site as Reti (config default), then switch the saved subject to Fisica 2 and reload.
+async function openFisica2(page) {
+  const errors = await openSite(page);
+  await page.evaluate(() => localStorage.setItem("quizApp.subject", "fisica2"));
+  await page.reload();
+  await expect(page.locator("#subjBtn")).toContainText("Fisica 2");
+  return errors;
+}
+
+test("Fisica 2 with no verified quiz: the simulation never starts empty, other modes do not crash", async ({ page }) => {
+  const errors = await openFisica2(page);
+  // Oggi: the simulation row says why it is off
+  const row = page.locator('#todo [data-m="sim"]');
+  await expect(row).toBeDisabled();
+  await expect(row).toContainText("Nessuna domanda verificata disponibile");
+  await toQuiz(page);
+  await expect(page.locator("#allenaSub")).toContainText("+2 giusta");
+  const sim = page.locator("#sims button");
+  await expect(sim).toHaveCount(1);
+  await expect(sim).toBeDisabled();
+  await expect(page.locator("#simNote")).toContainText("15 quiz in 30′");
+  await expect(page.locator("#sims")).toContainText("Nessuna domanda verificata disponibile");
+  // call every handler directly (the buttons are disabled): no run starts, nothing throws
+  await page.evaluate(() => document.querySelectorAll("#sims button, #modes .mode").forEach(b => b.onclick && b.onclick(new MouseEvent("click"))));
+  await expect(page.locator("#allena")).toBeVisible();
+  await expect(page.locator("#quiz")).toBeHidden();
+  expect(await page.evaluate(() => __qz.R)).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test("Fisica 2 simulation: 30′ countdown, delivered at 0, points out of 30 and lost topics", async ({ page }) => {
+  await page.clock.install();
+  const errors = await openFisica2(page);
+  // Fisica 2 has no quizzes yet: run the simulation on three test quizzes (the pick itself is unit-tested)
+  await page.evaluate(() => {
+    const mk = (n, t) => ({ n, t, q: "Domanda di prova " + n, o: { A: "uno", B: "due", C: "tre" }, a: "A", v: 0, c: "", e: "", dup: null, sim: 0, x: {}, mp: "" });
+    __qz.start([mk(9001, "F3"), mk(9002, "F6"), mk(9003, "F6")], { label: "Simulazione d'esame", sim: 1, seconds: __qz.SUBJECT.exam.minutes * 60, exam: __qz.SUBJECT.exam });
+  });
+  await expect(page.locator("#qright .timer")).toContainText("30:00");
+  // right, then wrong changed and changed again (editable until delivery), third left blank
+  await page.locator('#qchoices [data-k="A"]').click();
+  await expect(page.locator("#qafter")).toBeEmpty();
+  await page.locator("#next").click();
+  await page.locator('#qchoices [data-k="A"]').click();
+  await page.locator('#qchoices [data-k="B"]').click();
+  await expect(page.locator('#qchoices [data-k="B"]')).toHaveClass(/sel/);
+  await page.clock.runFor(30 * 60 * 1000 + 2000);
+  await expect(page.locator("#results")).toBeVisible();
+  // 2 − 0.67 = 1.33 points, not passed; lost: F6 (2.67 + 2)
+  await expect(page.locator("#rscore")).toContainText("1,33");
+  await expect(page.locator("#rsub")).toContainText("Non superato");
+  await expect(page.locator("#rsub")).toContainText("1,33 punti su 30");
+  await expect(page.locator("#rsub")).toContainText("Magnetostatica");
+  await expect(page.locator("#rsub")).not.toContainText("33 domande");
+  expect(await page.evaluate(() => __qz.sessions().slice(-1)[0].pts)).toBe(1.33);
   expect(errors).toEqual([]);
 });

@@ -2,7 +2,8 @@ import type { OptionKey, Quiz } from "../../shared/content-types";
 import type { ReportKind } from "../../shared/state";
 import { SCENES } from "./scenes/index";
 import { shuffle } from "../core/random";
-import { score, projectToExam } from "../core/score";
+import { score, scoreWith, projectToExam } from "../core/score";
+import type { ExamRules } from "../../shared/subjects";
 import { TOPICS, BY } from "./data";
 import { save, hist, isSaved, markSaved, recordOne, addRun, report, reportOf } from "./store";
 import { $, esc, fmt } from "./dom";
@@ -21,6 +22,8 @@ export interface RunOpt {
   seconds?: number;
   /** "Prova subito": the chapter section to go back to from the results. */
   back?: { co: string; sec: number };
+  /** Exam rules of the subject (Fisica 2 simulation): scoring, pass mark and results text. Reti never sets it. */
+  exam?: ExamRules;
 }
 /** The quiz being played (kept after the end for the results and "Rifai gli sbagliati"). */
 export interface QuizRun {
@@ -188,12 +191,13 @@ export function finish(stopped?: boolean): void {
   const cut = list.length < R.list.length ? `Interrotto dopo ${list.length} ${list.length === 1 ? "domanda" : "domande"} su ${R.list.length}. ` : "";
   const g = list.filter(q => R.ans[q.n] === q.a).length;
   const w = list.filter(q => R.ans[q.n] && R.ans[q.n] !== q.a).length;
-  const { blank: b, pts } = score(list.length, g, w);
+  const ex = R.opt.exam;
+  const { blank: b, pts } = ex ? scoreWith(ex, list.length, g, w) : score(list.length, g, w);
   const mins = Math.round((Date.now() - R.t0) / 60000);
   addRun({ at: Date.now(), label: R.opt.label, sim: R.opt.sim || 0, n: list.length, g, w, b, pts: Math.round(pts * 100) / 100, min: mins });
   $("rtitle").textContent = R.opt.label;
   const proj = projectToExam(pts, list.length);
-  $("rsub").textContent = R.opt.sim
+  $("rsub").textContent = ex ? examResult(ex, list, R.ans) : R.opt.sim
     ? `Sull'esame vero (33 domande) questo ritmo vale circa ${fmt(Math.round(proj * 10) / 10)} punti. Il piano chiede almeno 28 in SIM2 e SIM3.`
     : `${cut}Riportato su 33 domande: circa ${fmt(Math.round(proj * 10) / 10)} punti. ${mins ? `Tempo: ${mins}′ (${fmt(Math.round(mins * 60 / list.length))}″ a domanda; all'esame circa 110″).` : ""}`;
   $("rscore").innerHTML = [["Punti", fmt(pts)], ["Giuste", g], ["Sbagliate", w], ["In bianco", b]].map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
@@ -206,6 +210,19 @@ export function finish(stopped?: boolean): void {
       <div class="ans">${a ? `Tua: <b>${a}</b> · ` : "In bianco · "}Giusta: <b>${q.a}</b> — ${esc(q.o[q.a])}</div></summary>${solHTML(q, a) || '<p class="note">Nessuna spiegazione disponibile.</p>'}</details>`;
   }).join("");
   show("results");
+}
+
+/** Results line of a simulation with exam rules: points out of the full exam, pass mark, topics where points were lost. */
+function examResult(ex: ExamRules, list: Quiz[], ans: QuizRun["ans"]): string {
+  const g = list.filter(q => ans[q.n] === q.a).length, w = list.filter(q => ans[q.n] && ans[q.n] !== q.a).length;
+  const { pts, passed } = scoreWith(ex, list.length, g, w);
+  const lost: Record<string, number> = {};
+  list.forEach(q => { const a = ans[q.n], got = !a ? ex.blank : a === q.a ? ex.right : ex.wrong; if (got < ex.right) lost[q.t] = (lost[q.t] || 0) + ex.right - got; });
+  const topics = Object.entries(lost).sort((a, b) => b[1] - a[1]).map(([t, p]) => `${TOPICS[t] ? TOPICS[t][1] : t} −${fmt(p)}`);
+  return (passed === null ? "" : passed ? "Superato. " : "Non superato. ") +
+    `${fmt(pts)} punti su ${fmt(ex.questions * ex.right)}${ex.pass === null ? "" : ` (serve più di ${fmt(ex.pass)})`}. ` +
+    (list.length < ex.questions ? `Simulazione su ${list.length} ${list.length === 1 ? "domanda" : "domande"} invece di ${ex.questions}. ` : "") +
+    (topics.length ? `Punti persi per argomento: ${topics.join(" · ")}.` : "Nessun punto perso.");
 }
 
 /** Wiring done once at start-up, in the original order (called by main-claude.ts). */
