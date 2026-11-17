@@ -1,0 +1,7 @@
+/* Formulas: MathML made at build time from Fisica 2 LaTeX (dev/vite-math.mjs), rendered natively by the browser.
+   Size and colour follow the surrounding text, so dark theme and "Lettura facilitata" need nothing more. */
+math { font-family: math, "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.08em; font-weight: normal; color: inherit; }
+/* display formulas: own line, scroll sideways instead of widening the page */
+math[display="block"] { margin: .5em 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+/* grid and flex items with a formula may shrink below its width (then the formula scrolls) */
+.choice > span:last-child, .question, .expl p, .wy p { min-width: 0; }

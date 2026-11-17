@@ -7,7 +7,7 @@ import type { ExamRules } from "../../shared/subjects";
 import { TOPICS, BY } from "./data";
 import { SUBJECT } from "./subject";
 import { save, hist, isSaved, markSaved, recordOne, addRun, report, reportOf } from "./store";
-import { $, esc, fmt } from "./dom";
+import { $, esc, fmt, rich } from "./dom";
 import { renderHome } from "./home";
 import { MPT } from "./mappa";
 import { show } from "./nav";
@@ -86,13 +86,13 @@ export function renderQ(): void {
     markSaved(q.n, on);
     $("star").setAttribute("aria-pressed", String(on)); $("star").textContent = on ? "★ Salvato" : "☆ Salva";
   };
-  $("qtext").textContent = q.q;
+  $("qtext").innerHTML = rich(q.q);
   const reveal = answered && !sim;
   $("qchoices").innerHTML = Object.entries(q.o).map(([k, v]) => {
     let cls = "";
     if (reveal) cls = k === q.a ? "right" : (k === a ? "wrong" : "");
     else if (answered && k === a) cls = "sel";
-    return `<button type="button" class="choice ${cls}" data-k="${k}" ${reveal ? "disabled" : ""}><span class="l">${k}</span><span>${esc(v)}</span></button>`;
+    return `<button type="button" class="choice ${cls}" data-k="${k}" ${reveal ? "disabled" : ""}><span class="l">${k}</span><span>${rich(v)}</span></button>`;
   }).join("");
   $("qchoices").querySelectorAll<HTMLElement>(".choice").forEach(b => b.onclick = () => answer(b.dataset.k as OptionKey));
   $("qafter").innerHTML = reveal ? verdictHTML(q, a) : "";
@@ -156,12 +156,12 @@ export function whyHTML(q: Quiz, a: OptionKey | null | undefined): string {
   const keys = [q.a, ...(Object.keys(q.o) as OptionKey[]).filter(k => k !== q.a)];
   return `<div class="expl why"><h4>Opzione per opzione</h4>` + keys.map(k => {
     const ok = k === q.a, mine = k === a;
-    return `<div class="wy ${ok ? "yes" : "no"} ${mine ? "mine" : ""}"><div class="wh"><span class="l">${k}</span><b>${ok ? "✓ " + yes : "✗ " + no}</b>${mine ? `<span class="mt">la tua</span>` : ""}</div><p>${esc(q.x[k])}</p></div>`;
+    return `<div class="wy ${ok ? "yes" : "no"} ${mine ? "mine" : ""}"><div class="wh"><span class="l">${k}</span><b>${ok ? "✓ " + yes : "✗ " + no}</b>${mine ? `<span class="mt">la tua</span>` : ""}</div><p>${rich(q.x[k])}</p></div>`;
   }).join("") + `</div>`;
 }
 export function solHTML(q: Quiz, a: OptionKey | null | undefined): string {
-  return (q.e ? `<div class="expl"><h4>In breve</h4><p>${esc(q.e)}</p></div>` : "") + whyHTML(q, a) +
-    (q.c ? `<div class="expl"><h4>Commento della raccolta</h4><p>${esc(q.c)}</p></div>` : "") +
+  return (q.e ? `<div class="expl"><h4>In breve</h4><p>${rich(q.e)}</p></div>` : "") + whyHTML(q, a) +
+    (q.c ? `<div class="expl"><h4>Commento della raccolta</h4><p>${rich(q.c)}</p></div>` : "") +
     (q.sc && SCENES[q.sc.id] ? `<button type="button" class="deeper" data-sc="${q.n}">Spiegazione avanzata · ${esc(SCENES[q.sc.id].title)}, passo ${q.sc.step + 1} →<small>Animazione passo per passo, con il punto della domanda evidenziato</small></button>` : "") +
     (q.mp && MPT[q.mp] ? `<button type="button" class="deeper" data-mp="${q.mp}">Approfondisci nella Mappa · ${esc(MPT[q.mp])} →<small>La scheda dell'argomento, con widget e vero/falso</small></button>` : "") +
     (q.v ? `<div class="expl"><h4>Attenzione</h4><p>La raccolta non conferma questa risposta: controllala sulle slide prima di impararla.</p></div>` : "");
@@ -213,8 +213,8 @@ export function finish(stopped?: boolean): void {
   $("retryWrong").onclick = () => start(shuffle(R.list.filter(q => R.ans[q.n] && R.ans[q.n] !== q.a)), { label: "Rifai gli sbagliati" });
   $("rlist").innerHTML = list.map((q, i) => {
     const a = R.ans[q.n], cls = !a ? "" : a === q.a ? "ok" : "ko";
-    return `<details class="rv ${cls}"><summary><span class="mono" style="color:var(--muted)">${i + 1}. Es. ${q.n}</span> ${esc(q.q)}
-      <div class="ans">${a ? `Tua: <b>${a}</b> · ` : "In bianco · "}Giusta: <b>${q.a}</b> — ${esc(q.o[q.a])}</div></summary>${solHTML(q, a) || '<p class="note">Nessuna spiegazione disponibile.</p>'}</details>`;
+    return `<details class="rv ${cls}"><summary><span class="mono" style="color:var(--muted)">${i + 1}. Es. ${q.n}</span> ${rich(q.q)}
+      <div class="ans">${a ? `Tua: <b>${a}</b> · ` : "In bianco · "}Giusta: <b>${q.a}</b> — ${rich(q.o[q.a])}</div></summary>${solHTML(q, a) || '<p class="note">Nessuna spiegazione disponibile.</p>'}</details>`;
   }).join("");
   show("results");
 }

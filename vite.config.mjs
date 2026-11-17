@@ -1,6 +1,7 @@
 // Build for the claude.ai artifact: one self-contained file, dist/claude/index.html.
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import mathPlugin from "./dev/vite-math.mjs";
 
 // JS is inlined into a <script> element, so "</script" or "<!--" inside it (the Mappa page is
 // bundled as a string) would end or confuse the element. "<\/" and "<\!" mean the same in JS
@@ -21,7 +22,7 @@ export default defineConfig({
   root: import.meta.dirname,
   base: "./",
   publicDir: false,
-  plugins: [inlineScriptSafe(), viteSingleFile()],
+  plugins: [mathPlugin(), inlineScriptSafe(), viteSingleFile()],
   build: {
     outDir: "dist/claude",
     emptyOutDir: true,

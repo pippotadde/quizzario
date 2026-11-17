@@ -1,6 +1,7 @@
 // Start-up of the claude.ai build: styles, wiring of every screen (in the order the old
 // single script ran it), first render, then the test hook.
 import "./styles/app.css";
+import "./styles/math.css";
 import { S, save, pool, challengePick, initStore, store, hist, markSaved, sessions, setPref } from "./ui/store";
 import { migrate, type HistEntry } from "../shared/state";
 import { QUIZ, BY, TOPICS, SCLINK, SCTODO, COURSE, CO_BY, CO_CHAPTERS } from "./ui/data";
