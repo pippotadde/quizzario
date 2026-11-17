@@ -573,3 +573,31 @@ h2 { margin: 34px 0 12px; }
 .subj-start .subj-list button { padding: 20px 20px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
 .subj-start .subj-list button b { font-size: 21px; }
 .subj-start .subj-list button small { font-size: 14px; }
+
+/* ---------- figure di Fisica 2 (src/ui/figures): stesso overlay e stessa console delle scene ---------- */
+/* colori delle cariche: positivo rosso, negativo blu; la console è scura in entrambi i temi */
+:root { --pos: #c8372d; --neg: #2563c9; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pos: #ff7b6b; --neg: #6ea8ff; } }
+:root[data-theme="dark"] { --pos: #ff7b6b; --neg: #6ea8ff; }
+.console { --pos: #ff7b6b; --neg: #6ea8ff; }
+#figura { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg); }
+#figura[hidden] { display: none; }
+#figura .mbar { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; border-bottom: 1px solid var(--border); background: var(--surface); }
+#figura .mbar .tt { display: grid; min-width: 0; line-height: 1.2; }
+#figura .mbar .tt small { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+#figura .mbar b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.figin { max-width: 760px; margin: 0 auto; padding: 12px 14px calc(40px + env(safe-area-inset-bottom, 0px)); }
+.figin h2 { margin-top: 22px; }
+.c-scene #figSteps { display: none; }
+.fig-ctl { display: grid; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--st-line); }
+.fig-ctl[hidden] { display: none; }
+.fig-sl { display: grid; grid-template-columns: minmax(70px, auto) 1fr 52px; gap: 10px; align-items: center; font-family: var(--mono); font-size: 12px; color: var(--st-mut); }
+.fig-sl input { width: 100%; accent-color: var(--st-acc); }
+.fig-sl output { color: var(--st-ink); text-align: right; font-variant-numeric: tabular-nums; }
+.figsvg .ph-ink { color: var(--st-ink); }
+.figsvg .ph-mut { color: var(--st-mut); }
+.figsvg .ph-pos { color: var(--pos); }
+.figsvg .ph-neg { color: var(--neg); }
+.figsvg .ph-arrow line { stroke-width: 1.8; stroke-linecap: round; }
+.figsvg .ph-fl { stroke-width: 1.2; opacity: .85; }
+.figsvg .ph-q text { fill: var(--st-bg); font-size: 13px; font-weight: 700; }

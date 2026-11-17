@@ -1,6 +1,5 @@
 import type { Block, Chapter, Checkpoint, CourseItem, LayerId, Quiz } from "../../shared/content-types";
 import type { Session } from "../../shared/state";
-import { SCENES } from "./scenes/index";
 import { shuffle } from "../core/random";
 import { CO_PARTS, COURSE, CO_BY, TL, quizTheory } from "./data";
 import { S, pool, hist, isWrongNow, markSeen, sessions } from "./store";
@@ -10,7 +9,7 @@ import { MPT } from "./mappa";
 import { show } from "./nav";
 import { SUBJECT } from "./subject";
 import { R, start } from "./quiz";
-import { openScene, scDock } from "./scenes/engine";
+import { hasVisual, openVisual, visualDock, visualTitle } from "./visual";
 
 export let coCur: string | null = null; // null = index, otherwise chapter id
 export const coMd = (s: string): string => rich(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
@@ -39,7 +38,7 @@ export function coMinutes(ch: Chapter): number {
 let coFromQuiz = false;
 /** Opens the index (null) or a chapter, optionally scrolled to section `sec` (index of its heading block). */
 export function openCorso(id: string | null, sec: number | null = null, fromQuiz = false): void {
-  scDock(); // a scene borrowed by the old chapter goes home before the body is replaced
+  visualDock(); // a scene borrowed by the old chapter goes home before the body is replaced
   coCur = id && CO_BY[id] && (CO_BY[id] as Chapter).body ? id : null;
   coFromQuiz = fromQuiz && !!coCur;
   $("coBack").textContent = coFromQuiz ? "← Torna al quiz" : "← Indietro";
@@ -56,7 +55,7 @@ export function renderCourseIndex(): void {
     for (const c of COURSE.filter(x => x.part === part)) {
       if ("ck" in c) {
         const last = coLast(c);
-        h += `<button type="button" class="co-item ck" data-ck="${c.id}"><span class="n">✓</span><b>${rich(c.t)}</b><small>${c.k} quiz ${c.exam ? "in 60′, come all'esame" : "sugli argomenti visti fin qui"}</small><span class="st">${last ? fmt(last.pts) + " / " + last.n : ""}</span></button>`;
+        h += `<button type="button" class="co-item ck" data-ck="${c.id}"><span class="n">✓</span><b>${rich(c.t)}</b><small>${c.k} quiz ${c.exam ? `in ${ckMinutes()}′, come all'esame` : "sugli argomenti visti fin qui"}</small><span class="st">${last ? fmt(last.pts) + " / " + last.n : ""}</span></button>`;
       } else {
         const st = !c.body ? "in preparazione" : coRead(c.id) ? "✓ letto" : "";
         h += `<button type="button" class="co-item" data-co="${c.id}" ${c.body ? "" : "disabled"}><span class="n">${String(c.n).padStart(2, "0")}</span><b>${rich(c.t)}</b><small>${rich(c.sum)}</small><span class="st ${coRead(c.id) ? "ok" : ""}">${st}</span></button>`;
@@ -68,10 +67,12 @@ export function renderCourseIndex(): void {
   $("coBody").querySelectorAll<HTMLElement>("[data-co]").forEach(b => b.onclick = () => openCorso(b.dataset.co!));
   $("coBody").querySelectorAll<HTMLElement>("[data-ck]").forEach(b => b.onclick = () => coCheckpoint(CO_BY[b.dataset.ck!] as Checkpoint));
 }
+/** Minutes of an exam-like checkpoint: Reti keeps its 60′, the other subjects take them from their exam rules. */
+const ckMinutes = (): number => SUBJECT.id === "reti" ? 60 : SUBJECT.exam.minutes;
 export function coCheckpoint(c: Checkpoint): void {
   const qs = coOrder(pool(q => c.topics.includes(q.t))).slice(0, c.k);
   if (!qs.length) { toast("Nessun quiz disponibile con le impostazioni attuali"); return; }
-  start(c.exam ? shuffle(qs) : qs, c.exam ? { label: c.t, sim: "corso", seconds: 60 * 60 } : { label: c.t });
+  start(c.exam ? shuffle(qs) : qs, c.exam ? { label: c.t, sim: "corso", seconds: ckMinutes() * 60 } : { label: c.t });
 }
 export function coBlock(b: Block, k: number): string {
   switch (b[0]) {
@@ -86,8 +87,8 @@ export function coBlock(b: Block, k: number): string {
     case "f": return `<div class="co-f">${rich(b[1])}${b[2] ? `<small>${coMd(b[2])}</small>` : ""}</div>`;
     case "tbl": return `<div class="co-tbl"><table><thead><tr>${b[1].map(x => `<th>${rich(x)}</th>`).join("")}</tr></thead><tbody>${b[2].map(r => `<tr>${r.map(x => `<td>${coMd(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     case "scene": {
-      const sc = SCENES[b[1]]; if (!sc) return "";
-      return `<div class="c-scene" data-k="${k}"><button type="button" class="deeper c-scbtn">▶ Scena · ${esc(sc.title)}, passo ${b[2] + 1}<small>${esc(b[4] || "")}</small></button><div class="c-schost"></div></div>`;
+      if (!hasVisual(b[1])) return "";
+      return `<div class="c-scene" data-k="${k}"><button type="button" class="deeper c-scbtn">▶ Scena · ${esc(visualTitle(b[1]))}, passo ${b[2] + 1}<small>${esc(b[4] || "")}</small></button><div class="c-schost"></div></div>`;
     }
   }
   return "";
@@ -144,8 +145,8 @@ export function renderChapter(ch: Chapter): void {
     const b = ch.body[+w.dataset.k!];
     if (b[0] !== "scene") return;
     const [, id, step, opt] = b;
-    scDock(); w.classList.add("on");
-    openScene(id, step, { opt: opt || undefined, step: -1, hl: [], note: "" }, w.querySelector<HTMLElement>(".c-schost"));
+    visualDock(); w.classList.add("on");
+    openVisual(id, step, { opt: opt || undefined, step: -1, hl: [], note: "" }, w.querySelector<HTMLElement>(".c-schost"));
   });
   B.querySelectorAll<HTMLElement>("[data-try]").forEach(b => b.onclick = () => {
     const k = +b.dataset.try!, qs = tries.get(k);

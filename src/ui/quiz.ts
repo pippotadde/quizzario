@@ -1,6 +1,6 @@
 import type { OptionKey, Quiz } from "../../shared/content-types";
 import type { ReportKind } from "../../shared/state";
-import { SCENES } from "./scenes/index";
+import { hasVisual, visualTitle } from "./visual";
 import { shuffle } from "../core/random";
 import { score, scoreWith, projectToExam } from "../core/score";
 import type { ExamRules } from "../../shared/subjects";
@@ -162,7 +162,7 @@ export function whyHTML(q: Quiz, a: OptionKey | null | undefined): string {
 export function solHTML(q: Quiz, a: OptionKey | null | undefined): string {
   return (q.e ? `<div class="expl"><h4>In breve</h4><p>${rich(q.e)}</p></div>` : "") + whyHTML(q, a) +
     (q.c ? `<div class="expl"><h4>Commento della raccolta</h4><p>${rich(q.c)}</p></div>` : "") +
-    (q.sc && SCENES[q.sc.id] ? `<button type="button" class="deeper" data-sc="${q.n}">Spiegazione avanzata · ${esc(SCENES[q.sc.id].title)}, passo ${q.sc.step + 1} →<small>Animazione passo per passo, con il punto della domanda evidenziato</small></button>` : "") +
+    (q.sc && hasVisual(q.sc.id) ? `<button type="button" class="deeper" data-sc="${q.n}">Spiegazione avanzata · ${esc(visualTitle(q.sc.id))}, passo ${q.sc.step + 1} →<small>Animazione passo per passo, con il punto della domanda evidenziato</small></button>` : "") +
     (q.mp && MPT[q.mp] ? `<button type="button" class="deeper" data-mp="${q.mp}">Approfondisci nella Mappa · ${esc(MPT[q.mp])} →<small>La scheda dell'argomento, con widget e vero/falso</small></button>` : "") +
     (q.v ? `<div class="expl"><h4>Attenzione</h4><p>La raccolta non conferma questa risposta: controllala sulle slide prima di impararla.</p></div>` : "");
 }
@@ -262,7 +262,7 @@ export function initQuiz() {
   $("quitSubmit").onclick = () => { $("quitConfirm").hidden = true; finish(); };
   $("quitDrop").onclick = leave;
   document.addEventListener("keydown", e => {
-    if ($("quiz").hidden || !$("scena").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ($("quiz").hidden || !$("scena").hidden || !$("figura").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$("qrep").hidden) { if (e.key === "Escape") { repClose(); $("rpOpen").focus(); } return; } // typing a note: no shortcuts
     const k = e.key.toUpperCase();
     const R = run(), q = R.list[R.i];

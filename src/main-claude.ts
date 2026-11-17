@@ -13,6 +13,8 @@ import { R, answer, start, initQuiz } from "./ui/quiz";
 import { initQuizSide } from "./ui/quizside";
 import { SCENES } from "./ui/scenes/index";
 import { SC, openScene, scClose, scGo, scRenderPF, scResolve, scTab, initScenesEngine } from "./ui/scenes/engine";
+import { FIGURES } from "./ui/figures/index";
+import { FG, openFigure, figClose, figGo, initFiguresEngine } from "./ui/figures/engine";
 import { coCur, coMark, coQuizzes, openCorso, initCorso } from "./ui/corso";
 import { SUBJECT, initSubject } from "./ui/subject";
 
@@ -25,6 +27,7 @@ initNav();
 initQuiz();
 initQuizSide();
 initScenesEngine();
+initFiguresEngine();
 initCorso();
 
 renderHome();
@@ -34,10 +37,10 @@ if (navNow()) route(navNow());
 // Test hook: the only way Playwright tests reach app internals (no reliance on globals).
 // Getters for bindings that get reassigned.
 window.__qz = {
-  get S() { return S; }, get R() { return R; }, get SC() { return SC; },
+  get S() { return S; }, get R() { return R; }, get SC() { return SC; }, get FG() { return FG; },
   get DEVICE() { return store.device; }, store, SUBJECT, get mapReady() { return mapReady; }, get mapCur() { return mapCur; }, get coCur() { return coCur; },
-  QUIZ, BY, MPT, SCENES, SCLINK, SCTODO, TOPICS, COURSE, CO_BY, CO_CHAPTERS,
-  answer, challengePick, coMark, coQuizzes, mapSend, openCorso, openMappa, openScene, pool,
+  QUIZ, BY, MPT, SCENES, FIGURES, SCLINK, SCTODO, TOPICS, COURSE, CO_BY, CO_CHAPTERS,
+  answer, challengePick, coMark, coQuizzes, mapSend, openCorso, openMappa, openScene, openFigure, figClose, figGo, pool,
   hist, markSaved, sessions, setPref,
   /** Tests only: sets one quiz's history from a version 1 entry {ok, ko, last, at}, then saves. */
   setHist(n: number, e: HistEntry) { S.h[n] = migrate({ h: { [n]: e } }).h[n]; save(); },

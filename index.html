@@ -160,6 +160,26 @@
     </div></div>
   </section>
 
+  <!-- FIGURA (Fisica 2): same overlay and console as the scene, its own engine (src/ui/figures) -->
+  <section id="figura" hidden>
+    <div class="mbar"><button class="ghost" id="figBack" type="button">← Indietro</button><span class="tt"><small id="figTag"></small><b id="figTitle">Figura</b></span></div>
+    <div class="scbody"><div class="figin">
+      <div class="console">
+        <div class="cvar" id="figVars" hidden></div>
+        <div class="stage"><div id="figSvg"></div></div>
+        <div class="fig-ctl" id="figCtl" hidden></div>
+        <div class="ctrl">
+          <span class="pos" id="figPos"></span>
+          <button class="cb" id="figPrev" type="button" aria-label="Passo precedente">‹</button>
+          <button class="cb" id="figNext" type="button" aria-label="Passo successivo">›</button>
+        </div>
+      </div>
+      <div class="panel scap" id="figCap" style="margin-top:12px"></div>
+      <h2 class="sc-all">Tutti i passi</h2>
+      <ol class="stl" id="figSteps"></ol>
+    </div></div>
+  </section>
+
   <!-- RESULTS -->
   <section id="results" hidden>
     <h1 id="rtitle">Risultato</h1>

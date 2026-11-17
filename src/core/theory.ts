@@ -12,7 +12,7 @@ const chapters = (course: CourseItem[]): Chapter[] => course.filter((c): c is Ch
 /**
  * Picks the scene block of the quiz's scene (same id) whose step is nearest to the quiz's step,
  * preferring chapters that also list the quiz's Mappa card; its section is the heading above it.
- * Without such a block, the first chapter that lists the Mappa card (no section).
+ * Without such a block, the first chapter that lists the Mappa card: its section from the chapter's `sec` tags, if any.
  */
 export function findTheory(q: Pick<Quiz, "sc" | "mp">, course: CourseItem[]): Theory | null {
   const chs = chapters(course);
@@ -34,7 +34,7 @@ export function findTheory(q: Pick<Quiz, "sc" | "mp">, course: CourseItem[]): Th
   }
   if (best) return best;
   const ch = q.mp ? chs.find(c => c.maps?.includes(q.mp)) : undefined;
-  return ch ? { ch, k: null } : null;
+  return ch ? { ch, k: ch.sec?.[q.mp] ?? null } : null;
 }
 
 /** The blocks of a section: from its heading up to the next heading, scenes left out. */

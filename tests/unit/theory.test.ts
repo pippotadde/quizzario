@@ -26,6 +26,11 @@ describe("findTheory", () => {
     expect(findTheory({ sc: { id: "nope", step: 0, hl: [], note: "" }, mp: "m1" }, COURSE)).toEqual({ ch: A, k: null });
     expect(findTheory({ mp: "zz" }, COURSE)).toBeNull();
   });
+  test("findTheory uses sec for a quiz without scene", () => {
+    const F = { ...ch("f03", ["f03-gauss", "f03-coulomb"], [["h", "S0"], ["p", "a"], ["h", "S1"], ["p", "b"], ["h", "Gauss"], ["p", "c"]]), sec: { "f03-gauss": 4 } } as Chapter;
+    expect(findTheory({ mp: "f03-gauss" }, [F])).toEqual({ ch: F, k: 4 });
+    expect(findTheory({ mp: "f03-coulomb" }, [F])).toEqual({ ch: F, k: null });
+  });
   test("scene before any heading gives the chapter only", () => {
     const P = ch("p", [], [["scene", "x", 0, null, ""], ["h", "H"]]);
     expect(findTheory({ sc: { id: "x", step: 0, hl: [], note: "" }, mp: "" }, [P])).toEqual({ ch: P, k: null });

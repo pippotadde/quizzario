@@ -72,6 +72,8 @@ export interface Chapter {
   sum: string;
   src: string;
   maps: string[];
+  /** Section tags: tag listed in `maps` (used as a quiz's `mp`) → index in body of its section heading ("h" block). */
+  sec?: Record<string, number>;
   scenes: string[];
   body: Block[];
 }
