@@ -175,25 +175,68 @@ test("figure engine: docked in a chapter, then back home", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-// Task 4: the first five figures of chapter f03, and the f03 scene blocks that open them.
+// Tasks 4 and 5: the ten figures of chapter f03, and the f03 scene blocks that open them.
 const F03A = ["f03Maxwell", "f03Coulomb", "f03Gauss", "f03GaussSym", "f03Potenziale"];
+const F03B = ["f03Linee", "f03Equilibrio", "f03Conduttore", "f03Condensatore", "f03Dipolo"];
+const F03 = [...F03A, ...F03B];
+// Section (0-based heading index) where each figure's chapter block belongs.
+const F03_SEC = { f03Maxwell: 0, f03Coulomb: 1, f03Gauss: 2, f03GaussSym: 3, f03Equilibrio: 3, f03Potenziale: 4, f03Linee: 5, f03Conduttore: 6, f03Condensatore: 7, f03Dipolo: 9 };
+
+/** Number of steps of every variant of each figure ("missing" when the id is not registered). */
+const stepCounts = (page, ids) => page.evaluate(ids => ids.map(id => {
+  const f = __qz.FIGURES[id];
+  if (!f) return [id, "missing"];
+  const vars = f.vars || []; let list = [{}];
+  for (const [k, , opts] of vars) list = list.flatMap(o => opts.map(([v]) => Object.assign({}, o, { [k]: v })));
+  return [id, list.map(opt => { __qz.openFigure(id, 0, { opt, step: -1, hl: [], note: "" }); const n = __qz.FG.fg.steps.length; __qz.figClose(); return n; })];
+}), ids);
 
 test("f03 figures 1-5 exist", async ({ page }, info) => {
   test.skip(info.project.name !== "pc", "data check");
   const errors = await openFisica2(page);
-  const res = await page.evaluate(ids => ids.map(id => {
-    const f = __qz.FIGURES[id];
-    if (!f) return [id, "missing"];
-    const vars = f.vars || []; let list = [{}];
-    for (const [k, , opts] of vars) list = list.flatMap(o => opts.map(([v]) => Object.assign({}, o, { [k]: v })));
-    return [id, list.map(opt => { __qz.openFigure(id, 0, { opt, step: -1, hl: [], note: "" }); const n = __qz.FG.fg.steps.length; __qz.figClose(); return n; })];
-  }), F03A);
+  const res = await stepCounts(page, F03A);
   for (const [id, ns] of res) {
     expect(ns, id).not.toBe("missing");
     for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(6); }
   }
   // the four Gauss symmetries are variants of one figure
   expect(await page.evaluate(() => __qz.FIGURES.f03GaussSym.vars[0][2].map(o => o[0]))).toEqual(["sfera", "filo", "piano", "duepiani"]);
+  expect(errors).toEqual([]);
+});
+
+test("f03 figures 6-10 exist", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  for (const [id, ns] of await stepCounts(page, F03B)) {
+    expect(ns, id).not.toBe("missing");
+    for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(6); }
+  }
+  const vars = await page.evaluate(() => ["f03Conduttore", "f03Condensatore"].map(id => __qz.FIGURES[id].vars[0][2].map(o => o[0])));
+  expect(vars).toEqual([["induzione", "cavita", "carica"], ["piano", "sferico", "cilindrico"]]);
+  expect(errors).toEqual([]);
+});
+
+// The numbers a figure prints follow the formulas of the slides (read from the SVG text at given slider values).
+test("f03 figures 6-10: printed values follow the slides", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  const read = (id, opt, step, vals) => page.evaluate(([id, opt, step, vals]) => {
+    __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null); __qz.figGo(step);
+    for (const [k, v] of Object.entries(vals || {})) { const inp = document.querySelector(`#figCtl input[data-k="${k}"]`); inp.value = v; inp.dispatchEvent(new Event("input", { bubbles: true })); }
+    const t = document.querySelector("#figSvg svg").textContent; __qz.figClose(); return t;
+  }, [id, opt, step, vals]);
+  // parallel plates, A = 100 cm², d = 1 mm, Q = 10 nC: C = ε0A/d = 88,54 pF, V = Q/C = 112,94 V, U = Q²/2C = 0,56 µJ
+  const cap = await read("f03Condensatore", { g: "piano" }, 2, { A: 100, d: 1, Q: 10 });
+  expect(cap).toContain("C = 88,54 pF"); expect(cap).toContain("V = 112,94 V");
+  expect(await read("f03Condensatore", { g: "piano" }, 3, { A: 100, d: 1, Q: 10 })).toContain("U = Q²/2C = 0,56 µJ");
+  // far field of the dipole: on the axis twice as strong as on the plane
+  expect(await read("f03Dipolo", null, 1, { th: 0 })).toContain("E = 2 ×");
+  expect(await read("f03Dipolo", null, 1, { th: 90 })).toContain("E = 1 ×");
+  // dipole in a uniform field: U = −pE cosθ
+  expect(await read("f03Dipolo", null, 2, { al: 60 })).toContain("U = −pE cos θ = −0,5 pE");
+  // centre of the triangle: pulled back in the plane, pushed away along the axis
+  expect(await read("f03Equilibrio", null, 1, { s: 10 })).toContain("verso C");
+  expect(await read("f03Equilibrio", null, 2, { z: 20 })).toContain("via da C");
   expect(errors).toEqual([]);
 });
 
@@ -207,7 +250,7 @@ test("figure ids and Reti scene ids never overlap", async ({ page }, info) => {
 
 test("f03 chapter: scene blocks open the figures docked, labelled «Figura»", async ({ page }, info) => {
   const errors = await openFisica2(page);
-  const bad = await page.evaluate(ids => {
+  const bad = await page.evaluate(([ids, F03_SEC]) => {
     const c = __qz.CO_BY.f03, out = [];
     for (const id of ids) if (!c.scenes.includes(id)) out.push("not in scenes " + id);
     const heads = c.body.flatMap((b, k) => (b[0] === "h" ? [k] : []));
@@ -221,19 +264,19 @@ test("f03 chapter: scene blocks open the figures docked, labelled «Figura»", a
       if (/[$<]/.test(b[4])) out.push("caption with markup " + b[1]);
       // the section the block sits in (index of the last heading before it)
       const sec = heads.filter(h => h < k).length - 1;
-      const want = { f03Maxwell: 0, f03Coulomb: 1, f03Gauss: 2, f03GaussSym: 3, f03Potenziale: 4 }[b[1]];
-      if (want !== undefined && sec !== want) out.push(`${b[1]} in section ${sec + 1}`);
+      const want = F03_SEC[b[1]];
+      if (sec !== want) out.push(`${b[1]} in section ${sec + 1}`);
     });
-    for (const id of ids) if (!c.body.some(b => b[0] === "scene" && b[1] === id)) out.push("no block " + id);
+    for (const id of ids) if (c.body.filter(b => b[0] === "scene" && b[1] === id).length !== 1) out.push("not one block " + id);
     return out;
-  }, F03A);
+  }, [F03, F03_SEC]);
   expect(bad).toEqual([]);
   await page.locator("#coOpen").click();
   await page.locator('[data-co="f03"]').click();
   const block = page.locator(".c-scene").first();
   await expect(block.locator(".c-scbtn")).toContainText("Figura · ");
   expect((await page.locator("#coBody .c-scbtn").allTextContents()).filter(t => !t.includes("Figura · "))).toEqual([]);
-  expect(await page.locator("#coBody .c-scbtn").count()).toBe(5);
+  expect(await page.locator("#coBody .c-scbtn").count()).toBe(10);
   await block.locator(".c-scbtn").click();
   await expect(page.locator(".c-scene.on .figin")).toBeVisible();
   await expect(page.locator(".c-scene.on #figSvg svg")).toBeVisible();
@@ -241,12 +284,12 @@ test("f03 chapter: scene blocks open the figures docked, labelled «Figura»", a
   expect(errors).toEqual([]);
 });
 
-// Screenshots of every step of the five figures on the phone, light and dark (SHOTS=1).
+// Screenshots of every step of the f03 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
 for (const scheme of ["light", "dark"]) test(`f03 figures screenshots (${scheme})`, async ({ page }, info) => {
   test.skip(!process.env.SHOTS || info.project.name !== "phone", "only with SHOTS=1, on the phone");
   const DIR = process.env.SHOTS_DIR || "test-results/shots";
   const errors = await openFisica2(page, { colorScheme: scheme });
-  for (const id of F03A) {
+  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : F03) {
     const opts = await page.evaluate(id => { const v = __qz.FIGURES[id].vars; return v ? v[0][2].map(o => ({ [v[0][0]]: o[0] })) : [null]; }, id);
     for (const opt of opts) {
       await page.evaluate(([id, opt]) => __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null), [id, opt]);

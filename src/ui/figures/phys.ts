@@ -3,6 +3,8 @@
 // Shapes: ph-ln (thin stroke), ph-dash (dashed), ph-fill (light fill), ph-thick (thick arrow), ph-tx (text), ph-b (bold),
 // ph-strike (struck-out text).
 
+import { esc } from "../dom";
+
 export interface PointCharge { x: number; y: number; q: number }
 
 const r1 = (x: number): number => Math.round(x * 10) / 10;
@@ -101,17 +103,15 @@ export function fieldLines(charges: PointCharge[], opts: FieldLineOpts = {}): st
   return out;
 }
 
-const escT = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
 /** Text at (x,y): a = anchor (start, middle, end), sz = font size, extra classes in cls (ph-b for bold). */
 export function tx(x: number, y: number, s: string, cls = "ph-ink", a: "start" | "middle" | "end" = "start", sz = 12): string {
-  return `<text class="ph-tx ${cls}" x="${r1(x)}" y="${r1(y)}" text-anchor="${a}" font-size="${sz}">${escT(s)}</text>`;
+  return `<text class="ph-tx ${cls}" x="${r1(x)}" y="${r1(y)}" text-anchor="${a}" font-size="${sz}">${esc(s)}</text>`;
 }
 
 /** Text made of runs, each with its own classes: [[text, cls], …] (a run without cls takes the text's class). */
 export function txRuns(x: number, y: number, runs: [string, string?][], cls = "ph-ink", a: "start" | "middle" | "end" = "start", sz = 12): string {
   return `<text class="ph-tx ${cls}" x="${r1(x)}" y="${r1(y)}" text-anchor="${a}" font-size="${sz}">` +
-    runs.map(([t, c]) => c ? `<tspan class="ph-tx ${c}">${escT(t)}</tspan>` : escT(t)).join("") + `</text>`;
+    runs.map(([t, c]) => c ? `<tspan class="ph-tx ${c}">${esc(t)}</tspan>` : esc(t)).join("") + `</text>`;
 }
 
 /** Straight line; cls = colour class plus ph-dash for a dashed line. */

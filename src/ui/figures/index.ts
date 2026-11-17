@@ -1,5 +1,6 @@
 import type { FigDef } from "./types";
 import { F03A } from "./f03a";
+import { F03B } from "./f03b";
 // Registry of the Fisica 2 figures, in the order of the course.
 
-export const FIGURES: Record<string, FigDef> = { ...F03A };
+export const FIGURES: Record<string, FigDef> = { ...F03A, ...F03B };

@@ -9,9 +9,9 @@ import { fmt } from "../dom";
 type Pt = [number, number];
 const DEG = Math.PI / 180;
 /** Number with an Italian comma and a real minus sign. */
-const num = (x: number): string => fmt(Math.abs(x) < 0.005 ? 0 : x).replace("-", "−");
+export const num = (x: number): string => fmt(Math.abs(x) < 0.005 ? 0 : x).replace("-", "−");
 /** Arrow from (x,y) along (vx,vy), skipped when too short to see. */
-const vec = (x: number, y: number, vx: number, vy: number, cls: string): string =>
+export const vec = (x: number, y: number, vx: number, vy: number, cls: string): string =>
   Math.hypot(vx, vy) < 2 ? "" : arrow(x, y, x + vx, y + vy, cls);
 /** Scales vectors together so that the longest is at most max (sums stay sums). */
 function fitAll(vs: Pt[], max: number): Pt[] {
@@ -119,13 +119,13 @@ const coulomb: FigDef = {
     {
       title: "Il campo in un punto: sovrapposizione",
       ctl: [["px", "P · x", 20, 340, 5, 180], ["py", "P · y", 20, 290, 5, 90]],
-      text: "Il campo in P è la **forza per unità di carica**: esiste anche se in P non c'è nessuna carica.|Con più cariche i campi si sommano **come vettori** (principio di sovrapposizione): E = E₁ + E₂, regola del parallelogramma. Muovi P: le frecce mostrano le direzioni, la più lunga ha sempre la stessa lunghezza. Slide 3.1 pp. 27–29.",
+      text: "Il campo in P è la **forza per unità di carica**: esiste anche se in P non c'è nessuna carica.|Con più cariche i campi si sommano **come vettori** (principio di sovrapposizione): E = E₁ + E₂, regola del parallelogramma. Muovi P: le tre frecce hanno una scala comune, quindi le lunghezze sono in proporzione fra loro; la scala cambia con P in modo che la più lunga abbia sempre la stessa lunghezza. Slide 3.1 pp. 27–29.",
       draw: v => {
         const A = { x: 110, y: 205, q: 1 }, B = { x: 250, y: 205, q: -1 }, px = v.px, py = v.py;
         const near = [A, B].some(c => Math.hypot(px - c.x, py - c.y) < 16);
         let s = charge(A.x, A.y, 1) + charge(B.x, B.y, -1) + tx(A.x, A.y + 28, "q₁", "ph-pos ph-b", "middle") + tx(B.x, B.y + 28, "q₂", "ph-neg ph-b", "middle");
         if (!near) {
-          // only directions matter here: the longest of the three arrows is always 75 px
+          // one common scale for the three arrows (lengths in proportion), chosen so that the longest is 75 px
           const r1 = fieldOf(A, px, py), r2 = fieldOf(B, px, py), m = Math.max(Math.hypot(...r1), Math.hypot(...r2), Math.hypot(r1[0] + r2[0], r1[1] + r2[1]));
           const e1: Pt = [r1[0] * 75 / m, r1[1] * 75 / m], e2: Pt = [r2[0] * 75 / m, r2[1] * 75 / m], e: Pt = [e1[0] + e2[0], e1[1] + e2[1]];
           s += ln(px + e1[0], py + e1[1], px + e[0], py + e[1], "ph-mut ph-dash") + ln(px + e2[0], py + e2[1], px + e[0], py + e[1], "ph-mut ph-dash") +
@@ -169,7 +169,7 @@ const coulomb: FigDef = {
     {
       title: "Prova tu: sposta la sonda",
       ctl: [["tx", "P · x", 20, 340, 5, 190], ["ty", "P · y", 20, 290, 5, 215]],
-      text: "Muovi P vicino al centro C: i tre campi quasi si annullano e la risultante E diventa piccola. Allontanandoti da C, E cresce.|Il valore è in unità del campo di una sola carica in C. Nel §4 si vede che C è un punto di equilibrio **instabile**. Slide 3.1 pp. 41–42, 54.",
+      text: "Muovi P vicino al centro C: i tre campi quasi si annullano e la risultante E diventa piccola. Vicino a C, allontanandoti dal centro E cresce.|Il valore è in unità del campo di una sola carica in C. Nel §4 si vede che C è un punto di equilibrio **instabile**. Slide 3.1 pp. 41–42, 54.",
       draw: v => {
         const px = v.tx, py = v.ty, near = TRI.some(c => Math.hypot(px - c.x, py - c.y) < 16);
         let s = triangle(false) + `<circle class="ph-hl" cx="${TC[0]}" cy="${TC[1].toFixed(1)}" r="2.5" fill="currentColor"/>` + tx(TC[0] - 8, TC[1] + 16, "C", "ph-hl ph-b", "end");
@@ -196,13 +196,15 @@ const blobPts = (): Pt[] => Array.from({ length: 96 }, (_, k) => { const a = 2 *
 const inBlob = (x: number, y: number): boolean => Math.hypot(x - BC[0], y - BC[1]) < blobR(Math.atan2(y - BC[1], x - BC[0]));
 const blob = (cls = "ph-ink ph-fill"): string => poly(blobPts(), cls, true);
 
-/** Annular sector between radii ra and rb seen from the charge at (qx,qy), half-angle al; face b tilted by th. */
+/** Annular sector between radii ra and rb seen from the charge at (qx,qy), half-angle al; face b spherical, or flat and tilted by th. */
 function sector(qx: number, qy: number, ra: number, rb: number, al: number, th = 0): { s: string; b1: Pt; b2: Pt } {
   const P = (r: number, a: number): Pt => [qx + r * Math.cos(a), qy + r * Math.sin(a)];
   const sb = (a: number): number => rb / (Math.cos(a) + Math.sin(a) * Math.tan(th)); // where the tilted face meets the ray at angle a
   const b1 = P(sb(-al), -al), b2 = P(sb(al), al);
   const arcA: Pt[] = Array.from({ length: 9 }, (_, k) => P(ra, -al + 2 * al * k / 8));
-  const s = poly([...arcA, b2, b1], "ph-ink ph-fill", true);
+  // face b: a spherical arc centred on q, or a straight tilted face when th ≠ 0
+  const faceB: Pt[] = th ? [b2, b1] : Array.from({ length: 9 }, (_, k) => P(rb, al - 2 * al * k / 8));
+  const s = poly([...arcA, ...faceB], "ph-ink ph-fill", true);
   return { s, b1, b2 };
 }
 
@@ -281,7 +283,8 @@ const gauss: FigDef = {
         let s = blob(), dots = "";
         for (let k = 0; k < 16; k++) {
           const a = 2 * Math.PI * k / 16 + .1, ca = Math.cos(a), sa = Math.sin(a);
-          let r = 12, was = inBlob(qx + r * ca, qy + r * sa), end = 12;
+          // start the trace right at the charge, so that a charge just outside S still gets both crossings
+          let r = 0.5, was = inBlob(qx + r * ca, qy + r * sa), end = 12;
           for (; r < 520; r += 1.5) {
             const x = qx + r * ca, y = qy + r * sa;
             if (x < 0 || y < 0 || x > 360 || y > 310) break;
@@ -303,21 +306,21 @@ const gauss: FigDef = {
 
 /* ------------------------------------------------------------------ Gauss with symmetry (§4) */
 
-const G0: Pt = [44, 262]; // graph origin
+export const G0: Pt = [44, 262]; // graph origin (also used by f03b.ts)
 /** Axes of a graph: horizontal label hx, vertical label vy, optional signed (zero line in the middle). */
-function axes(hx: string, vy: string, mid = false): string {
+export function axes(hx: string, vy: string, mid = false): string {
   const y0 = mid ? 160 : G0[1];
   return arrow(G0[0], y0, 344, y0, "ph-mut") + arrow(G0[0], 290, G0[0], 24, "ph-mut") +
     tx(340, y0 + 18, hx, "ph-mut", "end") + tx(G0[0] + 6, 30, vy, "ph-mut");
 }
 /** A curve of y(x) on the graph (pixel units), split where y is not finite. */
-function curve(f: (x: number) => number, x0: number, x1: number, cls: string): string {
+export function curve(f: (x: number) => number, x0: number, x1: number, cls: string): string {
   const pts: Pt[] = [];
   for (let x = x0; x <= x1 + .01; x += 2) { const y = f(x); if (Number.isFinite(y)) pts.push([x, Math.max(20, y)]); }
   return pts.length > 1 ? poly(pts, cls) : "";
 }
 /** Marker on a graph at (x,y) with a dashed drop line to the axis at y0. */
-const mark = (x: number, y: number, y0: number, lab: string): string =>
+export const mark = (x: number, y: number, y0: number, lab: string): string =>
   ln(x, y0, x, y, "ph-hl ph-dash") + `<circle class="ph-hl" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="currentColor"/>` + tx(x + 8, y - 8, lab, "ph-hl ph-b", "start", 11);
 /** Hatch lines inside a circle (a charged ball). */
 function ball(cx: number, cy: number, R: number): string {
