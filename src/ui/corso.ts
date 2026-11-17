@@ -52,7 +52,7 @@ export function renderCourseIndex(): void {
   let h = `<h1>Corso</h1><p class="sub">${SUBJECT.id === "reti" ? "Il programma di Reti di calcolatori 2026/27, dal livello fisico alle applicazioni. Ogni capitolo unisce la teoria, le scene e le schede della Mappa." : `Il programma di ${SUBJECT.name}. Ogni capitolo unisce la teoria e i quiz dell'argomento.`} I checkpoint usano solo i quiz degli argomenti già visti.</p>`;
   for (const part of [1, 2]) {
     if (!CO_PARTS[part]) continue; // a subject may have a single part
-    h +=`<div class="co-part">${rich(CO_PARTS[part])}</div><div class="co-list">`;
+    h += `<div class="co-part">${rich(CO_PARTS[part])}</div><div class="co-list">`;
     for (const c of COURSE.filter(x => x.part === part)) {
       if ("ck" in c) {
         const last = coLast(c);

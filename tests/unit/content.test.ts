@@ -125,7 +125,7 @@ describe("fisica2", () => {
   const RAW: Quiz[] = JSON.parse(FISICA2_QUIZ_RAW);
 
   test("course chapters so far, topics F1–F9", () => {
-    expect(C.course.map((c) => c.id)).toEqual(["f03"]);
+    expect(C.course.map((c) => c.id)).toEqual(["f03", "kF03"]);
     expect(Object.keys(C.topics)).toEqual(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]);
   });
 

@@ -227,17 +227,43 @@ test("Fisica 2 f03 opens, formulas render, no overflow on phone", async ({ page 
   await page.locator('[data-co="f03"]').click();
   await expect(page.locator("#coBody h1")).toHaveText("Elettrostatica");
   await expect(page.locator("#coBody .co-eb")).toContainText("Capitolo 3");
-  await expect(page.locator('#coBody h3[id^="co-s"]')).toHaveCount(6);
+  // ten tagged sections plus the untagged «Riepilogo»
+  await expect(page.locator('#coBody h3[id^="co-s"]')).toHaveCount(11);
   await expect(page.locator("#coBody .co-ch math").first()).toBeVisible();
   expect(await page.locator("#coBody .co-ch math").count()).toBeGreaterThan(20);
   await expect(page.locator("#coBody .co-ch")).not.toContainText("$");
   await expect(page.locator("#coBody .co-ch")).not.toContainText("\\frac");
-  // every section closes with «Da ricordare»
-  await expect(page.locator("#coBody .co-box.tip")).toHaveCount(6);
+  // every tagged section closes with «Da ricordare»; the recap is a summary itself and has none
+  await expect(page.locator("#coBody .co-box.tip")).toHaveCount(10);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   // section tags point at their headings
   const sec = await page.evaluate(() => { const c = __qz.CO_BY.f03; return c.maps.map(m => [m, c.body[c.sec[m]][0]]); });
-  expect(sec.map(s => s[0])).toEqual(["f03-maxwell", "f03-coulomb", "f03-gauss", "f03-gauss-app", "f03-potenziale", "f03-poisson"]);
+  expect(sec.map(s => s[0])).toEqual(["f03-maxwell", "f03-coulomb", "f03-gauss", "f03-gauss-app", "f03-potenziale", "f03-poisson", "f03-conduttori", "f03-capacita", "f03-energia", "f03-dipolo"]);
   expect(sec.every(s => s[1] === "h")).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+// Fisica 2 checkpoint after f03: a run of the verified F3/F4 quizzes available today, no Reti wording.
+test("Fisica 2 checkpoint kF03 runs the available F3/F4 quizzes", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("quizApp.subject", "fisica2"); } catch (e) {} });
+  const errors = await openSite(page);
+  await expect(page.locator("#subjBtn")).toContainText("Fisica 2");
+  await page.locator("#coOpen").click();
+  await expect(page.locator("#corso")).toBeVisible();
+  // listed right after the chapter
+  const ids = await page.locator("#coBody .co-item").evaluateAll(els => els.map(e => e.dataset.co || e.dataset.ck));
+  expect(ids).toEqual(["f03", "kF03"]);
+  const ck = page.locator('[data-ck="kF03"]');
+  await expect(ck).toContainText("Verifica: elettrostatica");
+  await expect(ck).toContainText("10 quiz sugli argomenti visti fin qui");
+  // the pool changes as quizzes are verified: read it from the app, never hard-code it
+  const avail = await page.evaluate(() => __qz.pool(q => ["F3", "F4"].includes(q.t)).length);
+  expect(avail).toBeGreaterThan(0);
+  await ck.click();
+  await expect(page.locator("#quiz")).toBeVisible();
+  const r = await page.evaluate(() => ({ n: __qz.R.list.length, topics: [...new Set(__qz.R.list.map(q => q.t))] }));
+  expect(r.n).toBe(Math.min(10, avail));
+  expect(r.topics.every(t => ["F3", "F4"].includes(t))).toBe(true);
+  expect(await page.locator("body").innerText()).not.toMatch(/Reti|SIM1|SIM2/);
   expect(errors).toEqual([]);
 });
