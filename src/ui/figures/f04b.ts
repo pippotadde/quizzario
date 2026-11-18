@@ -1,5 +1,5 @@
 // Fisica 2, chapter f04 Corrente e magnetostatica, sections 8–12: the bar on the rails (§8), Ampère's law with three
-// wires and the toroid (§9), the first law of Laplace (§10), the force between parallel wires (§11), the loop on its
+// wires, the thick wire and the toroid (§9), the first law of Laplace (§10), the force between parallel wires (§11), the loop on its
 // axis and the finite solenoid (§12). Drawings follow slides 4.1 (pages cited in the captions).
 // Captions are plain text with Unicode symbols: figure files are not converted from LaTeX at build time.
 import type { SceneOpt } from "../../../shared/content-types";
@@ -202,7 +202,70 @@ function toroid(): string {
   return s;
 }
 
+/** Thick wire: radius R = 56 px, uniform current I out of the page; r and B in units of R and B(R) = μ₀I/2πR. */
+const WC: Pt = [180, 145], WR = 56;
+const bWire = (r: number): number => r <= 1 ? r : 1 / r;
+/** Cross-section with ⊙ marks, the concatenated disc (inside) and the dashed Ampère circle of radius r, sense o. */
+function thickWire(r: number, o: number): string {
+  const [cx, cy] = WC, R = r * WR;
+  let s = circ(cx, cy, WR, "ph-mut ph-fill");
+  if (r < 1) s += circ(cx, cy, R, "ph-hl ph-fill");
+  for (const [dx, dy] of [[-0.57, -0.57], [0.57, -0.57], [-0.57, 0.57], [0.57, 0.57], [0, 0.8], [-0.8, 0], [-0.15, 0.1]]) s += dotCross(cx + dx * WR, cy + dy * WR, true, "ph-pos", 4.5);
+  s += circ(cx, cy, R, "ph-hl ph-dash");
+  for (const a of [0.5, 0.5 + Math.PI]) s += head(cx + R * Math.cos(a), cy - R * Math.sin(a), tang(a, o > 0), 8, "ph-hl");
+  s += ln(cx, cy, cx + WR, cy, "ph-ink") + tx(cx + WR * 0.8, cy + 16, "R", "ph-ink ph-b", "middle", 13);
+  // B is anticlockwise for a current out of the page (right hand), tangent to the circle
+  const a = Math.PI / 2, P: Pt = [cx + R * Math.cos(a), cy - R * Math.sin(a)], t = tang(a, true), L = 34 * bWire(r);
+  s += arrow(P[0], P[1], P[0] + L * Math.cos(t), P[1] + L * Math.sin(t), "ph-ink ph-thick") + tx(P[0] + 4, P[1] - 8, "B", "ph-ink ph-b", "start", 13);
+  return s + tx(10, 22, "corrente I ⊙ uniforme sulla sezione", "ph-mut", "start", 11) + tx(350, 22, "r = " + f2(r) + " R", "ph-hl ph-b", "end", 12);
+}
+const ctlRw: FigCtl = ["r", "raggio r della linea (× R)", 0.25, 2, 0.25, 0.5];
+const spesso = (): FigStep[] => [
+  {
+    title: "Il filo spesso: quanta corrente è concatenata",
+    ctl: [ctlRw],
+    text: "Un filo indefinito di raggio R porta la corrente I, **uniforme** sulla sezione (j = I/πR²), uscente dal foglio. Per simmetria le linee di B sono circonferenze intorno all'asse, e Ampère su una di raggio r dà **2πrB = μ₀ × corrente concatenata**.|**Dentro** (r < R) la linea concatena solo la corrente del disco colorato, la frazione **r²/R²** di I: B = μ₀Ir/2πR². **Fuori** concatena tutta I: B = μ₀I/2πr, come un filo sottile. Muovi r. Slide 4.2 pp. 4–5, MNV 8.4 (Esempio 8.5).",
+    draw: v => {
+      const r = v.r, inn = r < 1;
+      return thickWire(r, 1) +
+        tx(10, 276, inn ? "concatenata: I·r²/R² = " + f2(r * r) + " I" : "concatenata: tutta I", "ph-ink", "start", 12) +
+        tx(10, 298, (inn ? "B = μ₀Ir/2πR² = " : "B = μ₀I/2πr = ") + f2(bWire(r)) + " B(R)", "ph-hl ph-b", "start", 14);
+    },
+  },
+  {
+    title: "B(r): lineare dentro, 1/r fuori",
+    ctl: [ctlRw],
+    text: "Il grafico di B in unità del valore sulla superficie, **B(R) = μ₀I/2πR = μ₀jR/2**. Dentro B **cresce linearmente** da zero sull'asse; fuori **cala come 1/r**.|B è **continuo** in r = R e lì è **massimo**. Dentro non è costante: a r = R/2 vale metà di B(R), e la stessa metà a r = 2R fuori. Slide 4.2 pp. 4–5, MNV 8.4 (Esempio 8.5).",
+    draw: v => {
+      const X = (r: number): number => 40 + r * 140, Y = (b: number): number => 240 - b * 170;
+      let s = arrow(40, 240, 345, 240, "ph-mut") + arrow(40, 250, 40, 40, "ph-mut") + tx(345, 230, "r/R", "ph-mut", "end", 11) + tx(46, 48, "B/B(R)", "ph-mut", "start", 11);
+      for (const r of [0.5, 1, 1.5, 2]) s += ln(X(r), 236, X(r), 244, "ph-mut") + tx(X(r), 256, f2(r).replace(/,?0+$/, ""), "ph-mut", "middle", 10);
+      for (const b of [0.5, 1]) s += ln(36, Y(b), 44, Y(b), "ph-mut") + tx(32, Y(b) + 4, b === 1 ? "1" : "0,5", "ph-mut", "end", 10);
+      s += poly([[X(0), 240], [X(0), Y(1.08)], [X(1), Y(1.08)], [X(1), 240]], "ph-mut ph-fill", true) + tx(X(0.6), Y(0.08), "dentro il filo", "ph-mut", "middle", 10);
+      const curve: Pt[] = [];
+      for (let r = 0; r <= 2.1 + 1e-6; r += 0.05) curve.push([X(r), Y(bWire(r))]);
+      s += poly(curve, "ph-pos") + ln(X(1), 240, X(1), Y(1), "ph-ink ph-dash");
+      s += tx(X(0.55), Y(0.62), "∝ r", "ph-pos", "end", 11) + tx(X(1.5), Y(0.75), "∝ 1/r", "ph-pos", "start", 11);
+      s += `<circle class="ph-hl" cx="${r1(X(v.r))}" cy="${r1(Y(bWire(v.r)))}" r="5" fill="currentColor"/>`;
+      return s + tx(10, 276, "r = " + f2(v.r) + " R: B = " + f2(bWire(v.r)) + " B(R)", "ph-hl ph-b", "start", 13) +
+        tx(10, 298, "massimo e continuo sulla superficie, r = R", "ph-ink", "start", 12);
+    },
+  },
+  {
+    title: "La circuitazione, con il verso",
+    ctl: [ctlRw, ctlO],
+    text: "La circuitazione lungo la circonferenza è **μ₀ per la corrente concatenata**, con il segno: Γ antiorario dà la normale uscente, concorde con I, e la corrente conta +; Γ orario la conta −.|A r = R/2 la linea concatena **un quarto** di I: ∮B·ds = ±μ₀I/4. Fuori concatena tutta I, ±μ₀I, qualunque sia r. Slide 4.2 pp. 4–5, MNV 8.4 (Esempio 8.5).",
+    draw: v => {
+      const o = v.o > 0 ? 1 : -1, fr = Math.min(v.r * v.r, 1) * o;
+      return thickWire(v.r, o) + tx(350, 42, "Γ " + (o > 0 ? "antiorario: n ⊙" : "orario: n ⊗"), "ph-hl ph-b", "end", 12) +
+        tx(10, 276, (o > 0 ? "I concorde con n: conta +" : "I opposta a n: conta −"), "ph-ink", "start", 12) +
+        tx(10, 298, "∮B·ds = " + (fr > 0 ? "+" : "") + f2(fr) + " μ₀I", "ph-hl ph-b", "start", 14);
+    },
+  },
+];
+
 function ampere(o: SceneOpt): FigStep[] {
+  if (o.g === "spesso") return spesso();
   if (o.g === "toroide") {
     const ctlR: FigCtl = ["r", "raggio r della linea (cm)", 1, 11, 0.5, 6];
     return [
@@ -286,8 +349,8 @@ function ampere(o: SceneOpt): FigStep[] {
 }
 
 const ampereFig: FigDef = {
-  id: "f04Ampere", title: "La legge di Ampère", sub: "Correnti concatenate con il segno; il toroide",
-  vars: [["g", "Caso", [["fili", "tre fili"], ["toroide", "toroide"]]]],
+  id: "f04Ampere", title: "La legge di Ampère", sub: "Correnti concatenate con il segno; il toroide; il filo spesso",
+  vars: [["g", "Caso", [["fili", "tre fili"], ["toroide", "toroide"], ["spesso", "filo spesso"]]]],
   def: { g: "fili" },
   build: ampere,
 };

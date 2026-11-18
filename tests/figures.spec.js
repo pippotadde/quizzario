@@ -396,8 +396,8 @@ test("f04 figures: force directions follow the sign", async ({ page }, info) => 
 
 // Task 5 of f04: figures 7-12 (sections 8-12) and their scene blocks.
 const F04B = ["f04Barretta", "f04Ampere", "f04BiotSavart", "f04FiliParalleli", "f04SpiraAsse", "f04Solenoide"];
-// section of each scene block, by id or by id/variant (f04Ampere has one block per variant: wires in §9, toroid in §12)
-const F04B_SEC = { f04Barretta: 7, "f04Ampere/fili": 8, "f04Ampere/toroide": 11, f04BiotSavart: 9, f04FiliParalleli: 10, f04SpiraAsse: 11, f04Solenoide: 11 };
+// section of each scene block, by id or by id/variant (f04Ampere has one block per variant: wires and thick wire in §9, toroid in §12)
+const F04B_SEC = { f04Barretta: 7, "f04Ampere/fili": 8, "f04Ampere/spesso": 8, "f04Ampere/toroide": 11, f04BiotSavart: 9, f04FiliParalleli: 10, f04SpiraAsse: 11, f04Solenoide: 11 };
 
 test("f04 figures 7-12 exist", async ({ page }, info) => {
   test.skip(info.project.name !== "pc", "data check");
@@ -406,7 +406,7 @@ test("f04 figures 7-12 exist", async ({ page }, info) => {
     expect(ns, id).not.toBe("missing");
     for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(6); }
   }
-  expect(await page.evaluate(() => __qz.FIGURES.f04Ampere.vars[0][2].map(o => o[0]))).toEqual(["fili", "toroide"]);
+  expect(await page.evaluate(() => __qz.FIGURES.f04Ampere.vars[0][2].map(o => o[0]))).toEqual(["fili", "toroide", "spesso"]);
   // registered after the first six, in the order of the course
   expect(await page.evaluate(() => Object.keys(__qz.FIGURES).filter(k => k.startsWith("f04")))).toEqual([...F04A, ...F04B]);
   // one scene block per figure (per variant for a figure with variants), each in its section
@@ -448,6 +448,16 @@ test("f04 figures 7-12: printed values follow the slides", async ({ page }, info
   expect(inside).toContain("B = μ₀Ni/2πr"); expect(inside).not.toContain("B = 0");
   expect(await readFig(page, "f04Ampere", tor, 1, { r: 10 })).toContain("B = 0");
   expect(await readFig(page, "f04Ampere", tor, 1, { r: 2 })).toContain("B = 0");
+  // thick wire: B ∝ r inside, ∝ 1/r outside, continuous at R; at R/2 and at 2R it is half the surface value
+  const spesso = { g: "spesso" };
+  const half = await readFig(page, "f04Ampere", spesso, 0, { r: 0.5 });
+  expect(half).toContain("concatenata: I·r²/R² = 0,25 I"); expect(half).toContain("B = μ₀Ir/2πR² = 0,50 B(R)");
+  expect(await readFig(page, "f04Ampere", spesso, 0, { r: 2 })).toContain("B = μ₀I/2πr = 0,50 B(R)");
+  expect(await readFig(page, "f04Ampere", spesso, 1, { r: 0.5 })).toContain("B = 0,50 B(R)");
+  expect(await readFig(page, "f04Ampere", spesso, 1, { r: 2 })).toContain("B = 0,50 B(R)");
+  expect(await readFig(page, "f04Ampere", spesso, 1, { r: 1 })).toContain("B = 1,00 B(R)");
+  expect(await readFig(page, "f04Ampere", spesso, 2, { r: 0.5, o: -1 })).toContain("∮B·ds = −0,25 μ₀I");
+  expect(await readFig(page, "f04Ampere", spesso, 2, { r: 2, o: 1 })).toContain("∮B·ds = +1,00 μ₀I");
   const fili = { g: "fili" }; // the figure keeps the last variant, so name it
   // Ampère with three wires (+I, +I, −I): only concatenated currents, with sign; the path's sense flips it
   expect(await readFig(page, "f04Ampere", fili, 0, { p: 1 })).toContain("= +μ₀I");
