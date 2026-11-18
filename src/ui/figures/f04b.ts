@@ -54,11 +54,15 @@ function rails(x: number, s: number, ghosts: number[] = []): string {
   r += `<circle class="ph-ln ph-ink" cx="${RG}" cy="${(RT + RB) / 2}" r="13" stroke="currentColor" fill="var(--st-bg, none)"/>` + tx(RG, (RT + RB) / 2 + 4, "G", "ph-ink ph-b", "middle", 11);
   for (const g of ghosts) r += ln(bxX(g), RT - 6, bxX(g), RB + 6, "ph-mut ph-dash");
   r += poly([[X - 4, RT - 8], [X + 4, RT - 8], [X + 4, RB + 8], [X - 4, RB + 8]], "ph-ink ph-fill", true);
-  r += tx(X + 8, RT - 10, "P", "ph-ink ph-b", "start", 13) + tx(X + 8, RB + 20, "Q", "ph-ink ph-b", "start", 13);
+  // P, Q and i between the grid columns (at 70 + 40k, ±5 px), on the right of the bar or else on its left
+  const free = (x0: number, w: number): boolean => { for (let c = 70; c <= 350; c += 40) if (x0 < c + 6 && x0 + w > c - 6) return false; return true; };
+  const lx = (x0: number, w: number): number => free(x0, w) ? x0 : free(x0 - 2 * (x0 - X) - w, w) ? x0 - 2 * (x0 - X) - w : x0;
+  const px = lx(X + 7, 9);
+  r += tx(px, RT - 8, "P", "ph-ink ph-b", "start", 13) + tx(px, RB + 18, "Q", "ph-ink ph-b", "start", 13);
   // clockwise: right on the top rail, down in the bar (P → Q), left on the bottom rail
   const mid = (RG + X) / 2;
   r += head(mid + 6 * s, RT, s > 0 ? 0 : Math.PI, 9, "ph-ink") + head(mid - 6 * s, RB, s > 0 ? Math.PI : 0, 9, "ph-ink");
-  r += arrow(X - 16, s > 0 ? 112 : 168, X - 16, s > 0 ? 168 : 112, "ph-ink") + tx(X - 22, 144, "i", "ph-ink ph-b", "end", 13);
+  r += arrow(X - 16, s > 0 ? 112 : 168, X - 16, s > 0 ? 168 : 112, "ph-ink") + tx(lx(X - 30, 6), 164, "i", "ph-ink ph-b", "start", 13);
   return r + tx(10, 22, "B ⊗ uniforme · b = 0,2 m · i = 5 A · B = 0,5 T", "ph-mut", "start", 11);
 }
 /** The force on the bar, marked data-f for the tests. */
@@ -85,7 +89,7 @@ const barretta: FigDef = {
         let s = poly([[RG, RT], [X, RT], [X, RB], [RG, RB]], (v.s > 0 ? "ph-pos" : "ph-neg") + " ph-fill", true) + rails(v.x, v.s);
         // the normal between the grid symbols (columns at 70 + 40k, rows at 60 + 40k)
         const nx = Math.max(50, Math.min(X - 20, 50 + 40 * Math.round(((RG + X) / 2 - 50) / 40)));
-        s += dotCross(nx, 120, v.s < 0, v.s > 0 ? "ph-pos" : "ph-neg", 9) + tx(nx - 13, 125, "n", v.s > 0 ? "ph-pos ph-b" : "ph-neg ph-b", "end", 13);
+        s += dotCross(nx, 160, v.s < 0, v.s > 0 ? "ph-pos" : "ph-neg", 9) + tx(nx + 22 < X ? nx + 13 : nx - 13, 165, "n", v.s > 0 ? "ph-pos ph-b" : "ph-neg ph-b", nx + 22 < X ? "start" : "end", 13);
         s += ln(RG, RB + 36, X, RB + 36, "ph-ink") + ln(RG, RB + 31, RG, RB + 41, "ph-ink") + ln(X, RB + 31, X, RB + 41, "ph-ink") + tx((RG + X) / 2, RB + 52, "x", "ph-ink ph-b", "middle", 12);
         return s + barForce(v.x, v.s) +
           tx(10, 266, (v.s > 0 ? "Φ = bxB = " : "Φ = −bxB = ") + num(phi) + " Wb", v.s > 0 ? "ph-pos ph-b" : "ph-neg ph-b", "start", 13) +
@@ -296,7 +300,8 @@ const ctlI = sw("s", "verso della corrente (±1)");
 function dB(phi: number, r: number, s: number): { P: Pt; z: number; m: number; th: number } {
   const ex = Math.sin(phi * DEG), ey = Math.cos(phi * DEG), z = -s * ex; // ds = (0, s): ds × e_r = 0·ey − s·ex
   const th = Math.acos(Math.max(-1, Math.min(1, s * ey))) / DEG;
-  return { P: [BO[0] + 22 * r * ex, BO[1] - 22 * r * ey], z: Math.abs(z) < 1e-9 ? 0 : z, m: Math.abs(ex) * (2 / r) ** 2, th };
+  const on = Math.abs(z) < 1e-9; // P on the line of ds (sin θ = 0 up to rounding)
+  return { P: [BO[0] + 22 * r * ex, BO[1] - 22 * r * ey], z: on ? 0 : z, m: on ? 0 : Math.abs(ex) * (2 / r) ** 2, th };
 }
 /** The element ds on a dashed wire, with the current's arrow. */
 const element = (s: number, label = true): string => ln(BO[0], 30, BO[0], 260, "ph-mut ph-dash") + arrow(BO[0], BO[1] + 20 * s, BO[0], BO[1] - 20 * s, "ph-ink ph-thick") +
@@ -314,8 +319,8 @@ const biotSavart: FigDef = {
         const d = dB(v.phi, v.r, v.s);
         let s = element(v.s) + ln(BO[0], BO[1], d.P[0], d.P[1], "ph-mut ph-dash") + vec(BO[0], BO[1], (d.P[0] - BO[0]) * 0.35, (d.P[1] - BO[1]) * 0.35, "ph-mut");
         // the label of e_r beside its arrow, on the side away from the dashed wire
-        const L = Math.hypot(d.P[0] - BO[0], d.P[1] - BO[1]), ux = (d.P[0] - BO[0]) / L, uy = (d.P[1] - BO[1]) / L, side = ux >= 0 ? 1 : -1;
-        s += tx(BO[0] + 0.3 * L * ux - 14 * uy * side, BO[1] + 0.3 * L * uy + 14 * ux * side + 4, "e_r", "ph-mut ph-b", "middle", 12);
+        const L = Math.hypot(d.P[0] - BO[0], d.P[1] - BO[1]), ux = (d.P[0] - BO[0]) / L, uy = (d.P[1] - BO[1]) / L, side = ux >= 0 ? 1 : -1, off = Math.abs(ux) < 0.2 ? 24 : 14;
+        s += tx(BO[0] + 0.3 * L * ux - off * uy * side, BO[1] + 0.3 * L * uy + off * ux * side + 4, "e_r", "ph-mut ph-b", "middle", 12);
         if (d.z) s += dotCross(d.P[0], d.P[1], d.z > 0, "ph-hl", 5 + 9 * Math.min(1, d.m / 1));
         else s += dot(d.P[0], d.P[1], "ph-hl", 3.5);
         s += tx(d.P[0] + 16, d.P[1] - 12, "P", "ph-ink ph-b", "start", 13);
@@ -360,9 +365,9 @@ const biotSavart: FigDef = {
 const FX1 = 100, FY0 = 40, FY1 = 230;
 const fx2 = (r: number): number => FX1 + 30 + 95 * r;
 /** A vertical wire at x with the current going up (d = +1) or down. */
-function vWire(x: number, d: number, name: string, I: number): string {
+function vWire(x: number, d: number, name: string, I: number, dy = 0): string {
   return ln(x, FY0, x, FY1, "ph-ink") + head(x, d > 0 ? 70 : 90, d > 0 ? -Math.PI / 2 : Math.PI / 2, 10, "ph-ink") + head(x, d > 0 ? 200 : 220, d > 0 ? -Math.PI / 2 : Math.PI / 2, 10, "ph-ink") +
-    tx(x, FY0 - 8, name + " = " + num(I) + " A", "ph-ink ph-b", "middle", 11);
+    tx(x, FY0 - 8 - dy, name + " = " + num(I) + " A", "ph-ink ph-b", "middle", 11);
 }
 const ctlFili: FigCtl[] = [["I1", "I₁ (A)", 1, 10, 1, 1], ["I2", "I₂ (A)", 1, 10, 1, 1], sw("d2", "verso di I₂ (±1)"), ["r", "distanza r (m)", 0.1, 2, 0.1, 1]];
 
@@ -375,7 +380,7 @@ const filiParalleli: FigDef = {
       text: "Due fili paralleli indefiniti a distanza r. Il filo 1 crea intorno a sé il campo **B₁ = μ₀I₁/2πr**: con la corrente in su, a destra del filo **entra** nel foglio (⊗), a sinistra esce (⊙). Nel punto del filo 2, B₁ è perpendicolare al filo.|Cambia il verso di I₁: B₁ si inverte. Slide 4.1 pp. 148–149 (MNV 8.3).",
       draw: v => {
         const x2 = fx2(v.r), into = v.d1 > 0;
-        let s = vWire(FX1, v.d1, "I₁", v.I1) + ln(x2, FY0, x2, FY1, "ph-mut ph-dash") + tx(x2, FY0 - 8, "filo 2", "ph-mut", "middle", 11);
+        let s = vWire(FX1, v.d1, "I₁", v.I1) + ln(x2, FY0, x2, FY1, "ph-mut ph-dash") + tx(x2, FY0 - 8 - (x2 - FX1 < 70 ? 16 : 0), "filo 2", "ph-mut", "middle", 11);
         for (const y of [80, 135, 190]) s += dotCross(FX1 - 26, y, into, "ph-mut", 6) + dotCross(x2, y, !into, "ph-hl", 8);
         s += tx(x2 + 14, 112, "B₁", "ph-hl ph-b", "start", 13);
         return s + tx(10, 268, "B₁ = μ₀I₁/2πr = " + sciX(2e-7 * v.I1 / v.r) + " T", "ph-hl ph-b", "start", 13) +
@@ -389,7 +394,8 @@ const filiParalleli: FigDef = {
       draw: v => {
         const x2 = fx2(v.r), d1 = v.d1 > 0 ? 1 : -1, d2 = v.d2 > 0 ? 1 : -1, att = d1 * d2 > 0;
         const L = att ? Math.min(44, (x2 - FX1) / 2 - 8) : 44, dir1 = att ? 1 : -1; // force on wire 1: to the right when they attract
-        let s = vWire(FX1, d1, "I₁", v.I1) + vWire(x2, d2, "I₂", v.I2);
+        // close wires: the second label one line higher, so the two do not overlap
+        let s = vWire(FX1, d1, "I₁", v.I1) + vWire(x2, d2, "I₂", v.I2, x2 - FX1 < 70 ? 16 : 0);
         s += `<g data-f="1">` + arrow(FX1 + 5 * dir1, 135, FX1 + (5 + L) * dir1, 135, "ph-hl ph-thick") + `</g>`;
         s += `<g data-f="2">` + arrow(x2 - 5 * dir1, 135, x2 - (5 + L) * dir1, 135, "ph-hl ph-thick") + `</g>`;
         s += tx(FX1 + (8 + L / 2) * dir1, 125, "F₂₁", "ph-hl ph-b", "middle", 11) + tx(x2 - (8 + L / 2) * dir1, 160, "F₁₂", "ph-hl ph-b", "middle", 11);
@@ -475,7 +481,8 @@ const spiraAsse: FigDef = {
         const ex: Pt[] = [];
         for (let l = -1; l <= 1.0001; l += 0.02) ex.push([X(10 ** l), Y(bAx(10 ** l))]);
         s += poly([[X(1), Y(1)], [X(10), Y(0.01)]], "ph-mut ph-dash") + poly([[X(1), Y(1)], [X(10), Y(0.001)]], "ph-pos ph-dash") + poly(ex, "ph-ink");
-        s += tx(X(10), Y(0.01) - 8, "1/z²", "ph-mut", "end", 11) + tx(X(4), Y(1 / 64) + 22, "dipolo 1/z³", "ph-pos", "start", 11);
+        // legend under the flat part of the curve, away from the lines
+        s += tx(56, 150, "tratteggiate:", "ph-mut", "start", 11) + tx(56, 166, "1/z² (pendenza −2)", "ph-mut", "start", 11) + tx(56, 182, "dipolo 1/z³ (pendenza −3)", "ph-pos", "start", 11);
         const a = bAx(v.u), b = bAx(2 * v.u);
         for (const [u, B, l] of [[v.u, a, "z"], [2 * v.u, b, "2z"]] as [number, number, string][]) s += `<circle class="ph-hl" cx="${r1(X(u))}" cy="${r1(Y(B))}" r="5" fill="currentColor"/>` + tx(X(u) + 7, Y(B) - 7, l, "ph-hl ph-b", "start", 12);
         return s + tx(10, 272, "B(z)/B(2z) = " + f2(a / b), "ph-hl ph-b", "start", 14) + tx(10, 294, "dipolo: 2³ = 8 · con 1/z² sarebbe 4", "ph-ink", "start", 12);
@@ -551,7 +558,7 @@ const solenoide: FigDef = {
     {
       title: "Le linee: un magnete a barra",
       ctl: [ctlRL],
-      text: "Un solenoide di lunghezza ℓ e raggio R visto in sezione: in alto le spire con la corrente uscente (⊙), in basso entrante (⊗). La mano destra dà B **verso destra** dentro il solenoide.|Dentro le linee sono quasi parallele: il campo è quasi **uniforme**. Escono da un estremo, girano fuori e rientrano dall'altro, come quelle di un **magnete a barra** (N a destra, S a sinistra); fuori sono rade, il campo è debole. Allunga R/ℓ: il solenoide corto è meno uniforme. Slide 4.1 pp. 163–176.",
+      text: "Un solenoide di lunghezza ℓ e raggio R visto in sezione: in alto le spire con la corrente uscente (⊙), in basso entrante (⊗). La mano destra dà B **verso destra** dentro il solenoide.|Dentro le linee sono quasi parallele: il campo è quasi **uniforme**. Escono da un estremo, girano fuori e rientrano dall'altro, come quelle di un **magnete a barra** (N a destra, S a sinistra); fuori sono rade, il campo è debole. Aumenta R/ℓ: il solenoide corto è meno uniforme. Slide 4.1 pp. 163–176.",
       draw: v => solLines(v.rl) + tx(SCX + SPX * 0.5 + 10, SCY + 22, "N", "ph-ink ph-b", "start", 13) + tx(SCX - SPX * 0.5 - 10, SCY + 22, "S", "ph-ink ph-b", "end", 13) +
         tx(10, 22, "R/ℓ = " + num(v.rl), "ph-ink ph-b", "start", 12) + tx(10, 280, v.rl < 0.25 ? "dentro: quasi uniforme, verso destra" : "dentro: verso destra, poco uniforme (corto)", "ph-ink", "start", 12) +
         tx(10, 300, "fuori: linee chiuse, come un magnete a barra", "ph-mut", "start", 12),
@@ -578,7 +585,7 @@ const solenoide: FigDef = {
     },
     {
       title: "Lungo o corto",
-      text: "Tre solenoidi con R/ℓ = 0,1, 0,2 e 0,5. Più il solenoide è **lungo** (R/ℓ piccolo), più il campo dentro è **uniforme** e vicino a μ₀nI, e più bruscamente cala agli estremi.|In tutti e tre all'estremo il campo è circa **metà** di quello al centro (esattamente la metà solo per il solenoide indefinito). Per ℓ → ∞ si ritrova **B = μ₀nI** dentro e zero fuori, come con Ampère. Slide 4.1 pp. 163–176.",
+      text: "Tre solenoidi con R/ℓ = 0,1, 0,2 e 0,5. Più il solenoide è **lungo** (R/ℓ piccolo), più il campo dentro è **uniforme** e vicino a μ₀nI, e più bruscamente cala agli estremi.|All'estremo il campo è circa **μ₀nI/2** (0,45–0,50): per un solenoide **lungo** è la metà di quello al centro, per uno **corto** sono più piccoli tutti e due e il rapporto è più di 1/2. Per ℓ → ∞ si ritrova **B = μ₀nI** dentro e zero fuori, come con Ampère. Slide 4.1 pp. 163–176.",
       draw: () => {
         const X = (x: number): number => 180 + 140 * x, Y = (b: number): number => 210 - 160 * b;
         let s = arrow(36, 210, 346, 210, "ph-mut") + arrow(180, 218, 180, 24, "ph-mut") + tx(344, 226, "x/ℓ", "ph-mut", "end", 11) + tx(186, 32, "B / μ₀nI", "ph-mut", "start", 11);

@@ -396,7 +396,8 @@ test("f04 figures: force directions follow the sign", async ({ page }, info) => 
 
 // Task 5 of f04: figures 7-12 (sections 8-12) and their scene blocks.
 const F04B = ["f04Barretta", "f04Ampere", "f04BiotSavart", "f04FiliParalleli", "f04SpiraAsse", "f04Solenoide"];
-const F04B_SEC = { f04Barretta: 7, f04Ampere: 8, f04BiotSavart: 9, f04FiliParalleli: 10, f04SpiraAsse: 11, f04Solenoide: 11 };
+// section of each scene block, by id or by id/variant (f04Ampere has one block per variant: wires in §9, toroid in §12)
+const F04B_SEC = { f04Barretta: 7, "f04Ampere/fili": 8, "f04Ampere/toroide": 11, f04BiotSavart: 9, f04FiliParalleli: 10, f04SpiraAsse: 11, f04Solenoide: 11 };
 
 test("f04 figures 7-12 exist", async ({ page }, info) => {
   test.skip(info.project.name !== "pc", "data check");
@@ -408,22 +409,24 @@ test("f04 figures 7-12 exist", async ({ page }, info) => {
   expect(await page.evaluate(() => __qz.FIGURES.f04Ampere.vars[0][2].map(o => o[0]))).toEqual(["fili", "toroide"]);
   // registered after the first six, in the order of the course
   expect(await page.evaluate(() => Object.keys(__qz.FIGURES).filter(k => k.startsWith("f04")))).toEqual([...F04A, ...F04B]);
-  // each figure has one scene block in the f04 chapter, in its section
+  // one scene block per figure (per variant for a figure with variants), each in its section
   const bad = await page.evaluate(([ids, SEC]) => {
-    const c = __qz.CO_BY.f04, out = [];
+    const c = __qz.CO_BY.f04, out = [], seen = {};
     const heads = c.body.flatMap((b, k) => (b[0] === "h" ? [k] : []));
-    for (const id of ids) {
-      if (!c.scenes.includes(id)) out.push("not in scenes " + id);
-      const ks = c.body.flatMap((b, k) => (b[0] === "scene" && b[1] === id ? [k] : []));
-      if (ks.length !== 1) { out.push("not one block " + id); continue; }
-      const b = c.body[ks[0]];
+    for (const id of ids) if (!c.scenes.includes(id)) out.push("not in scenes " + id);
+    c.body.forEach((b, k) => {
+      if (b[0] !== "scene" || !ids.includes(b[1])) return;
+      const id = b[1], f = __qz.FIGURES[id], v = f.vars ? f.vars[0][0] : null;
+      const key = v ? `${id}/${(b[3] && b[3][v]) || f.def[v]}` : id;
+      seen[key] = (seen[key] || 0) + 1;
       __qz.openFigure(id, 0, { opt: b[3] || undefined, step: -1, hl: [], note: "" });
       const n = __qz.FG.fg.steps.length; __qz.figClose();
-      if (!(b[2] >= 0 && b[2] < n)) out.push("step " + id + "#" + b[2]);
-      if (/[$<|]/.test(b[4])) out.push("caption with markup " + id);
-      const sec = heads.filter(h => h < ks[0]).length - 1;
-      if (sec !== SEC[id]) out.push(`${id} in section ${sec + 1}`);
-    }
+      if (!(b[2] >= 0 && b[2] < n)) out.push("step " + key + "#" + b[2]);
+      if (/[$<|]/.test(b[4])) out.push("caption with markup " + key);
+      const sec = heads.filter(h => h < k).length - 1;
+      if (sec !== SEC[key]) out.push(`${key} in section ${sec + 1}`);
+    });
+    for (const key of Object.keys(SEC)) if (seen[key] !== 1) out.push(`${seen[key] || 0} blocks for ${key}`);
     return out;
   }, [F04B, F04B_SEC]);
   expect(bad).toEqual([]);
