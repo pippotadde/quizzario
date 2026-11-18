@@ -324,6 +324,32 @@ test("f04 figures 1-6 exist", async ({ page }, info) => {
   expect(errors).toEqual([]);
 });
 
+// The engine splits a step text on "|" into paragraphs: a "|" inside a sentence (|v|) would break it and leak the bold.
+test("figure step texts: every paragraph is whole", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  const bad = await page.evaluate(() => {
+    const out = [];
+    for (const id of Object.keys(__qz.FIGURES)) {
+      const f = __qz.FIGURES[id], vars = f.vars || [];
+      let list = [{}];
+      for (const [k, , opts] of vars) list = list.flatMap(o => opts.map(([v]) => Object.assign({}, o, { [k]: v })));
+      for (const opt of list) {
+        __qz.openFigure(id, 0, { opt, step: -1, hl: [], note: "" });
+        __qz.FG.fg.steps.forEach((st, i) => st.text.split("|").forEach(p => {
+          if ((p.match(/\*\*/g) || []).length % 2) out.push(`${id} #${i}: odd ** in «${p.slice(0, 30)}»`);
+          // a stray fragment such as the «v» of |v|: a real paragraph has more than a few letters
+          if ((p.match(/\p{L}/gu) || []).length < 5) out.push(`${id} #${i}: broken paragraph «${p.slice(0, 30)}»`);
+        }));
+        __qz.figClose();
+      }
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 test("f04 figures 1-6: printed values follow the slides", async ({ page }, info) => {
   test.skip(info.project.name !== "pc", "data check");
   const errors = await openFisica2(page);
@@ -353,6 +379,18 @@ test("f04 figures: force directions follow the sign", async ({ page }, info) => 
   // the axial force in the bottle always points back to the centre
   expect(await readFig(page, "f04Bottiglia", null, 1, { z: 0.6 })).toContain("Fz verso il centro");
   expect(await readFig(page, "f04Bottiglia", null, 1, { z: -0.6 })).toContain("Fz verso il centro");
+  // drawn directions: the helix's v⊥ (front of the orbit) goes up for q > 0 and down for q < 0 (ω = −qB/m, B to the right),
+  // and the thick Fz arrow of the bottle points to the centre on both sides
+  const geo = (id, step, vals, sel, fn) => page.evaluate(([id, step, vals, sel, fn]) => {
+    __qz.openFigure(id, 0); __qz.figGo(step);
+    for (const [k, v] of Object.entries(vals)) { const inp = document.querySelector(`#figCtl input[data-k="${k}"]`); inp.value = v; inp.dispatchEvent(new Event("input", { bubbles: true })); }
+    const el = document.querySelector("#figSvg " + sel), r = el ? (fn === "attr" ? el.dataset.vperp : (+el.getAttribute("x2")) - (+el.getAttribute("x1"))) : null;
+    __qz.figClose(); return r;
+  }, [id, step, vals, sel, fn]);
+  expect(await geo("f04Ciclotrone", 2, { q: 1, th: 60 }, "[data-vperp]", "attr")).toBe("su");
+  expect(await geo("f04Ciclotrone", 2, { q: -1, th: 60 }, "[data-vperp]", "attr")).toBe("giu");
+  expect(await geo("f04Bottiglia", 1, { z: 0.6 }, ".ph-arrow.ph-hl.ph-thick line", "dx")).toBeLessThan(0);
+  expect(await geo("f04Bottiglia", 1, { z: -0.6 }, ".ph-arrow.ph-hl.ph-thick line", "dx")).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 

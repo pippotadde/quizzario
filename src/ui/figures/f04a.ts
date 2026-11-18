@@ -79,7 +79,7 @@ const drift: FigDef = {
     {
       title: "Con il campo: la deriva",
       ctl: ctlDrude,
-      text: "Con un campo E il moto resta disordinato, ma fra un urto e l'altro il campo spinge ogni elettrone **contro E** (è negativo): si aggiunge una piccola velocità comune, la **velocità di deriva** v_d = eτE/m.|j = Nq v_d ha il verso delle cariche positive, cioè quello di **E**: opposto al moto degli elettroni. Nel disegno la deriva è enormemente esagerata. Slide 4.1 pp. 3–16 e 17–24 (modello di Drude), rame con N = 8,49·10²⁸ m⁻³.",
+      text: "Con un campo E il moto resta disordinato, ma fra un urto e l'altro il campo spinge ogni elettrone **contro E** (è negativo): si aggiunge una piccola velocità comune, la **velocità di deriva** v_d = eτE/m (modello di Drude, sezione 2).|j = Nq v_d ha il verso delle cariche positive, cioè quello di **E**: opposto al moto degli elettroni. Nel disegno la deriva è enormemente esagerata. Slide 4.1 pp. 3–16 e 17–24 (modello di Drude), rame con N = 8,49·10²⁸ m⁻³.",
       draw: v => {
         const r = drude(v);
         return slab(v.E, v.tau) + arrow(150, 30, 210, 30, "ph-ink ph-thick") + tx(216, 34, "E", "ph-ink ph-b") +
@@ -145,7 +145,8 @@ function wire(dIon: number, dEl: number, vIon: number, vEl: number, ox = 0, x0 =
       const x = cx + ox + k * d;
       if (x < x0 + 8 || x > x1 - 8) continue;
       r += charge(x, y, q);
-      if (vv && k % 3 === 0) { const ya = y + (q > 0 ? -24 : 24); r += arrow(x - vv * 13, ya, x + vv * 13, ya, q > 0 ? "ph-pos" : "ph-neg"); }
+      // drift arrows on every third charge; none for the electrons under the «I →» arrow
+      if (vv && k % 3 === 0 && (q > 0 || x < 240)) { const ya = y + (q > 0 ? -24 : 24); r += arrow(x - vv * 13, ya, x + vv * 13, ya, q > 0 ? "ph-pos" : "ph-neg"); }
     }
     return r;
   };
@@ -267,7 +268,7 @@ const ciclotrone: FigDef = {
     {
       title: "Forza perpendicolare, |v| costante",
       ctl: ctlQ,
-      text: "B esce dal foglio (⊙). La forza **F = qv × B** è sempre perpendicolare a v: curva la traiettoria ma **non fa lavoro**, quindi |v| e l'energia cinetica restano costanti. Il moto è circolare uniforme, con F centripeta.|**Il segno conta**: ω = −(q/m)B. Con B uscente una carica positiva gira in senso **orario**, una negativa in senso **antiorario**. Cambia il segno di q. Slide 4.1 pp. 65–69.",
+      text: "B esce dal foglio (⊙). La forza **F = qv × B** è sempre perpendicolare a v: curva la traiettoria ma **non fa lavoro**, quindi il **modulo di v** e l'energia cinetica restano costanti. Il moto è circolare uniforme, con F centripeta.|**Il segno conta**: ω = −(q/m)B. Con B uscente una carica positiva gira in senso **orario**, una negativa in senso **antiorario**. Cambia il segno di q. Slide 4.1 pp. 65–69.",
       draw: v => {
         // start at the top (q > 0) or at the bottom (q < 0) of a circle centred at (180, 140), velocity to the right
         const R = 80, sx = 180, top = v.q > 0, py = top ? 140 - R : 140 + R;
@@ -293,16 +294,17 @@ const ciclotrone: FigDef = {
     {
       title: "Angolo qualsiasi: l'elica",
       ctl: [...ctlMVB, ["th", "θ fra v e B (°)", 0, 180, 5, 60]],
-      text: "Si scompone v: la parte **parallela** a B, v cos θ, non dà forza (moto rettilineo uniforme); la parte **perpendicolare**, v sin θ, dà il moto circolare. Insieme: un'**elica** con l'asse lungo B.|Raggio **mv sin θ/qB**, **passo** (strada lungo B in un giro) **2πmv cos θ/qB**. Con θ = 90° il passo è zero e torna il cerchio; con θ = 0 la traiettoria è una retta. Slide 4.1 pp. 70–71.",
+      text: "Si scompone v: la parte **parallela** a B, v cos θ, non dà forza (moto rettilineo uniforme); la parte **perpendicolare**, v sin θ, dà il moto circolare. Insieme: un'**elica** con l'asse lungo B.|Raggio **mv sin θ/qB**, **passo** (strada lungo B in un giro) **2πmv cos θ/qB**. Con θ = 90° il passo è zero e torna il cerchio; con θ = 0 la traiettoria è una retta. Il tratto pieno è davanti, il tratteggiato dietro: per q > 0 gira in senso **orario** visto con B verso di te, come negli altri passi. Slide 4.1 pp. 70–71.",
       draw: v => {
         const th = v.th * DEG, r0 = rCm(v), rh = r0 * Math.sin(th), p = 2 * Math.PI * r0 * Math.cos(th);
         const k = Math.min(36, 90 / Math.max(rh, 0.01), 260 / Math.max(Math.abs(p), 0.01)), R = k * rh, P = k * p, AY = 140;
         let s = "";
         for (const y of [40, 240]) s += arrow(20, y, 340, y, "ph-mut");
         s += tx(340, 32, "B", "ph-mut ph-b", "end", 13);
-        // side view, B along x: φ from π/2, height R cos φ, depth R sin φ (front half solid, back half dashed)
+        // side view, B along x: φ from π/2, depth R sin φ (front half solid, back half dashed); ω = −qB/m, so a positive
+        // charge in front moves up (v = ω × r = (−x̂) × ẑ = +ŷ) and a negative one down
         const sg = v.q > 0 ? 1 : -1, cls = v.q > 0 ? "ph-pos" : "ph-neg", x0 = P < -0.5 ? 300 : P > 0.5 ? 50 : 180;
-        const turns = Math.abs(P) > 0.5 ? Math.min(6, 250 / Math.abs(P)) : 1, at = (f: number): Pt => [x0 + P * (f - Math.PI / 2) / (2 * Math.PI) + 0.3 * R * (Math.sin(f) - 1), AY - sg * R * Math.cos(f)];
+        const turns = Math.abs(P) > 0.5 ? Math.min(6, 250 / Math.abs(P)) : 1, at = (f: number): Pt => [x0 + P * (f - Math.PI / 2) / (2 * Math.PI) + 0.3 * R * (Math.sin(f) - 1), AY + sg * R * Math.cos(f)];
         if (R < 0.5) s += arrow(x0, AY, x0 + (v.th > 90 ? -1 : 1) * 250, AY, cls);
         else {
           let run: Pt[] = [], front = true;
@@ -314,11 +316,11 @@ const ciclotrone: FigDef = {
           if (run.length > 1) s += poly(run, cls + (front ? "" : " ph-dash")) + tipOf(run, run.length - 1, cls);
         }
         s += ln(20, AY, 340, AY, "ph-mut ph-dash");
-        const vx = 60 * Math.cos(th), vy = 60 * Math.sin(th) * sg;
-        s += vec(x0, AY, vx, 0, "ph-ink") + vec(x0 + vx, AY, 0, vy, "ph-ink") + vec(x0, AY, vx, vy, "ph-hl ph-thick") + charge(x0, AY, v.q);
-        if (Math.abs(vx) > 8) s += tx(x0 + vx / 2, AY - sg * 10 + 4, "v∥", "ph-ink", "middle", 11);
+        const vx = 60 * Math.cos(th), vy = -60 * Math.sin(th) * sg; // screen y down: q > 0 goes up
+        s += vec(x0, AY, vx, 0, "ph-ink") + `<g data-vperp="${vy < 0 ? "su" : vy > 0 ? "giu" : "0"}">` + vec(x0 + vx, AY, 0, vy, "ph-ink") + "</g>" + vec(x0, AY, vx, vy, "ph-hl ph-thick") + charge(x0, AY, v.q);
+        if (Math.abs(vx) > 8) s += tx(x0 + vx / 2, AY + sg * 12 + 4, "v∥", "ph-ink", "middle", 11);
         if (Math.abs(vy) > 8) s += tx(x0 + vx + (vx < 0 ? -6 : 6), AY + vy / 2 + 4, "v⊥", "ph-ink", vx < 0 ? "end" : "start", 11);
-        s += tx(x0 + vx * 1.15, AY + vy * 1.15 + (sg > 0 ? 12 : -4), "v", "ph-hl ph-b", "middle", 13);
+        s += tx(x0 + vx * 1.15, AY + vy * 1.15 + (sg > 0 ? -4 : 12), "v", "ph-hl ph-b", "middle", 13);
         const lines = Math.abs(v.th - 90) < 0.1 ? "θ = 90°: nessun moto lungo B, cerchio"
           : (v.th < 0.1 || v.th > 179.9) ? "v ∥ B: nessuna forza, moto rettilineo"
             : "passo = 2πmv cos θ/|q|B = " + num(Math.abs(p)) + " cm" + (p < 0 ? " (verso −B)" : "");
@@ -421,7 +423,7 @@ const bottiglia: FigDef = {
     {
       title: "Avanti e indietro, |v| costante",
       ctl: [["th0", "θ₀ al centro (°)", 20, 80, 5, 50], ["t", "tempo", 0, 1, 0.02, 0.3]],
-      text: "Andando verso un'estremità Fz si oppone al moto lungo l'asse: **v_z diminuisce, si annulla e cambia verso**. La carica torna indietro (**specchio magnetico**) e resta intrappolata.|Il **modulo** della velocità **non cambia mai**: la forza magnetica non fa lavoro. Quello che si perde in v_z passa in v⊥, la rotazione intorno all'asse (triangolo in basso: la punta resta sul cerchio |v|). Verso il campo intenso l'elica si stringe. θ₀ è l'angolo fra v e l'asse al centro: se è troppo piccolo (qui sotto 30°) la carica sfugge. Slide 4.1 pp. 72–73, MNV 7.3.",
+      text: "Andando verso un'estremità Fz si oppone al moto lungo l'asse: **v_z diminuisce, si annulla e cambia verso**. La carica torna indietro (**specchio magnetico**) e resta intrappolata.|Il **modulo** della velocità **non cambia mai**: la forza magnetica non fa lavoro. Quello che si perde in v_z passa in v⊥, la rotazione intorno all'asse (triangolo in basso: la punta resta sul cerchio del modulo di v). Verso il campo intenso l'elica si stringe. θ₀ è l'angolo fra v e l'asse al centro: se è troppo piccolo (qui sotto 30°) la carica sfugge. Slide 4.1 pp. 72–73, MNV 7.3.",
       draw: v => {
         const tr = bounce(v.th0 * DEG), n = tr.pts.length, k = Math.min(n - 1, Math.round(v.t * (n - 1)));
         let s = bottle() + poly(tr.pts, "ph-pos") + `<circle class="ph-hl" cx="${r1(tr.pts[k][0])}" cy="${r1(tr.pts[k][1])}" r="5" fill="currentColor"/>`;
@@ -437,7 +439,7 @@ const bottiglia: FigDef = {
     {
       title: "Il test: non rallenta",
       ctl: [["th0", "θ₀ al centro (°)", 20, 80, 5, 50]],
-      text: "Lungo z: **|v|** resta costante (riga in alto), **v⊥** cresce dove B è intenso, **v_z** cala fino a zero nei punti di specchio e lì il moto lungo l'asse si inverte.|Il test delle slide chiede quale affermazione è **sbagliata**: «il protone rallenta e può fermarsi e tornare indietro». Il protone **non rallenta**: a fermarsi e tornare indietro è solo il moto lungo l'asse. Slide 4.1 pp. 72–73.",
+      text: "Lungo z: il **modulo di v** resta costante (riga in alto), **v⊥** cresce dove B è intenso, **v_z** cala fino a zero nei punti di specchio e lì il moto lungo l'asse si inverte.|Il test delle slide chiede quale affermazione è **sbagliata**: «il protone rallenta e può fermarsi e tornare indietro». Il protone **non rallenta**: a fermarsi e tornare indietro è solo il moto lungo l'asse. Slide 4.1 pp. 72–73.",
       draw: v => {
         const s2 = Math.sin(v.th0 * DEG) ** 2, X = (z: number): number => 180 + 140 * z, Y = (u: number): number => 240 - 170 * u;
         let s = arrow(30, 240, 344, 240, "ph-mut") + arrow(X(0), 270, X(0), 40, "ph-mut") + tx(340, 258, "z", "ph-mut ph-b", "end") + tx(X(0) + 6, 48, "velocità / v₀", "ph-mut", "start", 11);
@@ -453,7 +455,7 @@ const bottiglia: FigDef = {
         const zm = s2 * 4 > 1 ? Math.sqrt((1 / s2 - 1) / 3) : NaN;
         if (!Number.isNaN(zm)) for (const z of [-zm, zm]) s += ln(X(z), Y(0), X(z), Y(1), "ph-neg ph-dash") + dot(X(z), Y(0), "ph-neg", 4);
         s += tx(X(0) + 6, Y(Math.sqrt(1 - s2)) + 18, "v_z", "ph-pos ph-b", "start", 12) + tx(X(0) + 6, Y(Math.sqrt(s2)) - 8, "v⊥", "ph-ink ph-b", "start", 12);
-        return s + tx(10, 290, Number.isNaN(zm) ? "nessuno specchio: la carica sfugge" : "specchio a z = ±" + num(zm) + ": v_z = 0, |v| no", "ph-neg ph-b", "start", 12) +
+        return s + tx(10, 290, Number.isNaN(zm) ? "nessuno specchio: la carica sfugge" : "specchio a z = ±" + num(zm) + ": v_z = 0, |v| invariato", "ph-neg ph-b", "start", 12) +
           tx(10, 306, "(D) «il protone rallenta» è sbagliata", "ph-ink", "start", 11);
       },
     },
