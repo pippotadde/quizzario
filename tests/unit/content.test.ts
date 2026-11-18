@@ -126,7 +126,7 @@ describe("fisica2", () => {
   const RAW: Quiz[] = JSON.parse(FISICA2_QUIZ_RAW);
 
   test("course chapters so far, topics F1–F9", () => {
-    expect(C.course.map((c) => c.id)).toEqual(["f03", "kF03", "f04"]);
+    expect(C.course.map((c) => c.id)).toEqual(["f03", "kF03", "f04", "kF04"]);
     expect(Object.keys(C.topics)).toEqual(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]);
   });
 
@@ -156,6 +156,18 @@ describe("fisica2", () => {
 
   test("every verified F3/F4 quiz has a section tag of f03", () => {
     const bad = ELECTRO.filter((q) => q.v !== 2 && !(F03.maps ?? []).includes(q.mp ?? "")).map((q) => `${q.n} ${q.mp}`);
+    expect(bad).toEqual([]);
+  });
+
+  const F04 = C.course.find((c) => c.id === "f04") as Chapter;
+  const MAGNETO = C.quiz.filter((q) => q.t === "F5" || q.t === "F6");
+
+  test("every non-dup F5/F6 quiz has been checked (v 0 or 1)", () => {
+    expect(MAGNETO.filter((q) => q.dup === null && q.v === 2).map((q) => q.n)).toEqual([]);
+  });
+
+  test("every verified F5/F6 quiz has a section tag of f04", () => {
+    const bad = MAGNETO.filter((q) => q.v !== 2 && !(F04.maps ?? []).includes(q.mp ?? "")).map((q) => `${q.n} ${q.mp}`);
     expect(bad).toEqual([]);
   });
 
