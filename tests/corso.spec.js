@@ -260,10 +260,35 @@ test("Fisica 2 f04 opens, formulas render, no overflow on phone", async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   // section tags point at their headings
   const sec = await page.evaluate(() => { const c = __qz.CO_BY.f04; return c.maps.map(m => [m, c.body[c.sec[m]][0]]); });
-  expect(sec.map(s => s[0])).toEqual(["f04-corrente", "f04-drude", "f04-ohm"]);
+  expect(sec.map(s => s[0])).toEqual(["f04-corrente", "f04-drude", "f04-ohm", "f04-maxwell", "f04-relativita", "f04-moto", "f04-forza", "f04-spira"]);
   expect(sec.every(s => s[1] === "h")).toBe(true);
   // every tagged section closes with «Da ricordare»
   await expect(page.locator("#coBody .co-box.tip")).toHaveCount(sec.length);
+  expect(errors).toEqual([]);
+});
+
+// Magnetic bottle (Deck 4.1 doubt 6): |v| is constant, only the motion along the axis slows and reverses.
+test("f04 text never says «rallenta» for the bottle", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("quizApp.subject", "fisica2"); } catch (e) {} });
+  const errors = await openSite(page);
+  const r = await page.evaluate(() => {
+    const c = __qz.CO_BY.f04;
+    // text of a block, MathML tags dropped (formulas are converted at build time)
+    const flat = b => b.slice(1).flat(2).filter(x => typeof x === "string").join(" ").replace(/<[^>]+>/g, "");
+    const start = c.sec["f04-moto"];
+    let end = c.body.findIndex((b, k) => k > start && b[0] === "h");
+    if (end < 0) end = c.body.length;
+    const moto = c.body.slice(start, end).map(flat).join(" ");
+    // every sentence of the chapter that says «rallent…» must say it of the motion along the axis
+    const bad = c.body.map(flat).join(" ").split(/(?<=[.;:!?])\s+/)
+      .filter(t => /rallent/i.test(t) && !/lungo (z|l'asse)/i.test(t));
+    return { moto, bad };
+  });
+  // the bottle is in §6 and the text says why |v| does not change
+  expect(r.moto).toMatch(/bottiglia magnetica/i);
+  expect(r.moto).toMatch(/specchio magnetico/i);
+  expect(r.moto).toMatch(/non (fa|compie) lavoro/i);
+  expect(r.bad).toEqual([]);
   expect(errors).toEqual([]);
 });
 
