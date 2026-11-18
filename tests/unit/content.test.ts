@@ -4,6 +4,7 @@ import { contentFor } from "../../src/content";
 import { SUBJECTS, isSubjectId, type SubjectId } from "../../shared/subjects";
 import type { Chapter, Checkpoint, CourseItem, Quiz } from "../../shared/content-types";
 import { texToMathml } from "../../dev/vite-math.mjs";
+import { sameAnswer } from "../../dev/fisica2-quiz-norm.mjs";
 // Fisica 2 quizzes as written (LaTeX), before the build plugin turns formulas into MathML
 import FISICA2_QUIZ_RAW from "../../content/fisica2/quiz.json?raw";
 
@@ -47,8 +48,8 @@ describe.each(Object.keys(SUBJECTS) as SubjectId[])("%s", (id) => {
         if (!q.q.trim()) bad.push(`${q.n} empty question`);
         if (keys.length < 2 || keys.some((k) => !"ABCDE".includes(k))) bad.push(`${q.n} options ${keys}`);
         if (!keys.includes(q.a)) bad.push(`${q.n} answer ${q.a} not an option`);
-        // an unverified Fisica 2 quiz (v 2) may have no why-texts yet; once it has some, it needs one per option
-        const noWhyYet = id === "fisica2" && q.v === 2 && !Object.keys(q.x).length;
+        // an unchecked Fisica 2 quiz (v 1 or 2) may have no why-texts yet; once it has some, it needs one per option
+        const noWhyYet = id === "fisica2" && q.v !== 0 && !Object.keys(q.x).length;
         if (!noWhyYet && keys.some((k) => !q.x[k as keyof typeof q.x])) bad.push(`${q.n} missing why-text`);
         if (![0, 1, 2].includes(q.v)) bad.push(`${q.n} v ${q.v}`);
         if (SUBJECTS[id].hasMappa && !C.mappaTitles[q.mp]) bad.push(`${q.n} mappa ${q.mp}`);
@@ -129,23 +130,54 @@ describe("fisica2", () => {
     expect(Object.keys(C.topics)).toEqual(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]);
   });
 
+  const MOODLE = C.quiz.filter((q) => q.src === "moodle");
+  const RAW_BY = new Map(RAW.map((q) => [q.n, q]));
+  /** Number range of each collection (n = base + original number). */
+  const RANGE: Record<string, [number, number]> = {
+    moodle: [1, 999], qe: [1000, 1999], qr: [2000, 2999], q21: [3000, 3999],
+    sim: [4000, 4999], db: [5000, 5999], rem: [6000, 6999], dom: [7000, 7999],
+  };
+
   test("155 Moodle quizzes numbered 1–155, with four options", () => {
-    expect(C.quiz.map((q) => q.n)).toEqual(Array.from({ length: 155 }, (_, i) => i + 1));
-    const bad = C.quiz.filter((q) => q.src !== "moodle" || Object.keys(q.o).join("") !== "ABCD").map((q) => q.n);
-    expect(bad).toEqual([]);
+    expect(MOODLE.map((q) => q.n)).toEqual(Array.from({ length: 155 }, (_, i) => i + 1));
+    expect(MOODLE.filter((q) => Object.keys(q.o).join("") !== "ABCD").map((q) => q.n)).toEqual([]);
   });
 
   test("every Moodle quiz has been checked (v 0 or 1)", () => {
-    expect(C.quiz.filter((q) => q.v === 2).map((q) => q.n)).toEqual([]);
+    expect(MOODLE.filter((q) => q.v === 2).map((q) => q.n)).toEqual([]);
   });
 
-  test("a checked quiz (v 0 or 1) has an explanation that names its source", () => {
-    const bad = C.quiz.filter((q) => q.v !== 2 && !/Fonte /.test(q.e)).map((q) => q.n);
+  test("a checked quiz has an explanation that names its source", () => {
+    // v 0, Moodle v 1, or any quiz that already has an explanation; imported v 1 quizzes wait for Task 7
+    const bad = C.quiz.filter((q) => (q.v === 0 || q.src === "moodle" || q.e) && !/Fonte /.test(q.e)).map((q) => q.n);
+    expect(bad).toEqual([]);
+  });
+
+  test("every collection is imported and n ranges match src", () => {
+    expect([...new Set(C.quiz.map((q) => q.src))]).toEqual(Object.keys(RANGE));
+    const bad = C.quiz.filter((q) => !RANGE[q.src ?? ""] || q.n < RANGE[q.src!][0] || q.n > RANGE[q.src!][1]).map((q) => `${q.n} ${q.src}`);
+    expect(bad).toEqual([]);
+  });
+
+  test("dup pairs have the same right option text", () => {
+    // texts as written (LaTeX); a different right answer is allowed only when the later quiz is flagged (v 1, row in BUGS.md)
+    const bad: string[] = [];
+    for (const q of RAW.filter((q) => q.dup !== null)) {
+      const first = RAW_BY.get(q.dup!);
+      if (!first || first.n >= q.n || first.dup !== null) bad.push(`${q.n} dup ${q.dup} not an earlier original`);
+      else if (!sameAnswer(q, first) && q.v !== 1) bad.push(`${q.n} vs ${first.n}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  test("no quiz text mentions «figura» without a description", () => {
+    // the question text; an option may still say «il piano della figura» (sim 6) without needing a picture
+    const bad = RAW.filter((q) => /\bfigur[ae]\b/i.test(q.q) && !/\[Figura[^\]]+\]/.test(q.q)).map((q) => q.n);
     expect(bad).toEqual([]);
   });
 
   test("every formula in questions and options converts to MathML", () => {
-    expect(RAW.length).toBe(155);
+    expect(RAW.length).toBe(C.quiz.length);
     const bad: string[] = [];
     for (const q of RAW) {
       for (const s of [q.q, ...Object.values(q.o), q.e, ...Object.values(q.x)]) {
