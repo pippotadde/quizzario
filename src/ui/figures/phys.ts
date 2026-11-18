@@ -138,3 +138,11 @@ export function ell(cx: number, cy: number, rx: number, ry: number, cls = "ph-mu
 export function probe(x: number, y: number, label = "P"): string {
   return `<circle class="ph-ln ph-ink" cx="${r1(x)}" cy="${r1(y)}" r="4" stroke="currentColor" fill="none"/>` + tx(x + 7, y - 7, label, "ph-ink ph-b");
 }
+
+/** A vector perpendicular to the page (field, current, velocity): ⊙ out of the page when out is true, ⊗ into it. */
+export function dotCross(x: number, y: number, out: boolean, cls = "ph-mut", r = 6): string {
+  const d = r * .6;
+  return `<g class="${cls}"><circle class="ph-ln" cx="${r1(x)}" cy="${r1(y)}" r="${r1(r)}" stroke="currentColor" fill="none"/>` +
+    (out ? `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r1(r * .3)}" fill="currentColor"/>`
+      : `<path class="ph-ln" d="M${r1(x - d)},${r1(y - d)} L${r1(x + d)},${r1(y + d)} M${r1(x - d)},${r1(y + d)} L${r1(x + d)},${r1(y - d)}" stroke="currentColor" fill="none"/>`) + `</g>`;
+}

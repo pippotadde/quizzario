@@ -284,6 +284,78 @@ test("f03 chapter: scene blocks open the figures docked, labelled «Figura»", a
   expect(errors).toEqual([]);
 });
 
+// Task 4 of f04: the first six figures of chapter f04 (sections 1-8) and their scene blocks.
+const F04A = ["f04Drift", "f04Relativita", "f04Ciclotrone", "f04Bottiglia", "f04FiloCurvo", "f04Spira"];
+const F04_SEC = { f04Drift: 0, f04Relativita: 4, f04Ciclotrone: 5, f04Bottiglia: 5, f04FiloCurvo: 6, f04Spira: 7 };
+/** Reads the SVG text of a figure at a step, with the given variant and slider values. */
+const readFig = (page, id, opt, step, vals) => page.evaluate(([id, opt, step, vals]) => {
+  __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null); __qz.figGo(step);
+  for (const [k, v] of Object.entries(vals || {})) { const inp = document.querySelector(`#figCtl input[data-k="${k}"]`); inp.value = v; inp.dispatchEvent(new Event("input", { bubbles: true })); }
+  const t = document.querySelector("#figSvg svg").textContent; __qz.figClose(); return t;
+}, [id, opt, step, vals]);
+
+test("f04 figures 1-6 exist", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  for (const [id, ns] of await stepCounts(page, F04A)) {
+    expect(ns, id).not.toBe("missing");
+    for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(6); }
+  }
+  expect(await page.evaluate(() => __qz.FIGURES.f04Relativita.vars[0][2].map(o => o[0]))).toEqual(["lab", "carica"]);
+  // each figure has one scene block in the f04 chapter, in its section
+  const bad = await page.evaluate(([ids, SEC]) => {
+    const c = __qz.CO_BY.f04, out = [];
+    const heads = c.body.flatMap((b, k) => (b[0] === "h" ? [k] : []));
+    for (const id of ids) {
+      if (!c.scenes.includes(id)) out.push("not in scenes " + id);
+      const ks = c.body.flatMap((b, k) => (b[0] === "scene" && b[1] === id ? [k] : []));
+      if (ks.length !== 1) { out.push("not one block " + id); continue; }
+      const b = c.body[ks[0]];
+      __qz.openFigure(id, 0, { opt: b[3] || undefined, step: -1, hl: [], note: "" });
+      const n = __qz.FG.fg.steps.length; __qz.figClose();
+      if (!(b[2] >= 0 && b[2] < n)) out.push("step " + id + "#" + b[2]);
+      if (/[$<]/.test(b[4])) out.push("caption with markup " + id);
+      const sec = heads.filter(h => h < ks[0]).length - 1;
+      if (sec !== SEC[id]) out.push(`${id} in section ${sec + 1}`);
+    }
+    return out;
+  }, [F04A, F04_SEC]);
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("f04 figures 1-6: printed values follow the slides", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  // proton-like charge: q = +e, m = 1 u, v = 10⁶ m/s, B = 1 T: r = mv/qB = 1,04 cm; θ = 60°: a helix with a pitch
+  const base = { q: 1, m: 1, v: 1, B: 1 };
+  expect(await readFig(page, "f04Ciclotrone", null, 1, base)).toContain("r = 1,04 cm");
+  expect(await readFig(page, "f04Ciclotrone", null, 2, { ...base, th: 90 })).toContain("r = 1,04 cm");
+  const hel = await readFig(page, "f04Ciclotrone", null, 2, { ...base, th: 60 });
+  expect(hel).toContain("passo"); expect(hel).toContain("r = 0,9 cm"); expect(hel).toContain("3,26 cm");
+  // loop in a uniform field: U = −μB cos θ, stable at θ = 0, unstable at θ = 180°
+  expect(await readFig(page, "f04Spira", null, 2, { th: 0 })).toContain("equilibrio stabile");
+  expect(await readFig(page, "f04Spira", null, 2, { th: 180 })).toContain("equilibrio instabile");
+  expect(await readFig(page, "f04Spira", null, 2, { th: 60 })).toContain("U = −0,5 μB");
+  // the magnetic bottle: |v| stays constant while v_z changes
+  expect(await readFig(page, "f04Bottiglia", null, 2, { t: 0.4 })).toContain("|v| = v₀");
+  expect(errors).toEqual([]);
+});
+
+test("f04 figures: force directions follow the sign", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  for (const step of [0, 1]) {
+    const pos = await readFig(page, "f04Ciclotrone", null, step, { q: 1 }), neg = await readFig(page, "f04Ciclotrone", null, step, { q: -1 });
+    expect(pos).toContain("senso orario"); expect(pos).not.toContain("antiorario");
+    expect(neg).toContain("senso antiorario");
+  }
+  // the axial force in the bottle always points back to the centre
+  expect(await readFig(page, "f04Bottiglia", null, 1, { z: 0.6 })).toContain("Fz verso il centro");
+  expect(await readFig(page, "f04Bottiglia", null, 1, { z: -0.6 })).toContain("Fz verso il centro");
+  expect(errors).toEqual([]);
+});
+
 // Every Fisica 2 SCLINK opens an existing figure, a valid variant and step, with its note; every verified F3/F4
 // quiz is either linked or listed in SCTODO (Reti's own check is in scenes.spec.js).
 test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
@@ -318,12 +390,12 @@ test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
   expect(errors).toEqual([]);
 });
 
-// Screenshots of every step of the f03 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
-for (const scheme of ["light", "dark"]) test(`f03 figures screenshots (${scheme})`, async ({ page }, info) => {
+// Screenshots of every step of the f03 and f04 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
+for (const scheme of ["light", "dark"]) test(`figures screenshots (${scheme})`, async ({ page }, info) => {
   test.skip(!process.env.SHOTS || info.project.name !== "phone", "only with SHOTS=1, on the phone");
   const DIR = process.env.SHOTS_DIR || "test-results/shots";
   const errors = await openFisica2(page, { colorScheme: scheme });
-  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : F03) {
+  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A]) {
     const opts = await page.evaluate(id => { const v = __qz.FIGURES[id].vars; return v ? v[0][2].map(o => ({ [v[0][0]]: o[0] })) : [null]; }, id);
     for (const opt of opts) {
       await page.evaluate(([id, opt]) => __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null), [id, opt]);
