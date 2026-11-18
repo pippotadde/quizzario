@@ -140,7 +140,7 @@ const linee: FigDef = {
         let s = fieldLines([{ x: cx, y: cy, q: 1 }], { per: 12, phase: Math.PI / 12 });
         for (const rr of [30, 55, 85, 120]) s += circ(cx, cy, rr, "ph-hl ph-dash");
         s += circ(cx, cy, r, "ph-hl ph-thick") + charge(cx, cy, 1);
-        const a = -35 * DEG, px = cx + r * Math.cos(a), py = cy + r * Math.sin(a), L = Math.min(70, 34 * (60 / r) ** 2);
+        const a = -35 * DEG, px = cx + r * Math.cos(a), py = cy + r * Math.sin(a), L = 30 * (60 / r) ** 2;
         s += vec(px, py, L * Math.cos(a), L * Math.sin(a), "ph-ink ph-thick") + probe(px, py);
         return s + tx(352, 40, "rispetto a r = 60:", "ph-mut", "end", 10) + tx(352, 58, "φ × " + num(60 / r), "ph-hl ph-b", "end", 12) +
           tx(352, 76, "E × " + num((60 / r) ** 2), "ph-ink ph-b", "end", 12) + legend();
@@ -153,7 +153,7 @@ const linee: FigDef = {
     },
     {
       title: "Due cariche uguali, +q e +q",
-      text: "Con due cariche positive le linee partono da entrambe e vanno all'infinito, respingendosi. Nel punto di mezzo i due campi si annullano: **E = 0**.|Le equipotenziali vicine alle cariche sono due curve chiuse separate; quelle più lontane ne circondano una sola che le contiene entrambe. Slide 3.1 pp. 82–83.",
+      text: "Con due cariche positive le linee partono da entrambe e vanno all'infinito, respingendosi. Nel punto di mezzo i due campi si annullano: **E = 0**.|Le equipotenziali vicine alle cariche sono due curve chiuse separate; quelle più lontane sono una sola curva chiusa che le contiene entrambe. Slide 3.1 pp. 82–83.",
       draw: () => pairMap(TWO, EQ_TWO) + dot(180, LY, "ph-ink", 3) + tx(180, LY - 10, "E = 0", "ph-ink ph-b", "middle", 11) + legend(),
     },
     {
@@ -291,8 +291,9 @@ function sphereField(e0: number, R: number, t: number, inner = 0): (x: number, y
     return [e0 + k * (3 * cx * cx - 1), k * 3 * cx * cy];
   };
 }
-/** Lines of the uniform field between the plates, stopped on the conductor (radius R): from the + plate forward, and
- *  from the − plate backward for the lines that start on the conductor. */
+/** Field lines between the plates: the traced field f (uniform E₀ plus the dipole term of the induced charges), stopped on
+ *  the conductor (radius R): from the + plate forward, and from the − plate backward for the lines that start on the
+ *  conductor. */
 function platesLines(f: (x: number, y: number) => Pt, R: number, e0: number): string {
   if (!e0) return "";
   const L = e0 > 0 ? 34 : 326, Rt = e0 > 0 ? 326 : 34, hit = (x: number, y: number): boolean => Math.hypot(x - KC[0], y - KC[1]) < R;
@@ -569,7 +570,7 @@ function condensatore(o: SceneOpt): FigStep[] {
       {
         title: "Fra i cilindri: il campo del filo",
         ctl,
-        text: "Condensatore cilindrico: un cilindro di raggio R₁ dentro un guscio cilindrico di raggio R₂, lunghi d, con carica q = λd. Fra i due il campo è quello del **filo**: E = λ/(2πε₀r), radiale, più intenso vicino al cilindro interno (frecce più lunghe).|Slide 3.1 pp. 110–111.",
+        text: "Condensatore cilindrico: un cilindro di raggio R₁ dentro un guscio cilindrico di raggio R₂, lunghi d, con carica q = λd. Fra i due il campo è quello del **filo**: E = λ/(2πε₀r), radiale, e cala come 1/r dal cilindro interno al guscio. Aumenta R₂/R₁ (cilindro interno più sottile): il campo sulla sua superficie cresce, le frecce si allungano.|Slide 3.1 pp. 110–111.",
         draw: v => draw(v) + tx(10, 22, "E(r) = λ/(2πε₀r), λ = q/d", "ph-ink ph-b", "start", 12) + tx(10, 300, EX, "ph-mut", "start", 10),
       },
       {
