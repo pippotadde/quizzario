@@ -394,6 +394,101 @@ test("f04 figures: force directions follow the sign", async ({ page }, info) => 
   expect(errors).toEqual([]);
 });
 
+// Task 5 of f04: figures 7-12 (sections 8-12) and their scene blocks.
+const F04B = ["f04Barretta", "f04Ampere", "f04BiotSavart", "f04FiliParalleli", "f04SpiraAsse", "f04Solenoide"];
+const F04B_SEC = { f04Barretta: 7, f04Ampere: 8, f04BiotSavart: 9, f04FiliParalleli: 10, f04SpiraAsse: 11, f04Solenoide: 11 };
+
+test("f04 figures 7-12 exist", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  for (const [id, ns] of await stepCounts(page, F04B)) {
+    expect(ns, id).not.toBe("missing");
+    for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(6); }
+  }
+  expect(await page.evaluate(() => __qz.FIGURES.f04Ampere.vars[0][2].map(o => o[0]))).toEqual(["fili", "toroide"]);
+  // registered after the first six, in the order of the course
+  expect(await page.evaluate(() => Object.keys(__qz.FIGURES).filter(k => k.startsWith("f04")))).toEqual([...F04A, ...F04B]);
+  // each figure has one scene block in the f04 chapter, in its section
+  const bad = await page.evaluate(([ids, SEC]) => {
+    const c = __qz.CO_BY.f04, out = [];
+    const heads = c.body.flatMap((b, k) => (b[0] === "h" ? [k] : []));
+    for (const id of ids) {
+      if (!c.scenes.includes(id)) out.push("not in scenes " + id);
+      const ks = c.body.flatMap((b, k) => (b[0] === "scene" && b[1] === id ? [k] : []));
+      if (ks.length !== 1) { out.push("not one block " + id); continue; }
+      const b = c.body[ks[0]];
+      __qz.openFigure(id, 0, { opt: b[3] || undefined, step: -1, hl: [], note: "" });
+      const n = __qz.FG.fg.steps.length; __qz.figClose();
+      if (!(b[2] >= 0 && b[2] < n)) out.push("step " + id + "#" + b[2]);
+      if (/[$<|]/.test(b[4])) out.push("caption with markup " + id);
+      const sec = heads.filter(h => h < ks[0]).length - 1;
+      if (sec !== SEC[id]) out.push(`${id} in section ${sec + 1}`);
+    }
+    return out;
+  }, [F04B, F04B_SEC]);
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("f04 figures 7-12: printed values follow the slides", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  // definition of the ampere: 1 A, 1 A, 1 m → 2·10⁻⁷ N/m; same direction attract, opposite repel
+  const same = await readFig(page, "f04FiliParalleli", null, 1, { I1: 1, I2: 1, r: 1, d2: 1 });
+  expect(same).toContain("2 × 10⁻⁷ N/m"); expect(same).toContain("si attraggono"); expect(same).not.toContain("respingono");
+  const opp = await readFig(page, "f04FiliParalleli", null, 1, { I1: 1, I2: 1, r: 1, d2: -1 });
+  expect(opp).toContain("2 × 10⁻⁷ N/m"); expect(opp).toContain("si respingono");
+  expect(await readFig(page, "f04FiliParalleli", null, 1, { I1: 10, I2: 10, r: 0.1, d2: 1 })).toContain("2 × 10⁻⁴ N/m");
+  // toroid: B = μ₀Ni/2πr only inside (a = 4 cm, b = 8 cm), zero in the hole and outside
+  const tor = { g: "toroide" };
+  const inside = await readFig(page, "f04Ampere", tor, 1, { r: 6 });
+  expect(inside).toContain("B = μ₀Ni/2πr"); expect(inside).not.toContain("B = 0");
+  expect(await readFig(page, "f04Ampere", tor, 1, { r: 10 })).toContain("B = 0");
+  expect(await readFig(page, "f04Ampere", tor, 1, { r: 2 })).toContain("B = 0");
+  const fili = { g: "fili" }; // the figure keeps the last variant, so name it
+  // Ampère with three wires (+I, +I, −I): only concatenated currents, with sign; the path's sense flips it
+  expect(await readFig(page, "f04Ampere", fili, 0, { p: 1 })).toContain("= +μ₀I");
+  expect(await readFig(page, "f04Ampere", fili, 0, { p: 2 })).toContain("= 0");
+  expect(await readFig(page, "f04Ampere", fili, 1, { p: 1, o: -1 })).toContain("= −μ₀I");
+  // the numerical circulation of the drawn field agrees with μ₀ΣI
+  expect(await readFig(page, "f04Ampere", fili, 2, { p: 2 })).toContain("numerica: 0,00 μ₀I");
+  expect(await readFig(page, "f04Ampere", fili, 2, { p: 3 })).toContain("numerica: 1,00 μ₀I");
+  // finite solenoid, R/ℓ = 0,1: centre 1/√1,04 = 0,98, end ½/√1,01 = 0,4975 → 0,50 (times μ₀nI)
+  const sol = await readFig(page, "f04Solenoide", null, 1, { rl: 0.1, x: 0.5 });
+  expect(sol).toContain("0,50 μ₀nI"); expect(sol).toContain("centro: 0,98 μ₀nI");
+  // loop on the axis: far away B falls as 1/z³, doubling z divides B by almost 8
+  expect(await readFig(page, "f04SpiraAsse", null, 2, { u: 5 })).toContain("B(z)/B(2z) = 7,66");
+  expect(await readFig(page, "f04SpiraAsse", null, 1, { u: 0 })).toContain("B = μ₀I/2R");
+  // bar on the rails: F = ibB = 0,5 N, Φ = bxB grows with x
+  expect(await readFig(page, "f04Barretta", null, 1, { x: 1, s: 1 })).toContain("Φ = bxB = 0,1 Wb");
+  expect(errors).toEqual([]);
+});
+
+test("f04 figures 7-12: directions follow the right-hand rule", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  // dB ∝ ds × e_r: ds up, P on the right → into the page; reversed current → out of the page; P on the line → zero
+  const right = await readFig(page, "f04BiotSavart", null, 0, { s: 1, phi: 90 }), rev = await readFig(page, "f04BiotSavart", null, 0, { s: -1, phi: 90 });
+  expect(right).toContain("dB entra nel foglio (⊗)"); expect(rev).toContain("dB esce dal foglio (⊙)");
+  expect(await readFig(page, "f04BiotSavart", null, 0, { s: 1, phi: 270 })).toContain("dB esce dal foglio (⊙)");
+  expect(await readFig(page, "f04BiotSavart", null, 0, { s: 1, phi: 0 })).toContain("dB = 0");
+  // the bar: clockwise current goes right, reversed goes left (the drawn force arrow too)
+  expect(await readFig(page, "f04Barretta", null, 0, { s: 1 })).toContain("F = ibB verso destra");
+  expect(await readFig(page, "f04Barretta", null, 0, { s: -1 })).toContain("F = ibB verso sinistra");
+  const fx = (id, step, vals) => page.evaluate(([id, step, vals]) => {
+    __qz.openFigure(id, 0); __qz.figGo(step);
+    for (const [k, v] of Object.entries(vals)) { const inp = document.querySelector(`#figCtl input[data-k="${k}"]`); inp.value = v; inp.dispatchEvent(new Event("input", { bubbles: true })); }
+    const r = [...document.querySelectorAll("#figSvg [data-f] line")].map(l => Math.sign((+l.getAttribute("x2")) - (+l.getAttribute("x1"))));
+    __qz.figClose(); return r;
+  }, [id, step, vals]);
+  expect(await fx("f04Barretta", 0, { s: 1 })).toEqual([1]);
+  expect(await fx("f04Barretta", 0, { s: -1 })).toEqual([-1]);
+  // parallel wires: force on wire 1 (left) and on wire 2 (right); same direction → towards each other
+  expect(await fx("f04FiliParalleli", 1, { d2: 1 })).toEqual([1, -1]);
+  expect(await fx("f04FiliParalleli", 1, { d2: -1 })).toEqual([-1, 1]);
+  expect(errors).toEqual([]);
+});
+
 // Every Fisica 2 SCLINK opens an existing figure, a valid variant and step, with its note; every verified F3/F4
 // quiz is either linked or listed in SCTODO (Reti's own check is in scenes.spec.js).
 test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
@@ -433,7 +528,7 @@ for (const scheme of ["light", "dark"]) test(`figures screenshots (${scheme})`, 
   test.skip(!process.env.SHOTS || info.project.name !== "phone", "only with SHOTS=1, on the phone");
   const DIR = process.env.SHOTS_DIR || "test-results/shots";
   const errors = await openFisica2(page, { colorScheme: scheme });
-  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A]) {
+  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A, ...F04B]) {
     const opts = await page.evaluate(id => { const v = __qz.FIGURES[id].vars; return v ? v[0][2].map(o => ({ [v[0][0]]: o[0] })) : [null]; }, id);
     for (const opt of opts) {
       await page.evaluate(([id, opt]) => __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null), [id, opt]);
