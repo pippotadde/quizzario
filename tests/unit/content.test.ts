@@ -147,6 +147,18 @@ describe("fisica2", () => {
     expect(MOODLE.filter((q) => q.v === 2).map((q) => q.n)).toEqual([]);
   });
 
+  const F03 = C.course.find((c) => c.id === "f03") as Chapter;
+  const ELECTRO = C.quiz.filter((q) => q.t === "F3" || q.t === "F4");
+
+  test("every non-dup F3/F4 quiz has been checked (v 0 or 1)", () => {
+    expect(ELECTRO.filter((q) => q.dup === null && q.v === 2).map((q) => q.n)).toEqual([]);
+  });
+
+  test("every verified F3/F4 quiz has a section tag of f03", () => {
+    const bad = ELECTRO.filter((q) => q.v !== 2 && !(F03.maps ?? []).includes(q.mp ?? "")).map((q) => `${q.n} ${q.mp}`);
+    expect(bad).toEqual([]);
+  });
+
   test("a checked quiz has an explanation that names its source", () => {
     // v 0, Moodle v 1, or any quiz that already has an explanation; imported v 1 quizzes wait for Task 7
     const bad = C.quiz.filter((q) => (q.v === 0 || q.src === "moodle" || q.e) && !/Fonte /.test(q.e)).map((q) => q.n);
