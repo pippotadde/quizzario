@@ -284,6 +284,40 @@ test("f03 chapter: scene blocks open the figures docked, labelled «Figura»", a
   expect(errors).toEqual([]);
 });
 
+// Every Fisica 2 SCLINK opens an existing figure, a valid variant and step, with its note; every verified F3/F4
+// quiz is either linked or listed in SCTODO (Reti's own check is in scenes.spec.js).
+test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  const bad = await page.evaluate(() => {
+    const out = [];
+    for (const [n, l] of Object.entries(__qz.SCLINK)) {
+      const q = __qz.BY[n];
+      if (!q) { out.push(n + " quiz missing"); continue; }
+      if (q.dup) out.push(n + " is a dup");
+      const fig = __qz.FIGURES[l.id];
+      if (!fig) { out.push(n + " figure missing " + l.id); continue; }
+      for (const [k, v] of Object.entries(l.opt || {})) {
+        const vr = (fig.vars || []).find(x => x[0] === k);
+        if (!vr || !vr[2].some(o => o[0] === v)) out.push(`${n} opt ${k}=${v}`);
+      }
+      if (!l.note || l.note.includes(":")) out.push(n + " note empty or with a colon");
+      __qz.openFigure(l.id, l.step, l);
+      const len = __qz.FG.fg.steps.length;
+      if (!(Number.isInteger(l.step) && l.step >= 0 && l.step < len)) out.push(`${n} step ${l.step} of ${len}`);
+      else if (!document.querySelector("#figCap .scnote")) out.push(n + " note not shown");
+      __qz.figClose();
+    }
+    const todo = Object.values(__qz.SCTODO).flatMap(o => Object.values(o).flat());
+    todo.filter(n => __qz.SCLINK[n]).forEach(n => out.push(n + " both SCLINK and SCTODO"));
+    __qz.QUIZ.filter(q => ["F3", "F4"].includes(q.t) && q.v === 0 && !q.dup && !__qz.SCLINK[q.n] && !todo.includes(q.n))
+      .forEach(q => out.push(q.n + " neither SCLINK nor SCTODO"));
+    return out;
+  });
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // Screenshots of every step of the f03 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
 for (const scheme of ["light", "dark"]) test(`f03 figures screenshots (${scheme})`, async ({ page }, info) => {
   test.skip(!process.env.SHOTS || info.project.name !== "phone", "only with SHOTS=1, on the phone");
