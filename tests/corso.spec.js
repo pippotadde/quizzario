@@ -378,6 +378,19 @@ test("Fisica 2 f01 opens, formulas render, no overflow on phone", async ({ page 
   expect(errors).toEqual([]);
 });
 
+// Fisica 2 «Oggi» with fresh progress suggests the first chapter, now f01, and opens it.
+test("Fisica 2 Oggi suggests chapter 1 (f01) with fresh progress", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("quizApp.subject", "fisica2"); } catch (e) {} });
+  const errors = await openSite(page);
+  await expect(page.locator("#subjBtn")).toContainText("Fisica 2");
+  await expect(page.locator("#nextUp")).toContainText("Capitolo 1 · Introduzione: forze, campi, flusso e circuitazione");
+  await expect(page.locator("#nextUp")).toContainText(/0 \/ \d+ capitoli letti/);
+  await page.locator("#nextUp").click();
+  await expect(page.locator("#corso")).toBeVisible();
+  await expect(page.locator("#coBody h1")).toHaveText("Introduzione: forze, campi, flusso e circuitazione");
+  expect(errors).toEqual([]);
+});
+
 // Felici: the charge depends only on the flux change and R, never on how fast the flux changes.
 test("f05 Felici text has no speed dependence", async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem("quizApp.subject", "fisica2"); } catch (e) {} });
