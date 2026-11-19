@@ -905,7 +905,7 @@ test("f06 figures 6-11: printed values follow the slides", async ({ page }, info
   expect(errors).toEqual([]);
 });
 
-// Every Fisica 2 SCLINK opens an existing figure, a valid variant and step, with its note; every verified F3-F8
+// Every Fisica 2 SCLINK opens an existing figure, a valid variant and step, with its note; every verified F3-F9
 // quiz is either linked or listed in SCTODO (Reti's own check is in scenes.spec.js).
 test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
   test.skip(info.project.name !== "pc", "data check");
@@ -931,7 +931,7 @@ test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
     }
     const todo = Object.values(__qz.SCTODO).flatMap(o => Object.values(o).flat());
     todo.filter(n => __qz.SCLINK[n]).forEach(n => out.push(n + " both SCLINK and SCTODO"));
-    __qz.QUIZ.filter(q => ["F3", "F4", "F5", "F6", "F7", "F8"].includes(q.t) && q.v === 0 && !q.dup && !__qz.SCLINK[q.n] && !todo.includes(q.n))
+    __qz.QUIZ.filter(q => ["F3", "F4", "F5", "F6", "F7", "F8", "F9"].includes(q.t) && q.v === 0 && !q.dup && !__qz.SCLINK[q.n] && !todo.includes(q.n))
       .forEach(q => out.push(q.n + " neither SCLINK nor SCTODO"));
     return out;
   });
