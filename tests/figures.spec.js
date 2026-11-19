@@ -754,6 +754,15 @@ test("f06 figures 1-5: printed values follow the slides", async ({ page }, info)
     const n = await nSteps(page, "f06Gamma", { g });
     expect(await readFig(page, "f06Gamma", { g }, n - 1, {}), g).toContain("v = c");
   }
+  // flux while the front crosses the rectangle (a = 2, b = 4): vt − a inside, b − a once past b
+  for (const g of ["G2", "G1"]) {
+    const F = g === "G2" ? "B" : "E";
+    const mid = await readFig(page, "f06Gamma", { g }, 1, { s: 3 }), past = await readFig(page, "f06Gamma", { g }, 1, { s: 5 });
+    expect(mid).toContain(`Φ(${F}) = ${F}L(vt − a) = 1 ${F}L`);
+    expect(past).toContain(`Φ(${F}) = ${F}L(b − a) = 2 ${F}L`); expect(past).toContain("b − a = 2"); expect(past).not.toContain("vt − a");
+    expect(past).toContain(`dΦ(${F})/dt = 0`);
+    expect(await readFig(page, "f06Gamma", { g }, 1, { s: 1 })).toContain(`Φ(${F}) = 0`);
+  }
   expect(await readFig(page, "f06Gamma", { g: "G2" }, 2, {})).toContain("E = vB");
   expect(await readFig(page, "f06Gamma", { g: "G1" }, 2, {})).toContain("c²B = vE");
   expect(errors).toEqual([]);

@@ -129,7 +129,7 @@ function gammaDraw(g1: boolean, s: number): string {
   // the part of the rectangle with the field: the flux
   if (s > GA) o += box(xa, GT, Math.min(xf, xb), GBt, (g1 ? "ph-pos" : "ph-neg") + " ph-fill");
   for (let x = GX + 16; x < xf - 6; x += 28) for (const y of [46, 120, 194]) {
-    if (Math.abs(x - xa) < 10 || Math.abs(x - xb) < 10 || (y === 120 && x > xa - 24 && x < xb + 10)) continue;
+    if (Math.abs(x - xa) < 10 || Math.abs(x - xb) < 10 || (y === 120 && x > xa - 24 && x < xb + 24)) continue;
     o += dotCross(x, y, g1, across, 5);
   }
   if (xf > 76) o += arrow(60, 80, 60, 160, along + " ph-thick");
@@ -160,10 +160,14 @@ function gamma(o: SceneOpt): FigStep[] {
       ctl: [ctlS],
       text: "Mentre il fronte attraversa " + G + ", la parte del rettangolo con il campo (colorata) si allarga di **v Δt** in un tempo Δt. Il flusso di " + F + " cresce quindi di **" + F + " L v Δt**: la sua derivata è **" + F + "Lv**.|Prima che il fronte arrivi, e quando l'ha superato, il flusso non cambia. Slide 6.1 pp. 25–35.",
       draw: v => {
-        const w = Math.max(0, Math.min(v.s, GB) - GA);
+        const w = Math.max(0, Math.min(v.s, GB) - GA), a = "(a = " + GA + ", b = " + GB + ")";
+        // vt − a only while the front is inside the rectangle; past b the whole width b − a has the field
+        const [l1, l2] = v.s <= GA ? ["il fronte non è ancora in " + G + " " + a, "Φ(" + F + ") = 0"]
+          : v.s < GB ? ["parte con campo: vt − a = " + num(w) + " " + a, "Φ(" + F + ") = " + F + "L(vt − a) = " + num(w) + " " + F + "L"]
+            : ["parte con campo: b − a = " + num(w) + " (tutto " + G + ")", "Φ(" + F + ") = " + F + "L(b − a) = " + num(w) + " " + F + "L"];
         return gammaDraw(g1, v.s) +
-          tx(10, 266, "parte con campo: vt − a = " + num(w) + " (a = " + GA + ")", "ph-ink", "start", 12) +
-          tx(10, 286, "Φ(" + F + ") = " + F + "L(vt − a) = " + num(w) + " " + F + "L", "ph-hl ph-b", "start", 13) +
+          tx(10, 266, l1, "ph-ink", "start", 12) +
+          tx(10, 286, l2, "ph-hl ph-b", "start", 13) +
           tx(10, 304, v.s > GA && v.s < GB ? "dΦ(" + F + ")/dt = " + F + "Lv" : "dΦ(" + F + ")/dt = 0", "ph-ink ph-b", "start", 12);
       },
     },
@@ -173,7 +177,7 @@ function gamma(o: SceneOpt): FigStep[] {
       text: g1
         ? "Su Γ₁ non passa corrente: conta solo il flusso di E. B è diverso da zero solo sul lato che sta nel campo, parallelo a lui: la circuitazione è **BL**. Ampère–Maxwell dà **BL = μ₀ε₀ ELv**, cioè **c²B = vE** (nella forma delle slide).|Slide 6.1 pp. 25–35."
         : "Sul bordo di Γ₂ c'è campo elettrico solo sul lato che sta nel campo, parallelo a lui: la circuitazione è **EL**. Faraday dà **EL = BLv**, cioè **E = vB**.|Il segno meno di Faraday fissa il verso di E; qui servono i moduli. Slide 6.1 pp. 25–35.",
-      draw: v => gammaDraw(g1, Math.max(v.s, GA + 0.5)) + (g1
+      draw: v => gammaDraw(g1, Math.min(Math.max(v.s, GA + 0.5), GB - 0.25)) + (g1
         ? tx(10, 266, "∮B·ds = BL (solo il lato nel campo)", "ph-neg", "start", 12) +
           tx(10, 286, "dΦ(E)/dt = ELv, nessuna corrente", "ph-pos", "start", 12) +
           tx(10, 304, "BL = μ₀ε₀ ELv  →  c²B = vE", "ph-hl ph-b", "start", 13)
@@ -358,10 +362,11 @@ const ondaPiana: FigDef = {
       ctl: [ctlTT],
       text: "L'onda dell'esempio 13.1 ha **ν = 7,5 × 10¹⁴ Hz**. Allora **λ = c/ν = 0,4 μm** (violetto), **k = 2π/λ = 1,57 × 10⁷ rad/m** e **ω = 2πν = 4,71 × 10¹⁵ rad/s**.|Le stesse formule servono nei quiz per passare da una grandezza all'altra. Slide 6.1 pp. 157–161 (MNV Esempio 13.1).",
       draw: v => {
-        const h = harm(0.4);
-        return planeWave(0.4, 1, v.t) + tx(10, 226, "ν = 7,5 × 10¹⁴ Hz (dato)", "ph-ink ph-b", "start", 12) +
-          tx(10, 244, "λ = 0,4 μm = c/ν", "ph-hl ph-b", "start", 12) + tx(10, 262, h[2], "ph-hl ph-b", "start", 12) +
-          tx(10, 280, h[3], "ph-hl ph-b", "start", 12) + tx(10, 298, "T = λ/c = " + sciX(0.4e-6 / C0) + " s", "ph-ink", "start", 12);
+        const nu = 7.5e14, lam = C0 / nu * 1e6; // the datum of the example, λ in μm from it
+        const h = harm(lam);
+        return planeWave(lam, 1, v.t) + tx(10, 226, "ν = " + sciX(nu) + " Hz (dato)", "ph-ink ph-b", "start", 12) +
+          tx(10, 244, "λ = " + num(lam) + " μm = c/ν", "ph-hl ph-b", "start", 12) + tx(10, 262, h[2], "ph-hl ph-b", "start", 12) +
+          tx(10, 280, h[3], "ph-hl ph-b", "start", 12) + tx(10, 298, "T = λ/c = " + sciX(lam * 1e-6 / C0) + " s", "ph-ink", "start", 12);
       },
     },
   ],
