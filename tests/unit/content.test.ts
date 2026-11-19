@@ -183,6 +183,18 @@ describe("fisica2", () => {
     expect(bad).toEqual([]);
   });
 
+  const F06 = C.course.find((c) => c.id === "f06") as Chapter;
+  const WAVES = C.quiz.filter((q) => q.t === "F9");
+
+  test("every non-dup F9 quiz has been checked (v 0 or 1)", () => {
+    expect(WAVES.filter((q) => q.dup === null && q.v === 2).map((q) => q.n)).toEqual([]);
+  });
+
+  test("every verified F9 quiz has a section tag of f06", () => {
+    const bad = WAVES.filter((q) => q.v !== 2 && !(F06.maps ?? []).includes(q.mp ?? "")).map((q) => `${q.n} ${q.mp}`);
+    expect(bad).toEqual([]);
+  });
+
   // Intensity is the time average: a boxed formula of the Poynting section has the factor 1/2.
   // The imported chapter holds MathML (build plugin), so the expected pieces are rendered the same way.
   test("f06 intensity text has the factor one half", () => {
