@@ -515,7 +515,7 @@ test("f05 figures 1-6 exist", async ({ page }, info) => {
   }
   expect(await page.evaluate(() => __qz.FIGURES.f05Lenz.vars[0][2].map(o => o[0]))).toEqual(["N", "S"]);
   // registered after the f04 figures, in the order of the course
-  expect(await page.evaluate(() => Object.keys(__qz.FIGURES).filter(k => k.startsWith("f05")))).toEqual(F05A);
+  expect(await page.evaluate(() => Object.keys(__qz.FIGURES).filter(k => k.startsWith("f05")).slice(0, 6))).toEqual(F05A);
   // each figure has one scene block in the f05 chapter, in its section
   const bad = await page.evaluate(([ids, SEC]) => {
     const c = __qz.CO_BY.f05, out = [];
@@ -575,7 +575,7 @@ test("f05 figures: induced current opposes the change", async ({ page }, info) =
   }
   expect(lenz).toEqual({ N1: "antioraria", N0: "nessuna", "N-1": "oraria", S1: "oraria", S0: "nessuna", "S-1": "antioraria" });
   for (const polo of ["N", "S"]) {
-    const n = await page.evaluate(() => { __qz.openFigure("f05Lenz", 0, { opt: { polo: "N" }, step: -1, hl: [], note: "" }); const n = __qz.FG.fg.steps.length; __qz.figClose(); return n; });
+    const n = await page.evaluate(polo => { __qz.openFigure("f05Lenz", 0, { opt: { polo }, step: -1, hl: [], note: "" }); const n = __qz.FG.fg.steps.length; __qz.figClose(); return n; }, polo);
     expect(await readFig(page, "f05Lenz", { polo }, n - 1, {})).toContain("violerebbe l'energia");
   }
   // moving bar: v and −v give opposite senses, the force is always opposite to v
@@ -605,6 +605,73 @@ test("f05 figures: induced current opposes the change", async ({ page }, info) =
     expect(es(await readFig(page, "f05CampoIndotto", null, step, { db: 1 }))).toBe("orario");
     expect(es(await readFig(page, "f05CampoIndotto", null, step, { db: -1 }))).toBe("antiorario");
   }
+  expect(errors).toEqual([]);
+});
+
+// Task 5 of f05: the six figures of sections 6-10 (inductance and Maxwell) and their scene blocks.
+const F05B = ["f05Mutua", "f05EnergiaSol", "f05Coassiale", "f05Condensatore", "f05Gauge", "f05Onda"];
+const F05B_SEC = { f05Mutua: 5, f05EnergiaSol: 6, f05Coassiale: 6, f05Condensatore: 7, f05Gauge: 8, f05Onda: 9 };
+
+test("f05 figures 7-12 exist", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  for (const [id, ns] of await stepCounts(page, F05B)) {
+    expect(ns, id).not.toBe("missing");
+    for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(6); }
+  }
+  // registered after the first six, in the order of the course
+  expect(await page.evaluate(() => Object.keys(__qz.FIGURES).filter(k => k.startsWith("f05")))).toEqual([...F05A, ...F05B]);
+  // each figure has one scene block in the f05 chapter, in its section
+  const bad = await page.evaluate(([ids, SEC]) => {
+    const c = __qz.CO_BY.f05, out = [];
+    const heads = c.body.flatMap((b, k) => (b[0] === "h" ? [k] : []));
+    for (const id of ids) {
+      if (!c.scenes.includes(id)) out.push("not in scenes " + id);
+      const ks = c.body.flatMap((b, k) => (b[0] === "scene" && b[1] === id ? [k] : []));
+      if (ks.length !== 1) { out.push("not one block " + id); continue; }
+      const b = c.body[ks[0]];
+      __qz.openFigure(id, 0, { opt: b[3] || undefined, step: -1, hl: [], note: "" });
+      const n = __qz.FG.fg.steps.length; __qz.figClose();
+      if (!(b[2] >= 0 && b[2] < n)) out.push("step " + id + "#" + b[2]);
+      if (/[$<|]/.test(b[4])) out.push("caption with markup " + id);
+      const sec = heads.filter(h => h < ks[0]).length - 1;
+      if (sec !== SEC[id]) out.push(`${id} in section ${sec + 1}`);
+    }
+    return out;
+  }, [F05B, F05B_SEC]);
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("f05 figures 7-12: printed values follow the slides", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  // capacitor with circular plates (slides pp. 160-163): r = 10 cm, E0 = 10³ V/m, ω = 10⁷ rad/s → B = 5,6 × 10⁻⁹ T, ℰi = 0,01 V
+  expect(await readFig(page, "f05Condensatore", null, 1, { r: 10, E0: 1000, w: 1 })).toContain("5,6 × 10⁻⁹ T");
+  expect(await readFig(page, "f05Condensatore", null, 3, { r: 10, w: 1 })).toContain("ℰi = 0,01 V");
+  // coaxial cable (slides pp. 139-143): R₂/R₁ = e → L/a = μ₀/2π = 2 × 10⁻⁷ H/m
+  expect(await readFig(page, "f05Coassiale", null, 2, { k: Math.E })).toContain("L/a = 2 × 10⁻⁷ H/m");
+  // solenoid (slides pp. 137-138): L by flux = L by energy, at two different settings
+  const Ls = t => [(t.match(/L dal flusso = ([^H]+) H/) || [])[1], (t.match(/L dall'energia = ([^H]+) H/) || [])[1]];
+  const sol = [];
+  for (const vals of [{ n: 1000, r: 2, l: 0.5, I: 1 }, { n: 3000, r: 5, l: 1, I: 4 }]) {
+    const [a, b] = Ls(await readFig(page, "f05EnergiaSol", null, 2, vals));
+    expect(a, JSON.stringify(vals)).toBeTruthy(); expect(b).toBe(a); sol.push(a);
+  }
+  expect(sol[0]).toBe("7,9 × 10⁻⁴"); expect(sol[1]).not.toBe(sol[0]);
+  // mutual induction (slides pp. 80-91): constant I₁ → ℰ₂ = 0, a ramp → ℰ₂ = −M dI₁/dt
+  const zero = /ℰ₂ = 0(?![,\d])/;
+  expect(await readFig(page, "f05Mutua", null, 2, { di: 0 })).toMatch(zero);
+  expect(await readFig(page, "f05Mutua", null, 2, { di: 2 })).not.toMatch(zero);
+  expect(await readFig(page, "f05Mutua", null, 1, { t: 1.5 })).toMatch(zero);
+  expect(await readFig(page, "f05Mutua", null, 1, { t: 0.5 })).toContain("ℰ₂ = −M dI₁/dt = −5,03 × 10⁻⁴ V");
+  expect(await readFig(page, "f05Mutua", null, 0, {})).toContain("M = μ₀N₁N₂S/ℓ = 2,51 × 10⁻⁴ H");
+  // gauge (slides pp. 192-197): ψ changes A and φ, not E and B; changing A alone would change E
+  const EB = t => [(t.match(/E = \([^)]*\) V\/m/) || [])[0], (t.match(/B = \([^)]*\) T/) || [])[0]];
+  const g0 = await readFig(page, "f05Gauge", null, 2, { s: 0 }), g1 = await readFig(page, "f05Gauge", null, 2, { s: 1 });
+  expect(EB(g0)[0]).toBeTruthy(); expect(EB(g0)[1]).toBeTruthy(); expect(EB(g1)).toEqual(EB(g0));
+  expect(g1).not.toBe(g0);
+  expect(EB(await readFig(page, "f05Gauge", null, 1, { s: 1 }))[0]).not.toBe(EB(g0)[0]);
   expect(errors).toEqual([]);
 });
 
@@ -647,7 +714,7 @@ for (const scheme of ["light", "dark"]) test(`figures screenshots (${scheme})`, 
   test.skip(!process.env.SHOTS || info.project.name !== "phone", "only with SHOTS=1, on the phone");
   const DIR = process.env.SHOTS_DIR || "test-results/shots";
   const errors = await openFisica2(page, { colorScheme: scheme });
-  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A, ...F04B, ...F05A]) {
+  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A, ...F04B, ...F05A, ...F05B]) {
     const opts = await page.evaluate(id => { const v = __qz.FIGURES[id].vars; return v ? v[0][2].map(o => ({ [v[0][0]]: o[0] })) : [null]; }, id);
     for (const opt of opts) {
       await page.evaluate(([id, opt]) => __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null), [id, opt]);

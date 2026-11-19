@@ -144,7 +144,7 @@ const SC: Pt = [180, 120], SR = 70;
 /** Loop in the page with B out (b = +1) or into it (b = −1); d = +1 flux growing, −1 falling, 0 not shown. */
 function segno(b: number, d: number): string {
   const out = b > 0, dc = (x: number, y: number): number => Math.hypot(x - SC[0], y - SC[1]);
-  const near = (x: number, y: number): boolean => Math.abs(dc(x, y) - SR) < 12 || Math.abs(dc(x, y) - SR - 15) < 9 || dc(x, y) < 24;
+  const near = (x: number, y: number): boolean => Math.abs(dc(x, y) - SR) < 12 || Math.abs(dc(x, y) - SR - 15) < 9 || dc(x, y) < 24 || (x > SC[0] && dc(x, y) < 44);
   let s = bGrid(out, 36, 50, 340, 194, 36, near, d > 0 ? 6 : d < 0 ? 4 : 5);
   s += circ(SC[0], SC[1], SR, "ph-ink");
   // positive sense from the screw rule: thumb along B, so anticlockwise with B out of the page
@@ -515,7 +515,7 @@ const felici: FigDef = {
       text: "Durante il ribaltamento circola **I = −(1/R) dΦ/dt**. Se il ribaltamento dura poco la corrente è **grande ma breve**; se dura tanto è **piccola ma lunga**. La carica è l'**area sotto la curva** I(t), e resta la stessa: **q = ΔΦ/R**.|Cambia τ e guarda q: non cambia. La curva tratteggiata è il ribaltamento in 2 s. Slide 5.1 pp. 76–77.",
       draw: v => {
         const Br = BR(v), X = (t: number): number => 50 + t * 145, I0 = iFlip(0.1, 0.2, Br), Y = (i: number): number => 200 - i / I0 * 160;
-        let s = arrow(50, 200, 348, 200, "ph-mut") + arrow(50, 210, 50, 24, "ph-mut") + tx(346, 190, "t (s)", "ph-mut", "end", 11) + tx(56, 30, "I", "ph-mut ph-b", "start", 12);
+        let s = arrow(50, 200, 348, 200, "ph-mut") + arrow(50, 210, 50, 24, "ph-mut") + tx(348, 230, "t (s)", "ph-mut", "end", 11) + tx(56, 30, "I", "ph-mut ph-b", "start", 12);
         for (const t of [0.5, 1, 1.5, 2]) s += ln(X(t), 196, X(t), 204, "ph-mut") + tx(X(t), 216, num(t), "ph-mut", "middle", 10);
         const curve = (tau: number): Pt[] => { const p: Pt[] = []; for (let t = 0; t <= tau + 1e-9; t += tau / 60) p.push([X(t), Y(iFlip(t, tau, Br))]); return p; };
         s += poly(curve(2), "ph-mut ph-dash");
