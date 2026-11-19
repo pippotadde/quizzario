@@ -126,7 +126,7 @@ describe("fisica2", () => {
   const RAW: Quiz[] = JSON.parse(FISICA2_QUIZ_RAW);
 
   test("course chapters so far, topics F1–F9", () => {
-    expect(C.course.map((c) => c.id)).toEqual(["f03", "kF03", "f04", "kF04", "f05", "kF05", "f06"]);
+    expect(C.course.map((c) => c.id)).toEqual(["f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
     expect(Object.keys(C.topics)).toEqual(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]);
   });
 
@@ -181,6 +181,23 @@ describe("fisica2", () => {
   test("every verified F7/F8 quiz has a section tag of f05", () => {
     const bad = DYNAMO.filter((q) => q.v !== 2 && !(F05.maps ?? []).includes(q.mp ?? "")).map((q) => `${q.n} ${q.mp}`);
     expect(bad).toEqual([]);
+  });
+
+  // Intensity is the time average: a boxed formula of the Poynting section has the factor 1/2.
+  // The imported chapter holds MathML (build plugin), so the expected pieces are rendered the same way.
+  test("f06 intensity text has the factor one half", () => {
+    const F06 = C.course.find((c) => c.id === "f06") as Chapter;
+    const i = F06.sec!["f06-poynting"];
+    expect(F06.body[i][0]).toBe("h");
+    let j = i + 1;
+    while (j < F06.body.length && F06.body[j][0] !== "h") j++;
+    const formulas = F06.body.slice(i, j).filter((b) => b[0] === "f").map((b) => b[1] as string);
+    const inner = (tex: string) => texToMathml(`$${tex}$`).replace(/^<math[^>]*><mrow>/, "").replace(/<\/mrow><\/math>$/, "");
+    const box = /style="[^"]*border[^"]*"/.exec(texToMathml("$\\boxed{x}$"))![0];
+    const half = ["\\frac12\\epsilon_0cE_0^2", "\\frac{1}{2}\\epsilon_0 c E_0^2"].map(inner);
+    const boxed = formulas.filter((f) => f.includes(box));
+    expect(boxed.length).toBeGreaterThanOrEqual(1);
+    expect(boxed.some((f) => half.some((h) => f.includes(h)))).toBe(true);
   });
 
   test("a checked quiz has an explanation that names its source", () => {
