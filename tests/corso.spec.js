@@ -351,6 +351,33 @@ test("Fisica 2 f06 opens, formulas render, no overflow on phone", async ({ page 
   expect(errors).toEqual([]);
 });
 
+// Fisica 2 f01 (sub-phase 5.5): the opening chapter, nine tagged sections and no «Riepilogo».
+test("Fisica 2 f01 opens, formulas render, no overflow on phone", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("quizApp.subject", "fisica2"); } catch (e) {} });
+  const errors = await openSite(page);
+  await expect(page.locator("#subjBtn")).toContainText("Fisica 2");
+  await page.locator("#coOpen").click();
+  await expect(page.locator("#corso")).toBeVisible();
+  await page.locator('[data-co="f01"]').click();
+  await expect(page.locator("#coBody h1")).toHaveText("Introduzione: forze, campi, flusso e circuitazione");
+  await expect(page.locator("#coBody .co-eb")).toContainText("Capitolo 1");
+  await expect(page.locator("#coBody .co-ch math").first()).toBeVisible();
+  expect(await page.locator("#coBody .co-ch math").count()).toBeGreaterThan(0);
+  await expect(page.locator("#coBody .co-ch")).not.toContainText("$");
+  await expect(page.locator("#coBody .co-ch")).not.toContainText("\\frac");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  // section tags point at their headings
+  const sec = await page.evaluate(() => { const c = __qz.CO_BY.f01; return c.maps.map(m => [m, c.body[c.sec[m]][0]]); });
+  expect(sec.map(s => s[0])).toEqual(["f01-forze", "f01-elettrica", "f01-confronto", "f01-lorentz", "f01-campi",
+    "f01-flusso", "f01-circuitazione", "f01-leggi", "f01-fatti"]);
+  expect(sec.every(s => s[1] === "h")).toBe(true);
+  // nine headings, no «Riepilogo» (§8 holds the recap table)
+  await expect(page.locator('#coBody h3[id^="co-s"]')).toHaveCount(9);
+  // every section closes with «Da ricordare»
+  await expect(page.locator("#coBody .co-box.tip")).toHaveCount(9);
+  expect(errors).toEqual([]);
+});
+
 // Felici: the charge depends only on the flux change and R, never on how fast the flux changes.
 test("f05 Felici text has no speed dependence", async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem("quizApp.subject", "fisica2"); } catch (e) {} });
@@ -378,7 +405,7 @@ test("Fisica 2 checkpoint kF03 runs the available F3/F4 quizzes", async ({ page 
   await expect(page.locator("#corso")).toBeVisible();
   // listed right after the chapter
   const ids = await page.locator("#coBody .co-item").evaluateAll(els => els.map(e => e.dataset.co || e.dataset.ck));
-  expect(ids).toEqual(["f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
+  expect(ids).toEqual(["f01", "f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
   const ck = page.locator('[data-ck="kF03"]');
   await expect(ck).toContainText("Verifica: elettrostatica");
   await expect(ck).toContainText("10 quiz sugli argomenti visti fin qui");
@@ -403,7 +430,7 @@ test("Fisica 2 checkpoint kF04 runs the available F5/F6 quizzes", async ({ page 
   await expect(page.locator("#corso")).toBeVisible();
   // listed right after the chapter
   const ids = await page.locator("#coBody .co-item").evaluateAll(els => els.map(e => e.dataset.co || e.dataset.ck));
-  expect(ids).toEqual(["f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
+  expect(ids).toEqual(["f01", "f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
   const ck = page.locator('[data-ck="kF04"]');
   await expect(ck).toContainText("Verifica: corrente e magnetostatica");
   await expect(ck).toContainText("10 quiz sugli argomenti visti fin qui");
@@ -428,7 +455,7 @@ test("Fisica 2 checkpoint kF05 runs the available F7/F8 quizzes", async ({ page 
   await expect(page.locator("#corso")).toBeVisible();
   // listed right after the chapter
   const ids = await page.locator("#coBody .co-item").evaluateAll(els => els.map(e => e.dataset.co || e.dataset.ck));
-  expect(ids).toEqual(["f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
+  expect(ids).toEqual(["f01", "f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
   const ck = page.locator('[data-ck="kF05"]');
   await expect(ck).toContainText("Verifica: elettrodinamica");
   await expect(ck).toContainText("10 quiz sugli argomenti visti fin qui");
@@ -453,7 +480,7 @@ test("Fisica 2 checkpoint kF06 runs the available F9 quizzes", async ({ page }) 
   await expect(page.locator("#corso")).toBeVisible();
   // listed right after the chapter
   const ids = await page.locator("#coBody .co-item").evaluateAll(els => els.map(e => e.dataset.co || e.dataset.ck));
-  expect(ids).toEqual(["f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
+  expect(ids).toEqual(["f01", "f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
   const ck = page.locator('[data-ck="kF06"]');
   await expect(ck).toContainText("Verifica: onde elettromagnetiche");
   await expect(ck).toContainText("10 quiz sugli argomenti visti fin qui");
