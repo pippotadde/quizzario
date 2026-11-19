@@ -339,13 +339,32 @@ test("Fisica 2 f06 opens, formulas render, no overflow on phone", async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   // section tags point at their headings
   const sec = await page.evaluate(() => { const c = __qz.CO_BY.f06; return c.maps.map(m => [m, c.body[c.sec[m]][0]]); });
-  expect(sec.map(s => s[0])).toEqual(["f06-maxwell", "f06-piano", "f06-piane", "f06-eb"]);
+  expect(sec.map(s => s[0])).toEqual(["f06-maxwell", "f06-piano", "f06-piane", "f06-eb", "f06-armoniche", "f06-polarizzazione", "f06-poynting"]);
   expect(sec.every(s => s[1] === "h")).toBe(true);
   // one heading per tagged section, plus at most the untagged «Riepilogo» as the last one
   const hs = await page.locator('#coBody h3[id^="co-s"]').allTextContents();
   expect(hs.slice(sec.length)).toEqual(hs.length > sec.length ? ["Riepilogo"] : []);
   // every tagged section closes with «Da ricordare»; the recap, when it exists, has none
   await expect(page.locator("#coBody .co-box.tip")).toHaveCount(sec.length);
+  expect(errors).toEqual([]);
+});
+
+// Intensity is the time average: the boxed formula in the Poynting section has the factor 1/2.
+// Math is pre-rendered to MathML in the page, so the LaTeX is read from the chapter source.
+test("f06 intensity text has the factor one half", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("quizApp.subject", "fisica2"); } catch (e) {} });
+  const errors = await openSite(page);
+  const title = await page.evaluate(() => { const c = __qz.CO_BY.f06; return c.body[c.sec["f06-poynting"]][1]; });
+  const src = require("fs").readFileSync(require("path").join(__dirname, "../content/fisica2/course/f06.ts"), "utf8");
+  const start = src.indexOf(`["h", ${JSON.stringify(title)}]`);
+  expect(start).toBeGreaterThan(0);
+  let end = src.indexOf('["h", ', start + 1);
+  if (end < 0) end = src.length;
+  const boxed = src.slice(start, end).split("\n")
+    .filter(l => l.trim().startsWith('["f",') && l.includes("\\\\boxed"))
+    .map(l => l.replace(/\\\\/g, "\\").replace(/\s+/g, ""));
+  expect(boxed.length).toBeGreaterThanOrEqual(1);
+  expect(boxed.some(f => f.includes("\\frac12\\epsilon_0cE_0^2") || f.includes("\\frac{1}{2}\\epsilon_0cE_0^2"))).toBe(true);
   expect(errors).toEqual([]);
 });
 
