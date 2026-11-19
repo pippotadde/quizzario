@@ -682,6 +682,116 @@ test("f05 figures 7-12: printed values follow the slides", async ({ page }, info
   expect(errors).toEqual([]);
 });
 
+// Task 4 of f06: the five figures of sections 2-6 (plane waves) and their scene blocks.
+const F06A = ["f06Fronte", "f06Gamma", "f06Impulso", "f06OndaPiana", "f06Polarizzazione"];
+const F06_SEC = { f06Fronte: 1, f06Gamma: 1, f06Impulso: 2, f06OndaPiana: 3, f06Polarizzazione: 5 };
+
+test("f06 figures 1-5 exist", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  for (const [id, ns] of await stepCounts(page, F06A)) {
+    expect(ns, id).not.toBe("missing");
+    for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(6); }
+  }
+  expect(await page.evaluate(() => __qz.FIGURES.f06Gamma.vars[0][2].map(o => o[0]))).toEqual(["G2", "G1"]);
+  // registered after the f05 figures, in the order of the course
+  expect(await page.evaluate(() => Object.keys(__qz.FIGURES).filter(k => k.startsWith("f06")).slice(0, 5))).toEqual(F06A);
+  // each figure has one scene block in the f06 chapter, in its section
+  const bad = await page.evaluate(([ids, SEC]) => {
+    const c = __qz.CO_BY.f06, out = [];
+    const heads = c.body.flatMap((b, k) => (b[0] === "h" ? [k] : []));
+    for (const id of ids) {
+      if (!c.scenes.includes(id)) out.push("not in scenes " + id);
+      const ks = c.body.flatMap((b, k) => (b[0] === "scene" && b[1] === id ? [k] : []));
+      if (ks.length !== 1) { out.push("not one block " + id); continue; }
+      const b = c.body[ks[0]];
+      __qz.openFigure(id, 0, { opt: b[3] || undefined, step: -1, hl: [], note: "" });
+      const n = __qz.FG.fg.steps.length; __qz.figClose();
+      if (!(b[2] >= 0 && b[2] < n)) out.push("step " + id + "#" + b[2]);
+      if (/[$<|]/.test(b[4])) out.push("caption with markup " + id);
+      const sec = heads.filter(h => h < ks[0]).length - 1;
+      if (sec !== SEC[id]) out.push(`${id} in section ${sec + 1}`);
+    }
+    return out;
+  }, [F06A, F06_SEC]);
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+/** Number of steps of a figure (default variant). */
+const nSteps = (page, id, opt) => page.evaluate(([id, opt]) => {
+  __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null); const n = __qz.FG.fg.steps.length; __qz.figClose(); return n;
+}, [id, opt]);
+
+test("f06 figures 1-5: printed values follow the slides", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  // Example 13.1 (slides pp. 157-161): ν = 7,5 × 10¹⁴ Hz → λ = 0,4 μm, k = 1,57 × 10⁷ rad/m, ω = 4,71 × 10¹⁵ rad/s
+  const ex = await readFig(page, "f06OndaPiana", null, (await nSteps(page, "f06OndaPiana")) - 1, {});
+  for (const s of ["λ = 0,4 μm", "k = 1,57 × 10⁷ rad/m", "ω = 4,71 × 10¹⁵ rad/s", "ν = 7,5 × 10¹⁴ Hz"]) expect(ex).toContain(s);
+  // the λ slider at 0,4 μm gives the same numbers
+  const sl = await readFig(page, "f06OndaPiana", null, 2, { lam: 0.4 });
+  for (const s of ["k = 1,57 × 10⁷ rad/m", "ω = 4,71 × 10¹⁵ rad/s", "T = λ/c = 1,33 × 10⁻¹⁵ s"]) expect(sl).toContain(s);
+  expect(await readFig(page, "f06OndaPiana", null, 2, { lam: 0.8 })).toContain("k = 7,85 × 10⁶ rad/m");
+  // Example 13.1, E0 = 10³ V/m at θ = 30°
+  const pol = await readFig(page, "f06Polarizzazione", null, (await nSteps(page, "f06Polarizzazione")) - 1, { th: 30 });
+  for (const s of ["B0y = 1,67 × 10⁻⁶ T", "B0z = 2,89 × 10⁻⁶ T", "B0 = √(B0y² + B0z²) = 3,34 × 10⁻⁶ T"]) expect(pol).toContain(s);
+  // kinds of polarization and sense of rotation (slides pp. 138-155)
+  const kind = t => (t.match(/polarizzazione (lineare|ellittica|circolare)/) || [])[1];
+  const rot = t => (t.match(/senso (antiorario|orario)/) || [])[1];
+  expect(kind(await readFig(page, "f06Polarizzazione", null, 1, { d: 0, r: 1 }))).toBe("lineare");
+  expect(kind(await readFig(page, "f06Polarizzazione", null, 1, { d: 180, r: 0.5 }))).toBe("lineare");
+  const cp = await readFig(page, "f06Polarizzazione", null, 1, { d: 90, r: 1 }), cm = await readFig(page, "f06Polarizzazione", null, 1, { d: -90, r: 1 });
+  expect(kind(cp)).toBe("circolare"); expect(kind(cm)).toBe("circolare");
+  expect(kind(await readFig(page, "f06Polarizzazione", null, 1, { d: 90, r: 0.5 }))).toBe("ellittica");
+  expect(kind(await readFig(page, "f06Polarizzazione", null, 1, { d: 45, r: 1 }))).toBe("ellittica");
+  expect(rot(cp)).toBe("antiorario"); expect(rot(cm)).toBe("orario");
+  expect(rot(await readFig(page, "f06Polarizzazione", null, 1, { d: 90, r: 2 }))).toBe("antiorario");
+  expect(await readFig(page, "f06Polarizzazione", null, 2, { rnd: 1 })).toContain("non polarizzata");
+  expect(await readFig(page, "f06Polarizzazione", null, 2, { rnd: 0, d: 90, r: 1 })).toContain("polarizzazione circolare");
+  // the front: Faraday gives E = vB, Ampère-Maxwell c²B = vE, together v = c
+  for (const g of ["G2", "G1"]) {
+    const n = await nSteps(page, "f06Gamma", { g });
+    expect(await readFig(page, "f06Gamma", { g }, n - 1, {}), g).toContain("v = c");
+  }
+  expect(await readFig(page, "f06Gamma", { g: "G2" }, 2, {})).toContain("E = vB");
+  expect(await readFig(page, "f06Gamma", { g: "G1" }, 2, {})).toContain("c²B = vE");
+  expect(errors).toEqual([]);
+});
+
+// Review Focus 1: E ⊥ B, both ⊥ to propagation, and E × B points where the wave goes.
+test("f06 figures: E x B along propagation", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  const U = { "+x": [1, 0, 0], "−x": [-1, 0, 0], "+y": [0, 1, 0], "−y": [0, -1, 0], "+z": [0, 0, 1], "−z": [0, 0, -1] };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const name = v => Object.keys(U).find(k => U[k].every((c, i) => c === v[i]));
+  // plane wave towards +x and −x: E on y, B on z, S along the propagation
+  for (const d of [1, -1]) for (const step of [1, 2]) {
+    const t = await readFig(page, "f06OndaPiana", null, step, { d });
+    const prop = (t.match(/propagazione verso ([+−]x)/) || [])[1], s = (t.match(/S = E × B\/μ₀ verso ([+−]x)/) || [])[1];
+    expect(prop, `d = ${d}`).toBe(d > 0 ? "+x" : "−x");
+    expect(s, `d = ${d}`).toBe(prop);
+  }
+  // B reverses with the direction of the wave (same E)
+  const bz = t => (t.match(/in x = 0: E ([+−][xyz]), B ([+−][xyz])/) || []).slice(1);
+  const [e1, b1] = bz(await readFig(page, "f06OndaPiana", null, 1, { d: 1, t: 0 })), [e2, b2] = bz(await readFig(page, "f06OndaPiana", null, 1, { d: -1, t: 0 }));
+  expect(e1).toBe("+y"); expect(e2).toBe("+y"); expect(b1).toBe("+z"); expect(b2).toBe("−z");
+  // the current sheet: on each side E ⊥ B and E × B points away from the sheet, as the front
+  for (const step of [2, 3]) {
+    const t = await readFig(page, "f06Fronte", null, step, { t: 2 });
+    for (const [side, away] of [["x > 0", "+x"], ["x < 0", "−x"]]) {
+      const m = t.match(new RegExp(side + ": E ([+−][xyz]), B ([+−][xyz]), E × B verso ([+−][xyz])"));
+      expect(m, side + " #" + step).toBeTruthy();
+      const [E, B] = [U[m[1]], U[m[2]]];
+      expect(E[0], "E transverse").toBe(0); expect(B[0], "B transverse").toBe(0);
+      expect(E.reduce((s, c, i) => s + c * B[i], 0), "E ⊥ B").toBe(0);
+      expect(name(cross(E, B))).toBe(m[3]); expect(m[3]).toBe(away);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
 // Every Fisica 2 SCLINK opens an existing figure, a valid variant and step, with its note; every verified F3-F8
 // quiz is either linked or listed in SCTODO (Reti's own check is in scenes.spec.js).
 test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
@@ -716,12 +826,12 @@ test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
   expect(errors).toEqual([]);
 });
 
-// Screenshots of every step of the f03, f04 and f05 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
+// Screenshots of every step of the f03-f06 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
 for (const scheme of ["light", "dark"]) test(`figures screenshots (${scheme})`, async ({ page }, info) => {
   test.skip(!process.env.SHOTS || info.project.name !== "phone", "only with SHOTS=1, on the phone");
   const DIR = process.env.SHOTS_DIR || "test-results/shots";
   const errors = await openFisica2(page, { colorScheme: scheme });
-  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A, ...F04B, ...F05A, ...F05B]) {
+  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A, ...F04B, ...F05A, ...F05B, ...F06A]) {
     const opts = await page.evaluate(id => { const v = __qz.FIGURES[id].vars; return v ? v[0][2].map(o => ({ [v[0][0]]: o[0] })) : [null]; }, id);
     for (const opt of opts) {
       await page.evaluate(([id, opt]) => __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null), [id, opt]);
