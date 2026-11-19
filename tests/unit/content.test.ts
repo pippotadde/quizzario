@@ -171,6 +171,18 @@ describe("fisica2", () => {
     expect(bad).toEqual([]);
   });
 
+  const F05 = C.course.find((c) => c.id === "f05") as Chapter;
+  const DYNAMO = C.quiz.filter((q) => q.t === "F7" || q.t === "F8");
+
+  test("every non-dup F7/F8 quiz has been checked (v 0 or 1)", () => {
+    expect(DYNAMO.filter((q) => q.dup === null && q.v === 2).map((q) => q.n)).toEqual([]);
+  });
+
+  test("every verified F7/F8 quiz has a section tag of f05", () => {
+    const bad = DYNAMO.filter((q) => q.v !== 2 && !(F05.maps ?? []).includes(q.mp ?? "")).map((q) => `${q.n} ${q.mp}`);
+    expect(bad).toEqual([]);
+  });
+
   test("a checked quiz has an explanation that names its source", () => {
     // v 0, Moodle v 1, or any quiz that already has an explanation; imported v 1 quizzes wait for Task 7
     const bad = C.quiz.filter((q) => (q.v === 0 || q.src === "moodle" || q.e) && !/Fonte /.test(q.e)).map((q) => q.n);
