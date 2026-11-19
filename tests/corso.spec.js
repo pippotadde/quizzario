@@ -312,10 +312,28 @@ test("Fisica 2 f05 opens, formulas render, no overflow on phone", async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   // section tags point at their headings
   const sec = await page.evaluate(() => { const c = __qz.CO_BY.f05; return c.maps.map(m => [m, c.body[c.sec[m]][0]]); });
-  expect(sec.map(s => s[0])).toEqual(["f05-statdin", "f05-faraday", "f05-lenz", "f05-origine"]);
+  expect(sec.map(s => s[0])).toEqual(["f05-statdin", "f05-faraday", "f05-lenz", "f05-origine", "f05-alternatore", "f05-induttanza", "f05-energia"]);
   expect(sec.every(s => s[1] === "h")).toBe(true);
   // every tagged section closes with «Da ricordare»
   await expect(page.locator("#coBody .co-box.tip")).toHaveCount(sec.length);
+  expect(errors).toEqual([]);
+});
+
+// Felici: the charge depends only on the flux change and R, never on how fast the flux changes.
+test("f05 Felici text has no speed dependence", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("quizApp.subject", "fisica2"); } catch (e) {} });
+  const errors = await openSite(page);
+  const txt = await page.evaluate(() => {
+    const c = __qz.CO_BY.f05, i = c.sec["f05-alternatore"];
+    let j = i + 1; while (j < c.body.length && c.body[j][0] !== "h") j++;
+    return JSON.stringify(c.body.slice(i, j));
+  });
+  expect(txt).toMatch(/legge di Felici/);
+  expect(txt).toMatch(/non dipende da come varia/);
+  expect(txt).toMatch(/9\.6/);  // Palmieri example, slide p. 77 (math is pre-rendered)
+  // no «faster» next to «carica» (either order, within one sentence-sized window)
+  expect(txt).not.toMatch(/carica[^.]{0,80}(più|piu) (veloce|rapid)/i);
+  expect(txt).not.toMatch(/(più|piu) (veloce|rapid)[^.]{0,80}carica/i);
   expect(errors).toEqual([]);
 });
 
