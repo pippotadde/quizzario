@@ -30,6 +30,10 @@ function dirName(v: V3): string {
   return (v[k] > 0 ? "+" : "−") + "xyz"[k];
 }
 const DEG = Math.PI / 180;
+/** A ratio with at most two decimals, with «≈» when the rounding drops digits: 16, 2,25, ≈ 0,06. */
+const ratio = (x: number): string => (Math.abs(x - Math.round(x * 100) / 100) > 1e-9 ? "≈ " : "") + num(x);
+/** « = 0,5» or « ≈ 0,71» after a written fraction. */
+const eq = (x: number): string => (Math.abs(x - Math.round(x * 100) / 100) > 1e-9 ? " ≈ " : " = ") + num(x);
 
 /* ------------------------------------------------------------------ E(t), S(t), maximum and average (§7, slides pp. 162–205) */
 
@@ -87,7 +91,7 @@ const intensita: FigDef = {
       draw: v => {
         const k = v.E0 / 1000; // the dashed reference is E₀ = 10³ V/m
         return intGraph(22 * k, 21 * k * k, true, [22, 21]) +
-          tx(10, 248, "rispetto a E₀ = 10³ V/m: E₀ × " + num(k) + ", I × " + num(k * k), "ph-ink ph-b", "start", 12) +
+          tx(10, 248, "rispetto a E₀ = 10³ V/m: E₀ × " + ratio(k) + ", I × " + ratio(k * k), "ph-ink ph-b", "start", 12) +
           maxAvg(v.E0, 270) +
           tx(10, 292, "⟨u⟩ = I/c = " + sciX(sMax(v.E0) / 2 / C0) + " J/m³", "ph-mut", "start", 12);
       },
@@ -150,7 +154,7 @@ const resistore: FigDef = {
       ctl: [ctlV, ctlL],
       text: "Un cilindro di lunghezza **ℓ** e raggio **a** con la tensione **V** ai capi. Dentro c'è il campo che spinge le cariche, **E = V/ℓ**, lungo l'asse nel verso della corrente. Il campo tangente alla superficie è lo stesso appena fuori.|Slide 6.1 pp. 206–219.",
       draw: v => resDraw(v, true, false, false) +
-        tx(10, 256, "E = V/ℓ = " + num(resF(v).E) + " V/m, lungo +x", "ph-pos ph-b", "start", 13) +
+        tx(10, 256, "E = V/ℓ = " + num(resF(v).E) + " V/m" + (v.V > 0 ? ", lungo +x" : ": nessun campo"), "ph-pos ph-b", "start", 13) +
         tx(10, 278, "V = " + num(v.V) + " V, ℓ = " + num(v.l) + " m", "ph-ink", "start", 12),
     },
     {
@@ -188,18 +192,18 @@ const resistore: FigDef = {
 
 /* ------------------------------------------------------------------ Battery and lamp: current vs energy (§8, slides pp. 220–231) */
 
-const WT = 70, WB = 170, BX = 50, LX = 306, LR = 16; // top and bottom wire, battery and lamp x, lamp radius
-/** The circuit, with the switch open when off. */
+const WT = 70, WB = 170, BX = 50, LX = 306, LR = 16, SW = 266; // top and bottom wire, battery and lamp x, lamp radius, switch x
+/** The circuit; the switch sits on the top wire next to the lamp (x 266–290), open when off. */
 function circuit(on: boolean): string {
-  let s = ln(BX, WT, on ? LX : 150, WT, "ph-ink ph-thick") + ln(BX, WB, LX, WB, "ph-ink ph-thick");
-  if (!on) s += ln(150, WT, 176, WT - 16, "ph-ink ph-thick") + ln(180, WT, LX, WT, "ph-ink ph-thick") + tx(163, WT - 22, "aperto", "ph-mut", "middle", 10);
+  let s = ln(BX, WT, on ? LX : SW, WT, "ph-ink ph-thick") + ln(BX, WB, LX, WB, "ph-ink ph-thick");
+  if (!on) s += ln(SW, WT, SW + 20, WT - 16, "ph-ink ph-thick") + ln(SW + 24, WT, LX, WT, "ph-ink ph-thick") + tx(SW - 4, WT - 14, "aperto", "ph-mut", "end", 10);
   s += ln(BX, WT, BX, 112, "ph-ink") + ln(BX, 126, BX, WB, "ph-ink") + ln(BX - 16, 112, BX + 16, 112, "ph-ink ph-thick") + ln(BX - 8, 126, BX + 8, 126, "ph-ink ph-thick");
   s += tx(BX - 20, 110, "+", "ph-pos ph-b", "end", 13) + tx(BX - 20, 132, "−", "ph-neg ph-b", "end", 13) + tx(BX - 30, WB + 20, "batteria", "ph-mut", "start", 10);
   s += ln(LX, WT, LX, 120 - LR, "ph-ink") + ln(LX, 120 + LR, LX, WB, "ph-ink") + circ(LX, 120, LR, on ? "ph-hl ph-fill" : "ph-ink");
   s += ln(LX - 10, 110, LX + 10, 130, "ph-ink") + ln(LX - 10, 130, LX + 10, 110, "ph-ink") + tx(LX - 16, WT - 8, "lampadina", "ph-mut", "start", 10);
   return s;
 }
-/** E between the wires (down) and around them, B ⊗ between and ⊙ outside (current on). */
+/** E between the wires (down; both arrows on the battery side of the switch) and B ⊗ between, ⊙ outside (current on). */
 function circFields(on: boolean): string {
   let s = "";
   for (const x of [96, 196]) s += arrow(x, WT + 10, x, WB - 10, "ph-pos");
@@ -265,13 +269,13 @@ function circuito(o: SceneOpt): FigStep[] {
       },
     {
       title: "Senza corrente niente potenza",
-      ctl: [["on", "interruttore (0 aperto, 1 chiuso)", 0, 1, 1, 1]],
-      text: "Apri l'interruttore: la corrente si ferma. I fili restano a potenziali diversi, quindi **E c'è ancora**, ma senza corrente **B = 0** e quindi **S = 0**: dalla batteria non esce energia.|Slide 6.1 pp. 220–231.",
+      ctl: [["on", "interruttore (0 aperto, 1 chiuso)", 0, 1, 1, 0]],
+      text: "L'interruttore, vicino alla lampadina, è aperto: la corrente si ferma. Dalla parte della batteria i fili restano a potenziali diversi, quindi lì **E c'è ancora**, ma senza corrente **B = 0** e quindi **S = 0**: dalla batteria non esce energia.|Chiudi l'interruttore per riaccendere. Slide 6.1 pp. 220–231.",
       draw: v => {
         const on = v.on > 0;
         return circuit(on) + circFields(on) + over(on) +
           tx(10, 250, on ? "chiuso: I ≠ 0, B ≠ 0, S ≠ 0" : "aperto: I = 0, quindi B = 0 e S = 0", "ph-hl ph-b", "start", 13) +
-          tx(10, 270, on ? "la lampadina riceve energia" : "E fra i fili c'è ancora, ma S = 0", "ph-ink", "start", 12);
+          tx(10, 270, on ? "la lampadina riceve energia" : "dalla parte della batteria E c'è, ma S = 0", "ph-ink", "start", 12);
       },
     },
   ];
@@ -386,8 +390,8 @@ function ratios(w: string, r: number): [string, string] {
   if (r === 1) return ["ampiezza × 1", "intensità × 1"];
   const a = ampAt(w, r);
   return [
-    "ampiezza × 1/" + (w === "C" ? "√" : "") + num(r) + " = " + num(a),
-    "intensità × 1/" + num(w === "C" ? r : r * r) + " = " + num(a * a),
+    "ampiezza × 1/" + (w === "C" ? "√" : "") + num(r) + eq(a),
+    "intensità × 1/" + num(w === "C" ? r : r * r) + eq(a * a),
   ];
 }
 const NAME: Record<string, string> = { P: "piana", C: "cilindrica", S: "sferica" };
@@ -429,7 +433,7 @@ function sferiche(o: SceneOpt): FigStep[] {
         const fa = w === "P" ? 1 : w === "C" ? v.r : v.r * v.r;
         return wavesDraw(w, v.r) +
           tx(10, 246, "area del fronte × " + num(fa) + ", I × area = costante", "ph-ink ph-b", "start", 12) +
-          tx(10, 268, "intensità " + LAW[w][1] + ", ampiezza = √I " + LAW[w][0], "ph-hl ph-b", "start", 12) +
+          tx(10, 268, "intensità " + LAW[w][1] + ", ampiezza ∝ √I " + LAW[w][0], "ph-hl ph-b", "start", 12) +
           tx(10, 290, w === "S" ? "sorgente isotropa: I = P/4πr²" : w === "C" ? "per un tratto h di filo: I = P/2πrh" : "niente si allarga: I costante", "ph-mut", "start", 12);
       },
     },
@@ -497,7 +501,7 @@ function farPoint(): string {
   const th = 40 * DEG, R = 98, P: Pt = [DC[0] + R * Math.sin(th), DC[1] - R * Math.cos(th)];
   const et: Pt = [Math.cos(th), Math.sin(th)], er: Pt = [Math.sin(th), -Math.cos(th)];
   return `<circle class="ph-ink" cx="${r1(P[0])}" cy="${r1(P[1])}" r="3" fill="currentColor"/>` +
-    arrow(P[0], P[1], P[0] + 24 * et[0], P[1] + 24 * et[1], "ph-pos ph-thick") + tx(P[0] + 28 * et[0], P[1] + 28 * et[1] + 8, "E_θ", "ph-pos ph-b", "start", 11) +
+    arrow(P[0], P[1], P[0] + 24 * et[0], P[1] + 24 * et[1], "ph-pos ph-thick") + tx(P[0] + 28 * et[0], P[1] + 28 * et[1] + 8, "Eθ", "ph-pos ph-b", "start", 11) +
     arrow(P[0], P[1], P[0] + 20 * er[0], P[1] + 20 * er[1], "ph-hl ph-thick") + tx(P[0] + 20 * er[0] + 6, P[1] + 20 * er[1] + 6, "S", "ph-hl ph-b", "start", 12);
 }
 /** «t + T/4: p = 0, le linee si chiudono», for t in quarters of a period. */
@@ -547,10 +551,10 @@ const dipolo: FigDef = {
     {
       title: "Lontano: un'onda sferica",
       ctl: [ctlTd],
-      text: "**Vicino** il campo è quello del dipolo statico, ∝ **1/r³**. **Lontano** resta un'**onda sferica trasversale**: E_r = 0, **E_θ ∝ p₀ω² sin θ / r** e **B_φ = E_θ/c**, con E × B in fuori lungo r.|Gli anelli si allontanano a velocità c. Slide 6.1 pp. 271–277 (MNV 13.6).",
+      text: "**Vicino** il campo è quello del dipolo statico, ∝ **1/r³**. **Lontano** resta un'**onda sferica trasversale**: Er = 0, **Eθ ∝ p₀ω² sin θ / r** e **Bφ = Eθ/c**, con E × B in fuori lungo r.|Gli anelli si allontanano a velocità c. Slide 6.1 pp. 271–277 (MNV 13.6).",
       draw: v => dipoleDraw(v.t) + farPoint() +
         tx(10, 236, "vicino: dipolo statico, E ∝ 1/r³", "ph-ink", "start", 12) +
-        tx(10, 256, "lontano: E_θ ∝ ω² sin θ / r, B_φ = E_θ/c", "ph-pos ph-b", "start", 12) +
+        tx(10, 256, "lontano: Eθ ∝ ω² sin θ / r, Bφ = Eθ/c", "ph-pos ph-b", "start", 12) +
         tx(10, 276, "E × B lungo r, in fuori: onda sferica", "ph-hl ph-b", "start", 12) +
         tx(10, 296, phaseLine(v.t)[0], "ph-mut", "start", 11),
     },
@@ -571,8 +575,8 @@ const dipolo: FigDef = {
       ctl: [["w", "ω moltiplicata per", 0.5, 3, 0.5, 2]],
       text: "L'ampiezza del campo va come **ω²**, l'intensità è il suo quadrato: **ω⁴**. Integrando su una sfera l'r² dell'area si semplifica con l'1/r²: la **potenza totale** non dipende da r e va come **ω⁴**.|A frequenza doppia la potenza è **2⁴ = 16** volte (16 quadretti). MNV 13.6.",
       draw: v => powerSquares(v.w) +
-        tx(10, 236, "ω × " + num(v.w) + ": ampiezza × " + num(v.w ** 2) + " (ω²)", "ph-pos ph-b", "start", 12) +
-        tx(10, 258, "potenza × " + num(v.w ** 4) + " (ω⁴)", "ph-hl ph-b", "start", 14) +
+        tx(10, 236, "ω × " + num(v.w) + ": ampiezza × " + ratio(v.w ** 2) + " (ω²)", "ph-pos ph-b", "start", 12) +
+        tx(10, 258, "potenza × " + ratio(v.w ** 4) + " (ω⁴)", "ph-hl ph-b", "start", 14) +
         tx(10, 280, "la potenza non dipende da r: r² · 1/r²", "ph-mut", "start", 11),
     },
   ],

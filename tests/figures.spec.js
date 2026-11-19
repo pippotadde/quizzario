@@ -852,12 +852,32 @@ test("f06 figures 6-11: printed values follow the slides", async ({ page }, info
   // resistor: S · 2πaℓ = VI
   const r = await readFig(page, "f06Resistore", null, (await nSteps(page, "f06Resistore")) - 1, { V: 10, I: 2, a: 1, l: 1 });
   expect(r).toContain("S · 2πaℓ = 20 W"); expect(r).toContain("VI = 20 W");
+  expect(await readFig(page, "f06Resistore", null, 0, { V: 0 })).not.toContain("lungo +x");
   expect(await readFig(page, "f06Resistore", null, (await nSteps(page, "f06Resistore")) - 1, { V: 10, I: 0, a: 1, l: 1 })).toContain("S · 2πaℓ = 0 W");
   // S points towards the axis on both sides of the resistor
   const rs = await readFig(page, "f06Resistore", null, 2, {});
   expect(rs).toContain("sopra: E +x, B +z, S −y (verso l'asse)"); expect(rs).toContain("sotto: E +x, B −z, S +y (verso l'asse)");
   // circuit: between the wires E × B goes from the battery to the lamp
   expect(await readFig(page, "f06Circuito", { c: "S" }, 1, {})).toContain("fra i fili: E −y, B −z, E × B verso +x");
+  // switch open by default, next to the lamp: E only on the battery side, B = 0 and S = 0
+  for (const c of ["I", "S"]) {
+    const n = await nSteps(page, "f06Circuito", { c });
+    const open = await page.evaluate(([c, n]) => {
+      __qz.openFigure("f06Circuito", 0, { opt: { c }, step: -1, hl: [], note: "" }); __qz.figGo(n - 1);
+      const svg = document.querySelector("#figSvg svg"), t = svg.textContent;
+      const lines = [...svg.querySelectorAll("line")].map(l => [+l.getAttribute("x1"), +l.getAttribute("y1"), +l.getAttribute("x2"), +l.getAttribute("y2")]);
+      __qz.figClose(); return { t, lines };
+    }, [c, n]);
+    expect(open.t, c).toContain("aperto: I = 0, quindi B = 0 e S = 0");
+    expect(open.t, c).toContain("dalla parte della batteria E c'è, ma S = 0");
+    // the open gap on the top wire (y = 70) lies right of every vertical E arrow (x = 96, 196)
+    const top = open.lines.filter(l => l[1] === 70 && l[3] === 70).map(l => [Math.min(l[0], l[2]), Math.max(l[0], l[2])]).sort((a, b) => a[0] - b[0]);
+    const gap = top[0][1];
+    const eArrows = open.lines.filter(l => l[0] === l[2] && l[1] === 80 && l[3] > l[1]).map(l => l[0]);
+    expect(eArrows.length, c).toBeGreaterThan(0);
+    for (const x of eArrows) expect(x, c).toBeLessThan(gap);
+    expect(await readFig(page, "f06Circuito", { c }, n - 1, { on: 1 }), c).toContain("chiuso: I ≠ 0, B ≠ 0, S ≠ 0");
+  }
   // radiation pressure: I = 300 W/m² on A = 2 mm²
   const pa = await readFig(page, "f06Pressione", null, 0, { I: 300, A: 2 }), pr = await readFig(page, "f06Pressione", null, 1, { I: 300, A: 2 });
   expect(pa).toContain("Pr = 1 × 10⁻⁶ Pa"); expect(pa).toContain("F = 2 × 10⁻¹² N");
@@ -870,13 +890,17 @@ test("f06 figures 6-11: printed values follow the slides", async ({ page }, info
   const fall = { S: ["ampiezza × 1/2", "intensità × 1/4"], C: ["ampiezza × 1/√2", "intensità × 1/2"], P: ["ampiezza × 1", "intensità × 1"] };
   for (const [w, [a, i]] of Object.entries(fall)) {
     const t = await readFig(page, "f06Sferiche", { w }, 1, { r: 2 });
-    expect(t, w).toContain(a); expect(t, w).toContain(i);
+    // anchored: «× 1/2» must not pass for «× 1/25», nor «× 1» for «× 1/2»
+    const tok = x => new RegExp(x.replace(/[/√×]/g, m => "\\" + m) + "(?![\\d,/])");
+    expect(t, w).toMatch(tok(a)); expect(t, w).toMatch(tok(i));
   }
   expect(await readFig(page, "f06Sferiche", { w: "P" }, 1, { r: 2 })).not.toContain("1/");
-  expect(await readFig(page, "f06Sferiche", { w: "S" }, 1, { r: 1 })).toContain("ampiezza × 1");
+  const s1 = await readFig(page, "f06Sferiche", { w: "S" }, 1, { r: 1 });
+  expect(s1).toMatch(/ampiezza × 1(?![\/,\d])/); expect(s1).not.toContain("1/");
   // dipole: I ∝ sin²θ, P ∝ ω⁴
   expect(await readFig(page, "f06Dipolo", null, 2, { th: 30 })).toContain("sin²θ = 0,25");
-  expect(await readFig(page, "f06Dipolo", null, 2, { th: 0 })).toContain("sin²θ = 0");
+  expect(await readFig(page, "f06Dipolo", null, 2, { th: 0 })).toMatch(/sin²θ = 0(?![,\d])/);
+  expect(await readFig(page, "f06Dipolo", null, 3, { w: 0.5 })).toContain("potenza × ≈ 0,06");
   expect(await readFig(page, "f06Dipolo", null, 3, { w: 2 })).toContain("potenza × 16");
   expect(errors).toEqual([]);
 });
