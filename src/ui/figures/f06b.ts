@@ -542,7 +542,7 @@ const dipolo: FigDef = {
     {
       title: "Le linee si staccano",
       ctl: [ctlTd],
-      text: "Le cariche del dipolo oscillano e **p = p₀ cos ωt** (all'istante t, p = p₀ verso +z). A **t** le linee di E sono quelle di un dipolo statico. A **t + T/4** p = 0: le linee si **chiudono** su se stesse e si allontanano.|A **t + T/2** nascono linee opposte, che a **t + 3T/4** si chiudono e partono anche loro. Il dipolo emette anelli chiusi con verso alterno. Slide 6.1 pp. 275–277 (MNV 13.6).",
+      text: "Le cariche del dipolo oscillano e **p = p₀ sin ωt**. Partiamo da un istante t in cui p = p₀ verso +z. A **t** le linee di E sono quelle di un dipolo statico. A **t + T/4** p = 0: le linee si **chiudono** su se stesse e si allontanano.|A **t + T/2** nascono linee opposte, che a **t + 3T/4** si chiudono e partono anche loro. Il dipolo emette anelli chiusi con verso alterno. Slide 6.1 pp. 275–277 (MNV 13.6).",
       draw: v => {
         const [a, b] = phaseLine(v.t);
         return dipoleDraw(v.t) + tx(10, 250, a, "ph-hl ph-b", "start", 12) + tx(10, 270, b, "ph-ink", "start", 12);
