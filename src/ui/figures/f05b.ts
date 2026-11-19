@@ -89,15 +89,15 @@ const mutua: FigDef = {
     {
       title: "Una rampa di corrente",
       ctl: [["t", "tempo t (s)", 0, 2, 0.1, 0.5]],
-      text: "La corrente I₁ sale da 0 a 2 A in un secondo, poi resta costante. Finché sale, nella bobina 2 c'è **ℰ₂ = −M dI₁/dt**, costante perché la rampa è una retta. Appena I₁ si ferma, **ℰ₂ = 0**: conta come **cambia** la corrente, non quanto vale.|Muovi il tempo. Con N₂ = 100, M = 2,51 × 10⁻⁴ H e dI₁/dt = 2 A/s: ℰ₂ = −5,03 × 10⁻⁴ V. Slide 5.1 pp. 86–88.",
+      text: "La corrente I₁ sale da 0 a 2 A in un secondo, poi resta costante. Finché sale, nella bobina 2 c'è **ℰ₂ = −M dI₁/dt**, costante perché la rampa è una retta. Appena I₁ si ferma, **ℰ₂ = 0**: conta come **cambia** la corrente, non quanto vale.|Muovi il tempo (N₂ è quello scelto al passo 1). Con N₂ = 100, M = 2,51 × 10⁻⁴ H e dI₁/dt = 2 A/s: ℰ₂ = −5,03 × 10⁻⁴ V. Slide 5.1 pp. 86–88.",
       draw: v => {
-        const M = mOf(100), X = (t: number): number => 50 + t * 125;
+        const M = mOf(v.N2), X = (t: number): number => 50 + t * 125;
         let s = axes(50, 100, 340, 18, "t (s)", "I₁") + axes(50, 165, 340, 128, "", "ℰ₂") + ln(50, 165, 50, 200, "ph-mut");
         for (const t of [1, 2]) s += ln(X(t), 96, X(t), 104, "ph-mut") + tx(X(t), 114, String(t), "ph-mut", "middle", 10);
         s += poly([[X(0), 100], [X(1), 40], [X(2), 40]], "ph-pos ph-thick") + tx(X(2), 34, "2 A", "ph-pos", "end", 10);
         s += poly([[X(0), 165], [X(0), 188], [X(1), 188], [X(1), 165], [X(2), 165]], "ph-hl ph-thick") + tx(X(1) + 8, 186, "−M dI₁/dt", "ph-hl", "start", 10);
         s += ln(X(v.t), 22, X(v.t), 196, "ph-mut ph-dash") + dot(X(v.t), 100 - iRamp(v.t) * 30, "ph-pos", 4.5) + dot(X(v.t), diRamp(v.t) ? 188 : 165, "ph-hl", 4.5);
-        return s + tx(10, 236, "I₁ = " + num(iRamp(v.t)) + " A,  dI₁/dt = " + num(diRamp(v.t)) + " A/s", "ph-ink", "start", 12) +
+        return s + tx(10, 236, "I₁ = " + num(iRamp(v.t)) + " A,  dI₁/dt = " + num(diRamp(v.t)) + " A/s,  N₂ = " + v.N2, "ph-ink", "start", 12) +
           tx(10, 258, eLine2(M, diRamp(v.t)), "ph-hl ph-b", "start", 13) +
           tx(10, 280, diRamp(v.t) ? "I₁ cresce: ℰ₂ si oppone (Lenz)" : "conta dI₁/dt, non I₁", "ph-mut", "start", 11);
       },
@@ -107,10 +107,10 @@ const mutua: FigDef = {
       ctl: [["di", "dI₁/dt (A/s)", -4, 4, 1, 2]],
       text: "Scegli quanto in fretta cambia I₁, e in che verso. **ℰ₂ = −M dI₁/dt** è proporzionale a dI₁/dt e ha il segno opposto: se I₁ cresce, il campo indotto nella bobina 2 è **opposto** a B₁; se cala è **concorde** (Lenz). Con **dI₁/dt = 0**, cioè I₁ costante, **ℰ₂ = 0**.|Nel caso opposto, corrente nella bobina 2 e f.e.m. nel solenoide, si trova lo stesso M (M₁₂ = M₂₁). Slide 5.1 pp. 86–91.",
       draw: v => {
-        const M = mOf(100);
+        const M = mOf(v.N2);
         return coils(1, -Math.sign(v.di)) +
           tx(10, 214, v.di > 0 ? "I₁ cresce: B₂ opposto a B₁" : v.di < 0 ? "I₁ cala: B₂ concorde con B₁" : "I₁ costante: nessun campo indotto", "ph-ink ph-b", "start", 12) +
-          tx(10, 236, "M = " + sciX(M) + " H (N₂ = 100)", "ph-mut", "start", 11) +
+          tx(10, 236, "M = " + sciX(M) + " H (N₂ = " + v.N2 + ")", "ph-mut", "start", 11) +
           tx(10, 258, eLine2(M, v.di), "ph-hl ph-b", "start", 13);
       },
     },
@@ -239,6 +239,9 @@ const coassiale: FigDef = {
         const ax = 200, P = Math.min(30, 150 / v.k), Y = (q: number): number => ax - q * P, k = Math.min(v.k, 6), xa = 70, xb = 290;
         let s = ln(20, ax, 340, ax, "ph-mut ph-dash") + tx(340, ax + 14, "asse", "ph-mut", "end", 10);
         s += ln(20, Y(1), 340, Y(1), "ph-ink ph-thick") + ln(20, Y(k), 340, Y(k), "ph-ink ph-thick");
+        // currents: i to the left in the inner cylinder (so B ⊗ above the axis), back to the right in the outer one
+        s += arrow(338, Y(1) + 10, 304, Y(1) + 10, "ph-pos ph-thick") + tx(298, Y(1) + 14, "i", "ph-pos ph-b", "end", 12);
+        s += arrow(304, Y(k) - 8, 338, Y(k) - 8, "ph-neg ph-thick") + tx(321, Y(k) - 14, "i", "ph-neg ph-b", "middle", 12);
         s += tx(22, Y(1) - 5, "R₁", "ph-ink ph-b", "start", 10) + tx(22, Y(k) - 5, "R₂", "ph-ink ph-b", "start", 10);
         s += poly([[xa, Y(1)], [xb, Y(1)], [xb, Y(k)], [xa, Y(k)]], "ph-pos ph-fill", true);
         for (let q = 1.5; q < k - 0.2; q += 1) for (let x = 90; x <= 270; x += 45) s += dotCross(x, Y(q), false, "ph-mut", Math.max(2.5, 6 / q + 1));
@@ -246,7 +249,7 @@ const coassiale: FigDef = {
         s += poly([[xa, Y(u)], [xb, Y(u)], [xb, Y(u + d)], [xa, Y(u + d)]], "ph-hl ph-fill", true);
         s += ln(xa, Y(u), xb, Y(u), "ph-hl ph-thick");
         s += ln(xa, Y(k) - 10, xb, Y(k) - 10, "ph-mut") + tx(180, Y(k) - 14, "a", "ph-mut ph-b", "middle", 12) + tx(xb + 6, Y(u) - 2, "dr", "ph-hl ph-b", "start", 11);
-        return s + tx(10, 20, "B ⊗ attraversa il rettangolo", "ph-mut", "start", 11) +
+        return s + tx(10, 20, "i ← dentro, → fuori: B ⊗ nel rettangolo", "ph-mut", "start", 11) +
           tx(10, 240, "striscia a r = " + num(u) + " R₁: B = " + sciX(bCoax(u * R1C, 1e9)) + " T", "ph-hl", "start", 12) +
           tx(10, 262, "dΦ = B a dr = μ₀ia dr/2πr", "ph-ink ph-b", "start", 13) +
           tx(10, 284, "Φ = (μ₀ia/2π) ln(R₂/R₁)", "ph-pos ph-b", "start", 13);
@@ -319,7 +322,7 @@ const condensatore: FigDef = {
       ctl: ctlCap,
       text: "Armature circolari di raggio R = 15 cm viste di fronte; **E = E₀ sin ωt** è uniforme ed esce dal foglio. Su una circonferenza di raggio **r < R** conta solo il flusso di E, **πr²E**: 2πrB = μ₀ε₀πr² ∂E/∂t, quindi **B(r) = rωE₀/2c² · cos ωt**, che cresce come r, come dentro un filo.|Fuori (**r > R**) il flusso è tutto, πR²E, e **B = R²ωE₀/2c²r · cos ωt** cala come 1/r. Con r = 10 cm, E₀ = 10³ V/m, ω = 10⁷ rad/s: **B = 5,6 × 10⁻⁹ T**. Slide 5.1 pp. 160–162.",
       draw: v => {
-        const c: Pt = [180, 120], K = 3.5, R = RCAP * K, inside = v.r < RCAP;
+        const c: Pt = [180, 120], K = 3.2, R = RCAP * K, inside = v.r < RCAP; // r = 30 cm → 96 px, clear of the top labels
         let s = circ(c[0], c[1], R, "ph-ink ph-thick");
         for (let x = -40; x <= 40; x += 20) for (let y = -40; y <= 40; y += 20) if (Math.hypot(x, y) < R - 6 && Math.abs(Math.hypot(x, y) - v.r * K) > 7) s += dotCross(c[0] + x, c[1] + y, true, "ph-mut", 4);
         s += circ(c[0], c[1], Math.min(v.r, RCAP) * K, "ph-pos ph-fill");
@@ -350,15 +353,15 @@ const condensatore: FigDef = {
     },
     {
       title: "La f.e.m. in un toroide",
-      ctl: [["r", "raggio medio r (cm)", 1, 14, 1, 10], ctlW],
+      ctl: [["rt", "raggio medio r (cm)", 1, 14, 1, 10], ctlW],
       text: "Un solenoide toroidale di **N = 600** spire, sezione **Σ' = 3 cm²** e raggio medio **r < R**, coassiale alle armature. Ogni spira concatena Σ'B; con Faraday, in modulo, **ℰi = NΣ' ∂B/∂t = NΣ'rω²E₀/2c² · sin ωt**.|Con r = 10 cm, E₀ = 10³ V/m e ω = 10⁷ rad/s: **ℰi = 0,01 V**. Va come ω²: un ω doppio dà una f.e.m. quattro volte più grande. Slide 5.1 p. 163.",
       draw: v => {
-        const c: Pt = [180, 120], K = 3.5, R = RCAP * K, w = v.w * 1e7, Ei = 600 * 3e-4 * (v.r / 100) * w * w * 1000 / (2 * C2);
+        const c: Pt = [180, 120], K = 3.5, R = RCAP * K, w = v.w * 1e7, Ei = 600 * 3e-4 * (v.rt / 100) * w * w * 1000 / (2 * C2);
         let s = circ(c[0], c[1], R, "ph-ink ph-thick");
-        for (let a = 0; a < 16; a++) { const t = a * Math.PI / 8; s += circ(c[0] + v.r * K * Math.cos(t), c[1] - v.r * K * Math.sin(t), 5, "ph-pos"); }
-        s += ring(c, v.r * K, true, "ph-hl ph-dash", 3, 0.2);
+        for (let a = 0; a < 16; a++) { const t = a * Math.PI / 8; s += circ(c[0] + v.rt * K * Math.cos(t), c[1] - v.rt * K * Math.sin(t), 5, "ph-pos"); }
+        s += ring(c, v.rt * K, true, "ph-hl ph-dash", 3, 0.2);
         return s + tx(10, 20, "toroide coassiale, N = 600, Σ' = 3 cm²", "ph-pos", "start", 11) + tx(350, 40, "E₀ = 10³ V/m", "ph-mut", "end", 10) +
-          tx(10, 242, "B = " + sci2(bCap(v.r, { ...v, E0: 1000 })) + " T · cos ωt", "ph-hl", "start", 12) +
+          tx(10, 242, "B = " + sci2(bCap(v.rt, { ...v, E0: 1000 })) + " T · cos ωt", "ph-hl", "start", 12) +
           tx(10, 266, "ℰi = " + g3(Number(Ei.toPrecision(2))) + " V · sin ωt", "ph-hl ph-b", "start", 14) +
           tx(10, 288, "ℰi = NΣ'rω²E₀/2c²", "ph-mut", "start", 11);
       },

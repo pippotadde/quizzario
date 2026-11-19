@@ -648,7 +648,14 @@ test("f05 figures 7-12: printed values follow the slides", async ({ page }, info
   const errors = await openFisica2(page);
   // capacitor with circular plates (slides pp. 160-163): r = 10 cm, E0 = 10³ V/m, ω = 10⁷ rad/s → B = 5,6 × 10⁻⁹ T, ℰi = 0,01 V
   expect(await readFig(page, "f05Condensatore", null, 1, { r: 10, E0: 1000, w: 1 })).toContain("5,6 × 10⁻⁹ T");
-  expect(await readFig(page, "f05Condensatore", null, 3, { r: 10, w: 1 })).toContain("ℰi = 0,01 V");
+  expect(await readFig(page, "f05Condensatore", null, 3, { rt: 10, w: 1 })).toContain("ℰi = 0,01 V");
+  // slider values persist across steps: r = 25 cm (outside the plates) in the B(r) step must not move the toroid
+  const tor = await page.evaluate(() => {
+    __qz.openFigure("f05Condensatore", 0); __qz.figGo(1);
+    const inp = document.querySelector('#figCtl input[data-k="r"]'); inp.value = 25; inp.dispatchEvent(new Event("input", { bubbles: true }));
+    __qz.figGo(3); const t = document.querySelector("#figSvg svg").textContent; __qz.figClose(); return t;
+  });
+  expect(tor).not.toContain("0,025"); expect(tor).toContain("ℰi = 0,01 V");
   // coaxial cable (slides pp. 139-143): R₂/R₁ = e → L/a = μ₀/2π = 2 × 10⁻⁷ H/m
   expect(await readFig(page, "f05Coassiale", null, 2, { k: Math.E })).toContain("L/a = 2 × 10⁻⁷ H/m");
   // solenoid (slides pp. 137-138): L by flux = L by energy, at two different settings
