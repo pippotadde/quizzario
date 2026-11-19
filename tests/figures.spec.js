@@ -801,6 +801,86 @@ test("f06 figures: E x B along propagation", async ({ page }, info) => {
   expect(errors).toEqual([]);
 });
 
+// Task 5 of f06: the six figures of sections 7-10 (energy and radiation) and their scene blocks.
+const F06B = ["f06Intensita", "f06Resistore", "f06Circuito", "f06Pressione", "f06Sferiche", "f06Dipolo"];
+const F06B_SEC = { f06Intensita: 6, f06Resistore: 7, f06Circuito: 7, f06Pressione: 8, f06Sferiche: 9, f06Dipolo: 9 };
+
+test("f06 figures 6-11 exist", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  for (const [id, ns] of await stepCounts(page, F06B)) {
+    expect(ns, id).not.toBe("missing");
+    for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(6); }
+  }
+  expect(await page.evaluate(() => __qz.FIGURES.f06Circuito.vars[0][2].map(o => o[0]))).toEqual(["I", "S"]);
+  expect(await page.evaluate(() => __qz.FIGURES.f06Sferiche.vars[0][2].map(o => o[0]))).toEqual(["P", "C", "S"]);
+  // registered after the first five, in the order of the course
+  expect(await page.evaluate(() => Object.keys(__qz.FIGURES).filter(k => k.startsWith("f06")))).toEqual([...F06A, ...F06B]);
+  // each figure has one scene block in the f06 chapter, in its section
+  const bad = await page.evaluate(([ids, SEC]) => {
+    const c = __qz.CO_BY.f06, out = [];
+    const heads = c.body.flatMap((b, k) => (b[0] === "h" ? [k] : []));
+    for (const id of ids) {
+      if (!c.scenes.includes(id)) out.push("not in scenes " + id);
+      const ks = c.body.flatMap((b, k) => (b[0] === "scene" && b[1] === id ? [k] : []));
+      if (ks.length !== 1) { out.push("not one block " + id); continue; }
+      const b = c.body[ks[0]];
+      __qz.openFigure(id, 0, { opt: b[3] || undefined, step: -1, hl: [], note: "" });
+      const n = __qz.FG.fg.steps.length; __qz.figClose();
+      if (!(b[2] >= 0 && b[2] < n)) out.push("step " + id + "#" + b[2]);
+      if (/[$<|]/.test(b[4])) out.push("caption with markup " + id);
+      const sec = heads.filter(h => h < ks[0]).length - 1;
+      if (sec !== SEC[id]) out.push(`${id} in section ${sec + 1}`);
+    }
+    return out;
+  }, [F06B, F06B_SEC]);
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+// Review Focus 2 (max vs average, β) and 4 (fall-off laws): values at known inputs.
+test("f06 figures 6-11: printed values follow the slides", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  // E0 = 10³ V/m: S max = ε₀cE₀², I = ½ε₀cE₀² (the average is half the maximum)
+  for (const step of [1, 2]) {
+    const t = await readFig(page, "f06Intensita", null, step, { E0: 1000 });
+    expect(t, "#" + step).toContain("S max = 2,65 × 10³ W/m²"); expect(t, "#" + step).toContain("I = 1,33 × 10³ W/m²");
+  }
+  const i2 = await readFig(page, "f06Intensita", null, 2, { E0: 2000 });
+  expect(i2).toContain("I = 5,31 × 10³ W/m²"); expect(i2).toContain("I × 4");
+  // resistor: S · 2πaℓ = VI
+  const r = await readFig(page, "f06Resistore", null, (await nSteps(page, "f06Resistore")) - 1, { V: 10, I: 2, a: 1, l: 1 });
+  expect(r).toContain("S · 2πaℓ = 20 W"); expect(r).toContain("VI = 20 W");
+  expect(await readFig(page, "f06Resistore", null, (await nSteps(page, "f06Resistore")) - 1, { V: 10, I: 0, a: 1, l: 1 })).toContain("S · 2πaℓ = 0 W");
+  // S points towards the axis on both sides of the resistor
+  const rs = await readFig(page, "f06Resistore", null, 2, {});
+  expect(rs).toContain("sopra: E +x, B +z, S −y (verso l'asse)"); expect(rs).toContain("sotto: E +x, B −z, S +y (verso l'asse)");
+  // circuit: between the wires E × B goes from the battery to the lamp
+  expect(await readFig(page, "f06Circuito", { c: "S" }, 1, {})).toContain("fra i fili: E −y, B −z, E × B verso +x");
+  // radiation pressure: I = 300 W/m² on A = 2 mm²
+  const pa = await readFig(page, "f06Pressione", null, 0, { I: 300, A: 2 }), pr = await readFig(page, "f06Pressione", null, 1, { I: 300, A: 2 });
+  expect(pa).toContain("Pr = 1 × 10⁻⁶ Pa"); expect(pa).toContain("F = 2 × 10⁻¹² N");
+  expect(pr).toContain("Pr = 2 × 10⁻⁶ Pa"); expect(pr).toContain("F = 4 × 10⁻¹² N");
+  expect(await readFig(page, "f06Pressione", null, 2, { b: 1, I: 300, A: 2 })).toContain("Pr = 1 × 10⁻⁶ Pa");
+  expect(await readFig(page, "f06Pressione", null, 2, { b: 2, I: 300, A: 2 })).toContain("Pr = 2 × 10⁻⁶ Pa");
+  const laser = await readFig(page, "f06Pressione", null, 3, { W: 0.6, A: 2 });
+  for (const s of ["I = W/A = 300 W/m²", "Pr = 2 × 10⁻⁶ Pa", "F = 4 × 10⁻¹² N"]) expect(laser).toContain(s);
+  // fall-off laws from r₀ to 2r₀: amplitude and intensity not mixed
+  const fall = { S: ["ampiezza × 1/2", "intensità × 1/4"], C: ["ampiezza × 1/√2", "intensità × 1/2"], P: ["ampiezza × 1", "intensità × 1"] };
+  for (const [w, [a, i]] of Object.entries(fall)) {
+    const t = await readFig(page, "f06Sferiche", { w }, 1, { r: 2 });
+    expect(t, w).toContain(a); expect(t, w).toContain(i);
+  }
+  expect(await readFig(page, "f06Sferiche", { w: "P" }, 1, { r: 2 })).not.toContain("1/");
+  expect(await readFig(page, "f06Sferiche", { w: "S" }, 1, { r: 1 })).toContain("ampiezza × 1");
+  // dipole: I ∝ sin²θ, P ∝ ω⁴
+  expect(await readFig(page, "f06Dipolo", null, 2, { th: 30 })).toContain("sin²θ = 0,25");
+  expect(await readFig(page, "f06Dipolo", null, 2, { th: 0 })).toContain("sin²θ = 0");
+  expect(await readFig(page, "f06Dipolo", null, 3, { w: 2 })).toContain("potenza × 16");
+  expect(errors).toEqual([]);
+});
+
 // Every Fisica 2 SCLINK opens an existing figure, a valid variant and step, with its note; every verified F3-F8
 // quiz is either linked or listed in SCTODO (Reti's own check is in scenes.spec.js).
 test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
@@ -840,7 +920,7 @@ for (const scheme of ["light", "dark"]) test(`figures screenshots (${scheme})`, 
   test.skip(!process.env.SHOTS || info.project.name !== "phone", "only with SHOTS=1, on the phone");
   const DIR = process.env.SHOTS_DIR || "test-results/shots";
   const errors = await openFisica2(page, { colorScheme: scheme });
-  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A, ...F04B, ...F05A, ...F05B, ...F06A]) {
+  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A, ...F04B, ...F05A, ...F05B, ...F06A, ...F06B]) {
     const opts = await page.evaluate(id => { const v = __qz.FIGURES[id].vars; return v ? v[0][2].map(o => ({ [v[0][0]]: o[0] })) : [null]; }, id);
     for (const opt of opts) {
       await page.evaluate(([id, opt]) => __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null), [id, opt]);
