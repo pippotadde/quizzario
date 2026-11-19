@@ -3,6 +3,7 @@ import { F03A } from "./f03a";
 import { F03B } from "./f03b";
 import { F04A } from "./f04a";
 import { F04B } from "./f04b";
+import { F05A } from "./f05a";
 // Registry of the Fisica 2 figures, in the order of the course.
 
-export const FIGURES: Record<string, FigDef> = { ...F03A, ...F03B, ...F04A, ...F04B };
+export const FIGURES: Record<string, FigDef> = { ...F03A, ...F03B, ...F04A, ...F04B, ...F05A };

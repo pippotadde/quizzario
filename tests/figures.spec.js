@@ -502,6 +502,112 @@ test("f04 figures 7-12: directions follow the right-hand rule", async ({ page },
   expect(errors).toEqual([]);
 });
 
+// Task 4 of f05: the six figures of sections 2-5 (induction) and their scene blocks.
+const F05A = ["f05Barra", "f05SegnoFem", "f05Lenz", "f05CampoIndotto", "f05Alternatore", "f05Felici"];
+const F05_SEC = { f05Barra: 1, f05SegnoFem: 1, f05Lenz: 2, f05CampoIndotto: 3, f05Alternatore: 4, f05Felici: 4 };
+
+test("f05 figures 1-6 exist", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  for (const [id, ns] of await stepCounts(page, F05A)) {
+    expect(ns, id).not.toBe("missing");
+    for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(6); }
+  }
+  expect(await page.evaluate(() => __qz.FIGURES.f05Lenz.vars[0][2].map(o => o[0]))).toEqual(["N", "S"]);
+  // registered after the f04 figures, in the order of the course
+  expect(await page.evaluate(() => Object.keys(__qz.FIGURES).filter(k => k.startsWith("f05")))).toEqual(F05A);
+  // each figure has one scene block in the f05 chapter, in its section
+  const bad = await page.evaluate(([ids, SEC]) => {
+    const c = __qz.CO_BY.f05, out = [];
+    const heads = c.body.flatMap((b, k) => (b[0] === "h" ? [k] : []));
+    for (const id of ids) {
+      if (!c.scenes.includes(id)) out.push("not in scenes " + id);
+      const ks = c.body.flatMap((b, k) => (b[0] === "scene" && b[1] === id ? [k] : []));
+      if (ks.length !== 1) { out.push("not one block " + id); continue; }
+      const b = c.body[ks[0]];
+      __qz.openFigure(id, 0, { opt: b[3] || undefined, step: -1, hl: [], note: "" });
+      const n = __qz.FG.fg.steps.length; __qz.figClose();
+      if (!(b[2] >= 0 && b[2] < n)) out.push("step " + id + "#" + b[2]);
+      if (/[$<|]/.test(b[4])) out.push("caption with markup " + id);
+      const sec = heads.filter(h => h < ks[0]).length - 1;
+      if (sec !== SEC[id]) out.push(`${id} in section ${sec + 1}`);
+    }
+    return out;
+  }, [F05A, F05_SEC]);
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("f05 figures 1-6: printed values follow the slides", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  // moving bar (slide p. 36): w = 0,1 m, B = 1 T, v = 1 m/s, R = 1 Ω → |ℰ| = 0,1 V, |I| = 0,1 A, F = 0,01 N, 𝒫 = 0,01 W
+  const bar = await readFig(page, "f05Barra", null, 3, { v: 1, B: 1, w: 0.1, R: 1 });
+  for (const s of ["0,1 V", "0,1 A", "0,01 N", "0,01 W"]) expect(bar).toContain(s);
+  // field induced by a long solenoid (§4): R = 1 m, dB/dt = 1 T/s → r/2 · dB/dt inside, R²/2r · dB/dt outside
+  expect(await readFig(page, "f05CampoIndotto", null, 3, { R: 1, db: 1, r: 0.5 })).toContain("E = 0,25 V/m");
+  expect(await readFig(page, "f05CampoIndotto", null, 3, { R: 1, db: 1, r: 2 })).toContain("E = 0,25 V/m");
+  expect(await readFig(page, "f05CampoIndotto", null, 1, { R: 1, db: 1, r: 0.5 })).toContain("E = 0,25 V/m");
+  expect(await readFig(page, "f05CampoIndotto", null, 2, { R: 1, db: 1, r: 2 })).toContain("E = 0,25 V/m");
+  // alternator (slides pp. 70-76): ℰmax = BSω
+  expect(await readFig(page, "f05Alternatore", null, 1, { B: 1, S: 0.01, w: 100 })).toContain("ℰmax = 1 V");
+  expect(await readFig(page, "f05Alternatore", null, 1, { B: 1, S: 0.01, w: 200 })).toContain("ℰmax = 2 V");
+  // Felici, Palmieri's coil (slide p. 77): N = 3000, Σ = 0,04 m², R = 1000 Ω, B = 0,4 × 10⁻⁴ T → the same q at any flip time
+  const fast = await readFig(page, "f05Felici", null, 1, { tau: 0.2 }), slow = await readFig(page, "f05Felici", null, 1, { tau: 1.5 });
+  expect(fast).toContain("q = 9,6 × 10⁻⁶ C"); expect(slow).toContain("q = 9,6 × 10⁻⁶ C");
+  const imax = t => (t.match(/Imax = ([^A]+) A/) || [])[1];
+  expect(imax(fast)).toBeTruthy(); expect(imax(fast)).not.toBe(imax(slow));
+  expect(errors).toEqual([]);
+});
+
+// Review Focus 1: in every case the induced current opposes the change of flux (Lenz).
+test("f05 figures: induced current opposes the change", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  // magnet and loop, sense seen from the magnet (summary table of slide p. 27)
+  const sense = t => (t.match(/corrente: (antioraria|oraria|nessuna)/) || [])[1];
+  const lenz = {};
+  for (const polo of ["N", "S"]) for (const m of [1, 0, -1]) {
+    const t = await readFig(page, "f05Lenz", { polo }, 1, { m });
+    lenz[polo + m] = sense(t);
+    if (m === 1) expect(t).toContain("B₂ opposto a B₁");
+    if (m === -1) expect(t).toContain("B₂ concorde con B₁");
+  }
+  expect(lenz).toEqual({ N1: "antioraria", N0: "nessuna", "N-1": "oraria", S1: "oraria", S0: "nessuna", "S-1": "antioraria" });
+  for (const polo of ["N", "S"]) {
+    const n = await page.evaluate(() => { __qz.openFigure("f05Lenz", 0, { opt: { polo: "N" }, step: -1, hl: [], note: "" }); const n = __qz.FG.fg.steps.length; __qz.figClose(); return n; });
+    expect(await readFig(page, "f05Lenz", { polo }, n - 1, {})).toContain("violerebbe l'energia");
+  }
+  // moving bar: v and −v give opposite senses, the force is always opposite to v
+  const bs = t => (t.match(/I in senso (antiorario|orario)/) || [])[1];
+  expect(bs(await readFig(page, "f05Barra", null, 2, { v: 1 }))).toBe("orario");
+  expect(bs(await readFig(page, "f05Barra", null, 2, { v: -1 }))).toBe("antiorario");
+  const fx = (id, step, vals) => page.evaluate(([id, step, vals]) => {
+    __qz.openFigure(id, 0); __qz.figGo(step);
+    for (const [k, v] of Object.entries(vals)) { const inp = document.querySelector(`#figCtl input[data-k="${k}"]`); inp.value = v; inp.dispatchEvent(new Event("input", { bubbles: true })); }
+    const r = [...document.querySelectorAll("#figSvg [data-f] line")].map(l => Math.sign((+l.getAttribute("x2")) - (+l.getAttribute("x1"))));
+    __qz.figClose(); return r;
+  }, [id, step, vals]);
+  for (const v of [2, 1, -1, -2]) expect(await fx("f05Barra", 2, { v }), "v = " + v).toEqual([-Math.sign(v)]);
+  expect(await fx("f05Barra", 2, { v: 0 })).toEqual([]);
+  // sign of the emf: flux growing → ℰ < 0, opposite sense; B reversed → opposite current
+  const sf = {};
+  for (const b of [1, -1]) for (const d of [1, -1]) {
+    const t = await readFig(page, "f05SegnoFem", null, 3, { b, d });
+    expect(t).toContain(d > 0 ? "ℰ < 0" : "ℰ > 0");
+    expect(t).toContain(d > 0 ? "B₂ opposto a B" : "B₂ concorde con B");
+    sf[`${b},${d}`] = bs(t);
+  }
+  expect(sf).toEqual({ "1,1": "orario", "1,-1": "antiorario", "-1,1": "antiorario", "-1,-1": "orario" });
+  // solenoid with B out of the page: B growing → E clockwise, B falling → anticlockwise
+  const es = t => (t.match(/E in senso (antiorario|orario)/) || [])[1];
+  for (const step of [0, 1, 2]) {
+    expect(es(await readFig(page, "f05CampoIndotto", null, step, { db: 1 }))).toBe("orario");
+    expect(es(await readFig(page, "f05CampoIndotto", null, step, { db: -1 }))).toBe("antiorario");
+  }
+  expect(errors).toEqual([]);
+});
+
 // Every Fisica 2 SCLINK opens an existing figure, a valid variant and step, with its note; every verified F3-F6
 // quiz is either linked or listed in SCTODO (Reti's own check is in scenes.spec.js).
 test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
@@ -536,12 +642,12 @@ test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
   expect(errors).toEqual([]);
 });
 
-// Screenshots of every step of the f03 and f04 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
+// Screenshots of every step of the f03, f04 and f05 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
 for (const scheme of ["light", "dark"]) test(`figures screenshots (${scheme})`, async ({ page }, info) => {
   test.skip(!process.env.SHOTS || info.project.name !== "phone", "only with SHOTS=1, on the phone");
   const DIR = process.env.SHOTS_DIR || "test-results/shots";
   const errors = await openFisica2(page, { colorScheme: scheme });
-  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A, ...F04B]) {
+  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A, ...F04B, ...F05A]) {
     const opts = await page.evaluate(id => { const v = __qz.FIGURES[id].vars; return v ? v[0][2].map(o => ({ [v[0][0]]: o[0] })) : [null]; }, id);
     for (const opt of opts) {
       await page.evaluate(([id, opt]) => __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null), [id, opt]);
