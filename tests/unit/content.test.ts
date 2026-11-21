@@ -147,6 +147,21 @@ describe("fisica2", () => {
     expect(MOODLE.filter((q) => q.v === 2).map((q) => q.n)).toEqual([]);
   });
 
+  const F01 = C.course.find((c) => c.id === "f01") as Chapter;
+  const F02 = C.course.find((c) => c.id === "f02") as Chapter;
+  const BASICS = C.quiz.filter((q) => q.t === "F1" || q.t === "F2");
+
+  test("every non-dup F1/F2 quiz has been checked (v 0 or 1)", () => {
+    expect(BASICS.filter((q) => q.dup === null && q.v === 2).map((q) => q.n)).toEqual([]);
+  });
+
+  test("every verified F1/F2 quiz has a section tag of its chapter", () => {
+    const bad = BASICS.filter((q) => q.v !== 2 && !((q.t === "F1" ? F01 : F02).maps ?? []).includes(q.mp ?? "")).map(
+      (q) => `${q.n} ${q.mp}`,
+    );
+    expect(bad).toEqual([]);
+  });
+
   const F03 = C.course.find((c) => c.id === "f03") as Chapter;
   const ELECTRO = C.quiz.filter((q) => q.t === "F3" || q.t === "F4");
 
