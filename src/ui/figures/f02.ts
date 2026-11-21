@@ -267,16 +267,12 @@ function wheel(d: number, a: number): string {
 }
 /** The fluid as seen by the wheel: the field at four points around it minus the field at its centre. */
 function relFlow(c: string, d: number): string {
+  // sample points at 0,3 from the centre: with d ≥ 0,5 they never reach the z axis, where fields 2 and 3 are not defined
   const f = WF[c], [c0x, c0y] = f(d, 0), [cx, cy] = [WO[0] + WU * d, WO[1]];
-  let s = "";
-  for (let k = 0; k < 4; k++) {
-    const t = k * Math.PI / 2, px = d + 0.5 * Math.cos(t), py = 0.5 * Math.sin(t), [fx, fy] = f(px, py);
-    const rx = fx - c0x, ry = fy - c0y, e = Math.hypot(rx, ry);
-    if (e < 1e-9) continue;
-    const L = Math.min(22, 40 * e);
-    s += vec(cx + 25 * Math.cos(t), cy - 25 * Math.sin(t), L * rx / e, -L * ry / e, "ph-hl ph-thick");
-  }
-  return s;
+  const rel: Pt[] = [0, 1, 2, 3].map(k => { const t = k * Math.PI / 2, [fx, fy] = f(d + 0.3 * Math.cos(t), 0.3 * Math.sin(t)); return [fx - c0x, fy - c0y]; });
+  // one scale for the four arrows (longest at most 22 px), so that their imbalance, the turn of the wheel, stays visible
+  const m = Math.max(...rel.map(([x, y]) => Math.hypot(x, y))), k = m > 0 ? Math.min(66, 22 / m) : 0;
+  return rel.map(([rx, ry], i) => vec(cx + 25 * Math.cos(i * Math.PI / 2), cy - 25 * Math.sin(i * Math.PI / 2), k * rx, -k * ry, "ph-hl ph-thick")).join("");
 }
 function wheelField(c: string, d: number): string {
   return ln(8, WO[1], 352, WO[1], "ph-mut ph-dash") + ln(WO[0], 8, WO[0], 244, "ph-mut ph-dash") +
@@ -289,7 +285,7 @@ function paletta(o: SceneOpt): FigStep[] {
   const c = String(o.c), f = WF[c];
   const verdict: Record<string, string> = {
     "1": "macro = micro: gira il campo e gira la ruota", "2": "macro ≠ micro: il campo gira, la ruota al contrario",
-    "3": "macro ≠ 0, micro = 0: la ruota è ferma", "4": "linee dritte, eppure la ruota gira",
+    "3": "macro ≠ 0, micro = 0: la ruota è ferma", "4": "nessun giro delle linee: ∮ = rotore × area",
   };
   return [
     {
@@ -316,7 +312,7 @@ function paletta(o: SceneOpt): FigStep[] {
     {
       title: "Macro e micro",
       ctl: [ctlD],
-      text: "Il cerchio gira intorno all'asse z e passa per la ruota: la sua **circuitazione**, in senso antiorario, misura il giro «macro»; il rotore nel punto della ruota misura quello «micro».|Campo 1: vanno d'accordo. Campo 2: il campo gira in senso antiorario, la ruota in senso orario. Campo 3: la ruota è ferma ovunque, ma la circuitazione è **2π** per ogni raggio. Campo 4: linee dritte, eppure la ruota gira. Slide 2 pp. 16–20.",
+      text: "Il cerchio gira intorno all'asse z e passa per la ruota. Nei campi 1–3 le linee girano intorno all'asse, e la **circuitazione** in senso antiorario misura questo giro «macro»; il rotore nel punto della ruota misura il giro «micro».|Campo 1: vanno d'accordo. Campo 2: il campo gira in senso antiorario, la ruota in senso orario. Campo 3: la ruota è ferma ovunque, ma la circuitazione è **2π** per ogni raggio.|Campo 4: le linee sono dritte, **nessuna rotazione macroscopica**, eppure la ruota gira. La circuitazione −πd² non è un giro delle linee: è il rotore per l'area del cerchio, −1 × πd² (Stokes). Slide 2 pp. 16–20.",
       draw: v => {
         const k = curlZ(f, v.d, 0), g = circleCirc(f, v.d), R = WU * v.d;
         let s = wheelField(c, v.d) + circ(WO[0], WO[1], R, "ph-ink");
@@ -464,7 +460,7 @@ function sides(x: number, y: number, D: number): { a: Pt; b: Pt; c: number }[] {
 const sgnCls = (x: number): string => x > 5e-4 ? "ph-pos" : x < -5e-4 ? "ph-neg" : "ph-ink";
 function square(v: Record<string, number>, colour: boolean): string {
   // no field arrow on the square and on the labels of its sides
-  let s = grid(SO, SU, SF, 9, (x, y) => Math.abs(x - v.x) < v.D / 2 + 1 && Math.abs(y - v.y) < v.D / 2 + 0.4);
+  let s = grid(SO, SU, SF, 9, (x, y) => Math.abs(x - v.x) < v.D / 2 + 1.3 && Math.abs(y - v.y) < v.D / 2 + 0.4);
   const sd = sides(v.x, v.y, v.D), [cx, cy] = ss(v.x, v.y);
   sd.forEach((q, i) => {
     const [ax, ay] = ss(...q.a), [bx, by] = ss(...q.b), mx = (ax + bx) / 2, my = (ay + by) / 2;
@@ -574,7 +570,7 @@ function stokes(o: SceneOpt): FigStep[] {
         return square(v, true) +
           tx(10, 266, "lati 1 e 3: " + plus(n3, [sd[0].c, sd[2].c]) + " = " + n3(sd[0].c + sd[2].c), "ph-ink ph-b", "start", 12) +
           tx(10, 286, "lati 2 e 4: " + plus(n3, [sd[1].c, sd[3].c]) + " = " + n3(sd[1].c + sd[3].c), "ph-ink ph-b", "start", 12) +
-          tx(10, 304, "su 3 e 4 si va contro gli assi: segno meno", "ph-mut", "start", 11); },
+          tx(10, 304, "lato 3: −Cx(3) Δx = −(" + n3(SF(...sd[2].a)[0]) + ") × " + n3(v.D) + " = " + n3(sd[2].c), "ph-mut", "start", 11); },
     },
     {
       title: "Circuitazione = rotore × area",

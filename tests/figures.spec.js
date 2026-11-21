@@ -995,8 +995,8 @@ test("f01 figures: printed values follow the slides", async ({ page }, info) => 
 
 // Task 4 of f01-f02: the six figures of chapter f02 and their scene blocks.
 const F02 = ["f02Prodotti", "f02Gradiente", "f02Paletta", "f02Cubetto", "f02Stokes", "f02Percorsi"];
-// section of each scene block (0 = first section), by id or by id/variant (f02Stokes: both variants in §7)
-const F02_SEC = { f02Prodotti: 0, f02Gradiente: 2, f02Paletta: 3, f02Cubetto: 5, "f02Stokes/Q": 6, "f02Stokes/T": 6, f02Percorsi: 7 };
+// section of each scene block (0 = first section), by id or by id/variant (f02Stokes: the square in §7, the surface by «Additività» in §8)
+const F02_SEC = { f02Prodotti: 0, f02Gradiente: 2, f02Paletta: 3, f02Cubetto: 5, "f02Stokes/Q": 6, "f02Stokes/T": 7, f02Percorsi: 7 };
 const F02_VARS = { f02Prodotti: "o:ab ba", f02Paletta: "c:1 2 3 4", f02Cubetto: "e:1 2", f02Stokes: "v:Q T", f02Percorsi: "c:C N" };
 /** A printed number not followed by more digits: «= 0» must not pass for «= 0,5» (a comma before a space is punctuation). */
 const exact = (pre, x) => new RegExp(pre.replace(/[()|·×∮∫∇]/g, m => "\\" + m) + " = " + x + "(?!\\d|,\\d)");
