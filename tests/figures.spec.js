@@ -993,6 +993,106 @@ test("f01 figures: printed values follow the slides", async ({ page }, info) => 
   expect(errors).toEqual([]);
 });
 
+// Task 4 of f01-f02: the six figures of chapter f02 and their scene blocks.
+const F02 = ["f02Prodotti", "f02Gradiente", "f02Paletta", "f02Cubetto", "f02Stokes", "f02Percorsi"];
+// section of each scene block (0 = first section), by id or by id/variant (f02Stokes: both variants in §7)
+const F02_SEC = { f02Prodotti: 0, f02Gradiente: 2, f02Paletta: 3, f02Cubetto: 5, "f02Stokes/Q": 6, "f02Stokes/T": 6, f02Percorsi: 7 };
+const F02_VARS = { f02Prodotti: "o:ab ba", f02Paletta: "c:1 2 3 4", f02Cubetto: "e:1 2", f02Stokes: "v:Q T", f02Percorsi: "c:C N" };
+/** A printed number not followed by more digits: «= 0» must not pass for «= 0,5» (a comma before a space is punctuation). */
+const exact = (pre, x) => new RegExp(pre.replace(/[()|·×∮∫∇]/g, m => "\\" + m) + " = " + x + "(?!\\d|,\\d)");
+
+test("f02 figures exist", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  for (const [id, ns] of await stepCounts(page, F02)) {
+    expect(ns, id).not.toBe("missing");
+    for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(5); }
+  }
+  for (const [id, s] of Object.entries(F02_VARS))
+    expect(await page.evaluate(id => __qz.FIGURES[id].vars.map(([k, , o]) => k + ":" + o.map(e => e[0]).join(" ")).join(), id), id).toEqual(s);
+  // registered right after the f01 figures
+  expect(await page.evaluate(() => Object.keys(__qz.FIGURES).slice(5, 11))).toEqual(F02);
+  const bad = await page.evaluate(([ids, SEC]) => {
+    const c = __qz.CO_BY.f02, out = [], seen = {};
+    const heads = c.body.flatMap((b, k) => (b[0] === "h" ? [k] : []));
+    for (const id of ids) if (!c.scenes.includes(id)) out.push("not in scenes " + id);
+    c.body.forEach((b, k) => {
+      if (b[0] !== "scene") return;
+      const id = b[1], f = __qz.FIGURES[id];
+      if (!f) { out.push("unknown figure " + id); return; }
+      const v = id === "f02Stokes" ? f.vars[0][0] : null;
+      const key = v ? `${id}/${(b[3] && b[3][v]) || f.def[v]}` : id;
+      seen[key] = (seen[key] || 0) + 1;
+      __qz.openFigure(id, 0, { opt: b[3] || undefined, step: -1, hl: [], note: "" });
+      const n = __qz.FG.fg.steps.length; __qz.figClose();
+      if (!(b[2] >= 0 && b[2] < n)) out.push("step " + key + "#" + b[2]);
+      if (/[$<|]/.test(b[4])) out.push("caption with markup " + key);
+      if (!/slide 2 pp?\. \d/.test(b[4])) out.push("caption without slide page " + key);
+      const sec = heads.filter(h => h < k).length - 1;
+      if (sec !== SEC[key]) out.push(`${key} in section ${sec + 1}`);
+    });
+    for (const key of Object.keys(SEC)) if (seen[key] !== 1) out.push(`${seen[key] || 0} blocks for ${key}`);
+    return out;
+  }, [F02, F02_SEC]);
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("f02 figures: printed values follow the slides", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  // products, |a| = |b| = 1: a · b = cos θ, |a × b| = sin θ; swapping the factors flips the cross product only
+  expect(await readFig(page, "f02Prodotti", null, 0, { th: 90 })).toMatch(exact("a · b", 0));
+  expect(await readFig(page, "f02Prodotti", null, 0, { th: 60 })).toMatch(exact("a · b", "0,5"));
+  expect(await readFig(page, "f02Prodotti", null, 0, { th: 120 })).toMatch(exact("a · b", "−0,5"));
+  expect(await readFig(page, "f02Prodotti", null, 1, { th: 0 })).toMatch(exact("a × b", 0));
+  expect(await readFig(page, "f02Prodotti", null, 1, { th: 90 })).toMatch(exact("|a × b|", 1));
+  const ab = await readFig(page, "f02Prodotti", { o: "ab" }, 2, { th: 60 }), ba = await readFig(page, "f02Prodotti", { o: "ba" }, 2, { th: 60 });
+  expect(ab).toContain("a × b uscente"); expect(ab).not.toContain("entrante");
+  expect(ba).toContain("b × a entrante"); expect(ba).not.toContain("uscente");
+  for (const t of [ab, ba]) expect(t).toMatch(exact("a · b", "0,5"));
+  // gradient of T = x² + y² at P = (1, 1) (default; steps 3-4 move only ΔR), ΔR of length 0,5: ΔT = ∇T · ΔR + |ΔR|²
+  const gr = await readFig(page, "f02Gradiente", null, 2, { phi: 45, L: 0.5 });
+  expect(gr).toMatch(exact("∇T · ΔR", "1,41")); expect(gr).toMatch(exact("ΔT", "1,66"));
+  expect(await readFig(page, "f02Gradiente", null, 3, { phi: 135, L: 0.5 })).toMatch(exact("∇T · ΔR", 0));
+  expect(await readFig(page, "f02Gradiente", null, 1, { x: 1, y: 1 })).toContain("∇T = (2; 2)");
+  // the four fields of slide 2 pp. 16–20 (Review Focus 2), paddle wheel at (d; 0)
+  const pal = (c, step, d) => readFig(page, "f02Paletta", { c }, step, { d });
+  expect(await pal("1", 1, 1)).toMatch(exact("rotore", 2));
+  expect(await pal("1", 1, 2)).toMatch(exact("rotore", 2));
+  expect(await pal("2", 1, 1)).toMatch(exact("rotore", "−1"));
+  expect(await pal("2", 1, 0.5)).toMatch(exact("rotore", "−8"));
+  for (const d of [0.5, 1.5]) {
+    const t = await pal("3", 2, d);
+    expect(t).toMatch(exact("rotore", 0)); expect(t).toContain("circuitazione = 2π");
+  }
+  expect(await pal("4", 1, 1)).toMatch(exact("rotore", "−1"));
+  expect(await pal("4", 1, 2)).toMatch(exact("rotore", "−1"));
+  expect(await pal("1", 2, 1)).toContain("circuitazione = 2π");
+  expect(await pal("4", 2, 1)).toContain("circuitazione = −π");
+  // divergence on the cube: example 1 → 7, example 2 → 6x + 4
+  const cub = async (e, x, y) => readFig(page, "f02Cubetto", { e }, (await nSteps(page, "f02Cubetto", { e })) - 1, { x, y });
+  expect(await cub("1", 1, 1)).toMatch(exact("div", 7));
+  expect(await cub("1", -1, 0)).toMatch(exact("div", 7));
+  expect(await cub("2", 1, 1)).toMatch(exact("div", 10));
+  expect(await cub("2", 0, 1)).toMatch(exact("div", 4));
+  expect(await readFig(page, "f02Cubetto", { e: "2" }, 0, { x: 1, y: 1 })).toContain("1 e 2: 6");
+  // Stokes: square in C = (−y, x, 0), circulation = curl × area
+  expect(await readFig(page, "f02Stokes", { v: "Q" }, 2, { x: 1, y: 0.5, D: 1 })).toMatch(exact("∮ C · ds", 2));
+  expect(await readFig(page, "f02Stokes", { v: "Q" }, 2, { x: 1, y: 0.5, D: 0.5 })).toMatch(exact("∮ C · ds", "0,5"));
+  for (const n of [1, 3]) expect(await readFig(page, "f02Stokes", { v: "T" }, 2, { n })).toMatch(exact("∮ bordo", 6));
+  // paths from 1 to 2: equal for the conservative field, different for the other one
+  const ints = t => [/∫ lungo a = (−?[\d,]+)/.exec(t)[1], /∫ lungo b = (−?[\d,]+)/.exec(t)[1]];
+  const pc = ints(await readFig(page, "f02Percorsi", { c: "C" }, 1, { h: 1 })), pn = ints(await readFig(page, "f02Percorsi", { c: "N" }, 1, { h: 1 }));
+  expect(pc).toEqual(["0,5", "0,5"]);
+  expect(pn).toEqual(["3", "−1"]);
+  expect(ints(await readFig(page, "f02Percorsi", { c: "C" }, 1, { h: 2 }))).toEqual(["0,5", "0,5"]);
+  expect(ints(await readFig(page, "f02Percorsi", { c: "N" }, 1, { h: 0 }))).toEqual(["−1", "−1"]);
+  expect(await readFig(page, "f02Percorsi", { c: "N" }, 2, { h: 1 })).toMatch(exact("∫ a − ∫ b", 4));
+  expect(await readFig(page, "f02Percorsi", { c: "C" }, 2, { h: 1 })).toMatch(exact("∫ a − ∫ b", 0));
+  expect(errors).toEqual([]);
+});
+
 // Every Fisica 2 SCLINK opens an existing figure, a valid variant and step, with its note; every verified F3-F9
 // quiz is either linked or listed in SCTODO (Reti's own check is in scenes.spec.js).
 test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
@@ -1027,12 +1127,12 @@ test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
   expect(errors).toEqual([]);
 });
 
-// Screenshots of every step of the f01 and f03-f06 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
+// Screenshots of every step of the f01-f06 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
 for (const scheme of ["light", "dark"]) test(`figures screenshots (${scheme})`, async ({ page }, info) => {
   test.skip(!process.env.SHOTS || info.project.name !== "phone", "only with SHOTS=1, on the phone");
   const DIR = process.env.SHOTS_DIR || "test-results/shots";
   const errors = await openFisica2(page, { colorScheme: scheme });
-  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F01, ...F03, ...F04A, ...F04B, ...F05A, ...F05B, ...F06A, ...F06B]) {
+  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F01, ...F02, ...F03, ...F04A, ...F04B, ...F05A, ...F05B, ...F06A, ...F06B]) {
     const opts = await page.evaluate(id => { const v = __qz.FIGURES[id].vars; return v ? v[0][2].map(o => ({ [v[0][0]]: o[0] })) : [null]; }, id);
     for (const opt of opts) {
       await page.evaluate(([id, opt]) => __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null), [id, opt]);
