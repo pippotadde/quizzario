@@ -126,7 +126,7 @@ describe("fisica2", () => {
   const RAW: Quiz[] = JSON.parse(FISICA2_QUIZ_RAW);
 
   test("course chapters so far, topics F1–F9", () => {
-    expect(C.course.map((c) => c.id)).toEqual(["f01", "f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
+    expect(C.course.map((c) => c.id)).toEqual(["f01", "f02", "kF02", "f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
     expect(Object.keys(C.topics)).toEqual(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]);
   });
 
@@ -210,6 +210,32 @@ describe("fisica2", () => {
     const boxed = formulas.filter((f) => f.includes(box));
     expect(boxed.length).toBeGreaterThanOrEqual(1);
     expect(boxed.some((f) => half.some((h) => f.includes(h)))).toBe(true);
+  });
+
+  // Slide 2 pp. 13–20: the worked examples keep their results (hand-checked). The imported chapter holds MathML.
+  test("f02 slide examples are written with their results", () => {
+    const F02 = C.course.find((c) => c.id === "f02") as Chapter | undefined;
+    expect(F02).toBeTruthy();
+    const strings = (v: unknown): string[] => (typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(strings) : []);
+    const section = (tag: string) => {
+      const i = F02!.sec![tag];
+      expect(F02!.body[i][0]).toBe("h");
+      let j = i + 1;
+      while (j < F02!.body.length && F02!.body[j][0] !== "h") j++;
+      return strings(F02!.body.slice(i, j)).join("\n");
+    };
+    const inner = (tex: string) => texToMathml(`$${tex}$`).replace(/^<math[^>]*><mrow>/, "").replace(/<\/mrow><\/math>$/, "");
+    const missing = (tag: string, texs: string[]) => { const s = section(tag); return texs.filter((t) => !s.includes(inner(t))); };
+    // example 1 (div 7, curl 0, laplacian 0) and example 2
+    expect(missing("f02-nabla", [
+      "\\nabla\\cdot\\mathbf h=7", "\\nabla\\cdot\\mathbf h=6x+4",
+      "\\nabla^2\\mathbf h=(6,\\ 0,\\ 2)",
+    ])).toEqual([]);
+    // the four fields of the paddle wheel, with the circulation 2π around the axis
+    expect(missing("f02-macro-micro", [
+      "\\nabla\\times\\mathbf C=(0,\\ 0,\\ 2)",
+      "\\nabla\\times\\mathbf C=\\mathbf 0", "\\nabla\\times\\mathbf C=(0,\\ 0,\\ -1)",
+    ])).toEqual([]);
   });
 
   test("a checked quiz has an explanation that names its source", () => {
