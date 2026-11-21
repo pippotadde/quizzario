@@ -228,7 +228,8 @@ describe("fisica2", () => {
     const missing = (tag: string, texs: string[]) => { const s = section(tag); return texs.filter((t) => !s.includes(inner(t))); };
     // example 1 (div 7, curl 0, laplacian 0) and example 2
     expect(missing("f02-nabla", [
-      "\\nabla\\cdot\\mathbf h=7", "\\nabla\\cdot\\mathbf h=6x+4",
+      "\\nabla\\cdot\\mathbf h=7", "\\nabla\\times\\mathbf h=(0,\\ 0,\\ 0)", "\\nabla^2\\mathbf h=(0,\\ 0,\\ 0)",
+      "\\nabla\\cdot\\mathbf h=6x+4",
       "\\nabla^2\\mathbf h=(6,\\ 0,\\ 2)",
     ])).toEqual([]);
     // the four fields of the paddle wheel, with the circulation 2π around the axis
