@@ -905,6 +905,91 @@ test("f06 figures 6-11: printed values follow the slides", async ({ page }, info
   expect(errors).toEqual([]);
 });
 
+// Task 3 of f01-f02: the five figures of chapter f01 and their scene blocks.
+const F01 = ["f01Campi", "f01Lorentz", "f01Linee", "f01Flusso", "f01Circuitazione"];
+// section of each scene block (0 = first section), by id or by id/variant (f01Campi: g in §1, E in §2)
+const F01_SEC = { "f01Campi/G": 0, "f01Campi/E": 1, f01Lorentz: 3, f01Linee: 4, f01Flusso: 5, f01Circuitazione: 6 };
+
+test("f01 figures exist", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  for (const [id, ns] of await stepCounts(page, F01)) {
+    expect(ns, id).not.toBe("missing");
+    for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(5); }
+  }
+  expect(await page.evaluate(() => __qz.FIGURES.f01Campi.vars[0][2].map(o => o[0]))).toEqual(["G", "E"]);
+  // registered first, before the f03 figures
+  expect(await page.evaluate(() => Object.keys(__qz.FIGURES).slice(0, 5))).toEqual(F01);
+  // one scene block per figure (per variant for f01Campi), each in its section
+  const bad = await page.evaluate(([ids, SEC]) => {
+    const c = __qz.CO_BY.f01, out = [], seen = {};
+    const heads = c.body.flatMap((b, k) => (b[0] === "h" ? [k] : []));
+    for (const id of ids) if (!c.scenes.includes(id)) out.push("not in scenes " + id);
+    c.body.forEach((b, k) => {
+      if (b[0] !== "scene") return;
+      const id = b[1], f = __qz.FIGURES[id];
+      if (!f) { out.push("unknown figure " + id); return; }
+      const v = id === "f01Campi" ? f.vars[0][0] : null;
+      const key = v ? `${id}/${(b[3] && b[3][v]) || f.def[v]}` : id;
+      seen[key] = (seen[key] || 0) + 1;
+      __qz.openFigure(id, 0, { opt: b[3] || undefined, step: -1, hl: [], note: "" });
+      const n = __qz.FG.fg.steps.length; __qz.figClose();
+      if (!(b[2] >= 0 && b[2] < n)) out.push("step " + key + "#" + b[2]);
+      if (/[$<|]/.test(b[4])) out.push("caption with markup " + key);
+      if (!/slide 1 pp?\. \d/.test(b[4])) out.push("caption without slide page " + key);
+      const sec = heads.filter(h => h < k).length - 1;
+      if (sec !== SEC[key]) out.push(`${key} in section ${sec + 1}`);
+    });
+    for (const key of Object.keys(SEC)) if (seen[key] !== 1) out.push(`${seen[key] || 0} blocks for ${key}`);
+    return out;
+  }, [F01, F01_SEC]);
+  expect(bad).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("f01 figures: printed values follow the slides", async ({ page }, info) => {
+  test.skip(info.project.name !== "pc", "data check");
+  const errors = await openFisica2(page);
+  // g(h) = GM_T/(R + h)², M_T = 5,97 × 10²⁴ kg, R = 6,37 × 10⁶ m (slider h in units of R)
+  for (const step of [0, 1]) {
+    expect(await readFig(page, "f01Campi", { c: "G" }, step, { h: 0 })).toContain("g = 9,8 m/s²");
+    expect(await readFig(page, "f01Campi", { c: "G" }, step, { h: 1 })).toContain("g = 2,45 m/s²");
+  }
+  // E of a point charge: out of Q > 0, into Q < 0; F = qE along E for q > 0, opposite for q < 0
+  expect(await readFig(page, "f01Campi", { c: "E" }, 0, { Q: 1 })).toContain("E esce da Q");
+  expect(await readFig(page, "f01Campi", { c: "E" }, 0, { Q: -1 })).toContain("E entra in Q");
+  const qe = (Q, q) => readFig(page, "f01Campi", { c: "E" }, 2, { Q, q });
+  expect(await qe(1, 1)).toContain("F nel verso di E"); expect(await qe(1, 1)).toContain("repulsione");
+  expect(await qe(1, -1)).toContain("F opposta a E"); expect(await qe(1, -1)).toContain("attrazione");
+  expect(await qe(-1, -1)).toContain("repulsione"); expect(await qe(-1, 1)).toContain("attrazione");
+  // F = q v × B (directions: 0 +x, 1 −x, 2 +y, 3 −y, 4 +z, 5 −z)
+  const lor = vals => readFig(page, "f01Lorentz", null, 1, vals);
+  expect(await lor({ q: 1, v: 0, B: 2 })).toContain("F lungo +z");
+  expect(await lor({ q: -1, v: 0, B: 2 })).toContain("F lungo −z");
+  expect(await lor({ q: 1, v: 0, B: 0 })).toContain("F = 0");
+  expect(await lor({ q: 1, v: 0, B: 1 })).toContain("F = 0");
+  expect(await lor({ q: 1, v: 2, B: 4 })).toContain("F lungo +x");
+  expect(await lor({ q: 1, v: 4, B: 0 })).toContain("F lungo +y");
+  expect(await lor({ q: 1, v: 2, B: 0 })).toContain("F lungo −z");
+  // flux through a closed curve: source > 0, sink < 0, uniform = 0, charge outside = 0
+  const flu = async f => readFig(page, "f01Flusso", { f }, (await nSteps(page, "f01Flusso", { f })) - 1, {});
+  const S = await flu("S"), P = await flu("P"), U = await flu("U"), O = await flu("F");
+  expect(S).toContain("> 0"); expect(S).not.toContain("< 0");
+  expect(P).toContain("< 0"); expect(P).not.toContain("> 0");
+  for (const t of [U, O]) { expect(t).toContain("Φ = 0"); expect(t).not.toContain("> 0"); expect(t).not.toContain("< 0"); }
+  // the source gives the same flux for any curve around it
+  const n1 = (await nSteps(page, "f01Flusso", { f: "S" })) - 1;
+  const fa = await readFig(page, "f01Flusso", { f: "S" }, n1, { a: 0.8 }), fb = await readFig(page, "f01Flusso", { f: "S" }, n1, { a: 1.3 });
+  expect(fa).toContain("Φ = 6,28 > 0"); expect(fb).toContain("Φ = 6,28 > 0");
+  // circulation: the vortex turns anticlockwise; the sign follows the direction of travel
+  const cir = async (f, d) => readFig(page, "f01Circuitazione", { f }, (await nSteps(page, "f01Circuitazione", { f })) - 1, { d });
+  const ca = await cir("V", 1), co = await cir("V", -1);
+  expect(ca).toContain("> 0"); expect(ca).toContain("antiorario"); expect(ca).not.toContain("< 0");
+  expect(co).toContain("< 0"); expect(co).not.toContain("> 0");
+  for (const d of [1, -1]) { const t = await cir("U", d); expect(t).toContain("Γ = 0"); expect(t).not.toContain("> 0"); expect(t).not.toContain("< 0"); }
+  expect(errors).toEqual([]);
+});
+
 // Every Fisica 2 SCLINK opens an existing figure, a valid variant and step, with its note; every verified F3-F9
 // quiz is either linked or listed in SCTODO (Reti's own check is in scenes.spec.js).
 test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
@@ -939,12 +1024,12 @@ test("Fisica 2 SCLINK targets are valid", async ({ page }, info) => {
   expect(errors).toEqual([]);
 });
 
-// Screenshots of every step of the f03-f06 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
+// Screenshots of every step of the f01 and f03-f06 figures on the phone, light and dark (SHOTS=1; SHOTS_IDS=a,b limits the figures).
 for (const scheme of ["light", "dark"]) test(`figures screenshots (${scheme})`, async ({ page }, info) => {
   test.skip(!process.env.SHOTS || info.project.name !== "phone", "only with SHOTS=1, on the phone");
   const DIR = process.env.SHOTS_DIR || "test-results/shots";
   const errors = await openFisica2(page, { colorScheme: scheme });
-  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F03, ...F04A, ...F04B, ...F05A, ...F05B, ...F06A, ...F06B]) {
+  for (const id of process.env.SHOTS_IDS ? process.env.SHOTS_IDS.split(",") : [...F01, ...F03, ...F04A, ...F04B, ...F05A, ...F05B, ...F06A, ...F06B]) {
     const opts = await page.evaluate(id => { const v = __qz.FIGURES[id].vars; return v ? v[0][2].map(o => ({ [v[0][0]]: o[0] })) : [null]; }, id);
     for (const opt of opts) {
       await page.evaluate(([id, opt]) => __qz.openFigure(id, 0, opt ? { opt, step: -1, hl: [], note: "" } : null), [id, opt]);
