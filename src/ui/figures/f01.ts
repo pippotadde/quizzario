@@ -3,19 +3,16 @@
 // Drawings follow slides 1 (pages cited in the captions) and the conventions of the chapter text.
 // Captions are plain text with Unicode symbols: figure files are not converted from LaTeX at build time.
 import type { SceneOpt } from "../../../shared/content-types";
-import type { FigCtl, FigDef, FigStep, FigVals } from "./types";
+import type { FigCtl, FigDef, FigStep } from "./types";
 import { arrow, charge, circ, fieldAt, fieldLines, head, ln, poly, probe, tx } from "./phys";
 import type { PointCharge } from "./phys";
-import { num } from "./f03a";
+import { num, vec } from "./f03a";
 
 type Pt = [number, number];
 type V3 = [number, number, number];
 const r1 = (x: number): number => Math.round(x * 10) / 10;
 /** Three significant digits with an Italian comma and a real minus sign. */
 const g3 = (x: number): string => Math.abs(x) < 1e-12 ? "0" : String(Number(x.toPrecision(3))).replace(".", ",").replace("-", "−");
-/** Arrow of length len from (x,y) along the unit direction (ux,uy); skipped when too short to see. */
-const dirArrow = (x: number, y: number, ux: number, uy: number, len: number, cls: string): string =>
-  len < 2 ? "" : arrow(x, y, x + ux * len, y + uy * len, cls);
 /** Sign word of a sum: «> 0», «< 0» or «= 0» (|x| < 0,005 counts as zero, as the printed value). */
 const signOf = (x: number): number => Math.abs(x) < 0.005 ? 0 : Math.sign(x);
 const ctlSign = (k: string, lab: string): FigCtl => [k, lab, -1, 1, 2, 1];
@@ -34,7 +31,7 @@ function earth(): string {
 /** The probe at height h on the right of the Earth, with its g pointing to the centre (length ∝ 1/(R + h)²). */
 function gProbe(h: number): string {
   const x = EX + ER * (1 + h);
-  return dirArrow(x, EY, -1, 0, 44 / (1 + h) ** 2, "ph-hl ph-thick") + probe(x, EY, "P") +
+  return vec(x, EY, -44 / (1 + h) ** 2, 0, "ph-hl ph-thick") + probe(x, EY, "P") +
     (h > 0 ? ln(EX + ER, EY + 16, x, EY + 16, "ph-mut") + tx((EX + ER + x) / 2, EY + 30, "h", "ph-mut ph-b", "middle", 11) : "");
 }
 const gLines = (h: number): string =>
@@ -45,10 +42,11 @@ const gLines = (h: number): string =>
 /** Field of a point charge q at the centre of the drawing (sign only), radial arrows on two rings. */
 function eRings(Q: number): string {
   let s = "";
-  for (const [r, len] of [[44, 30], [96, 9]] as Pt[]) for (let k = 0; k < 12; k++) {
+  // outer ring at twice the radius, arrows a quarter as long (1/r²)
+  for (const [r, len] of [[48, 32], [96, 8]] as Pt[]) for (let k = 0; k < 12; k++) {
     const a = Math.PI * k / 6 + Math.PI / 12, ux = Math.cos(a), uy = Math.sin(a);
     // the arrow starts at the point and points away from Q (Q > 0) or towards it (Q < 0)
-    s += dirArrow(EX + r * ux, EY + r * uy, Q * ux, Q * uy, len, "ph-hl");
+    s += vec(EX + r * ux, EY + r * uy, Q * len * ux, Q * len * uy, "ph-hl");
   }
   return s + charge(EX, EY, Q) + tx(EX + 14, EY - 12, "Q", "ph-ink ph-b", "start", 12);
 }
@@ -69,8 +67,8 @@ function campi(o: SceneOpt): FigStep[] {
       {
         title: "E cala come 1/r²",
         ctl: [ctlSign("Q", "segno di Q (−1 o +1)")],
-        text: "Il modulo **E = KQ/r²** (con Q in valore assoluto) cala con il quadrato della distanza: sul cerchio esterno, a distanza circa doppia, le frecce sono **quattro volte** più corte.|È la stessa legge della gravità. La differenza è il segno: g entra sempre, E esce o entra secondo il segno di Q. Slide 1 pp. 8–13.",
-        draw: v => eRings(v.Q) + circ(EX, EY, 44, "ph-mut ph-dash") + circ(EX, EY, 96, "ph-mut ph-dash") +
+        text: "Il modulo **E = KQ/r²** (con Q in valore assoluto) cala con il quadrato della distanza: sul cerchio esterno, a distanza doppia, le frecce sono **quattro volte** più corte.|È la stessa legge della gravità. La differenza è il segno: g entra sempre, E esce o entra secondo il segno di Q. Slide 1 pp. 8–13.",
+        draw: v => eRings(v.Q) + circ(EX, EY, 48, "ph-mut ph-dash") + circ(EX, EY, 96, "ph-mut ph-dash") +
           tx(EX + 98, EY + 112, "r doppia: E diviso 4", "ph-mut", "end", 10) +
           tx(10, 266, eLine(v.Q), "ph-hl ph-b", "start", 13) +
           tx(10, 286, "E = K|Q|/r², K ≈ 9 × 10⁹ N m²/C²", "ph-ink", "start", 12) +
@@ -79,13 +77,14 @@ function campi(o: SceneOpt): FigStep[] {
       {
         title: "Una carica di prova: F = qE",
         ctl: [ctlSign("Q", "segno di Q (−1 o +1)"), ctlSign("q", "segno di q (−1 o +1)")],
-        text: "Una carica **q** messa nel campo di Q sente la forza **F = qE**. Con **q > 0** la forza ha il verso di E, con **q < 0** il verso opposto.|Stesso segno: la forza allontana q da Q (repulsione). Segni opposti: la avvicina (attrazione). Q non sente il proprio campo. Slide 1 pp. 8–13.",
+        text: "Una carica **q** messa nel campo di Q sente la forza **F = qE**. Con **q > 0** la forza ha il verso di E, con **q < 0** il verso opposto.|Stesso segno: la forza allontana q da Q (repulsione). Segni opposti: la avvicina (attrazione). Q non sente il proprio campo. Le frecce E e F accanto a q sono in scala diversa da quelle del campo. Slide 1 pp. 8–13.",
         draw: v => {
           const px = EX + 124, py = EY;
           return eRings(v.Q) + charge(px, py, v.q) + tx(px, py - 16, "q", "ph-ink ph-b", "middle", 12) +
             // E at the test charge (below it) and the force F = qE (above it)
-            dirArrow(px, py + 26, v.Q, 0, 30, "ph-hl") + tx(px + v.Q * 34, py + 30, "E", "ph-hl ph-b", v.Q > 0 ? "start" : "end", 12) +
-            dirArrow(px, py - 30, v.Q * v.q, 0, 30, "ph-ink ph-thick") + tx(px + v.Q * v.q * 34, py - 26, "F", "ph-ink ph-b", v.Q * v.q > 0 ? "start" : "end", 12) +
+            vec(px, py + 26, 30 * v.Q, 0, "ph-hl") + tx(px + v.Q * 34, py + 30, "E", "ph-hl ph-b", v.Q > 0 ? "start" : "end", 12) +
+            vec(px, py - 30, 30 * v.Q * v.q, 0, "ph-ink ph-thick") + tx(px + v.Q * v.q * 34, py - 26, "F", "ph-ink ph-b", v.Q * v.q > 0 ? "start" : "end", 12) +
+            tx(354, py + 50, "E e F: scala diversa", "ph-mut", "end", 10) +
             tx(10, 266, (v.q > 0 ? "q > 0: F nel verso di E" : "q < 0: F opposta a E"), "ph-ink ph-b", "start", 13) +
             tx(10, 286, v.Q * v.q > 0 ? "stesso segno: repulsione" : "segni opposti: attrazione", "ph-hl ph-b", "start", 13) +
             tx(10, 304, "F = qE, modulo F = K|qQ|/r²", "ph-mut", "start", 11);
@@ -97,13 +96,13 @@ function campi(o: SceneOpt): FigStep[] {
     {
       title: "Il campo g intorno alla Terra",
       ctl: [ctlH],
-      text: "Vicino alla Terra la forza su una massa m è **F = mg**. Il campo **g(h) = −GM_T/(R + h)² R/R** punta sempre **verso il centro** della Terra: le frecce entrano.|Sposta P in alto: g resta diretto verso il centro e si accorcia. Slide 1 pp. 1–7.",
+      text: "Vicino alla Terra la forza su una massa m è **F = mg**. Il campo **g(h)**, di modulo **GM_T/(R + h)²**, punta sempre **verso il centro** della Terra: le frecce entrano.|Sposta P in alto: g resta diretto verso il centro e si accorcia. Slide 1 pp. 1–7.",
       draw: v => {
         let s = earth();
         // no ring arrow next to the probe, on the right (k = 0 and 11)
         for (let k = 1; k < 11; k++) {
           const a = Math.PI * k / 6 + Math.PI / 12, ux = Math.cos(a), uy = Math.sin(a), r = ER + 40;
-          s += dirArrow(EX + r * ux, EY + r * uy, -ux, -uy, 22, "ph-hl");
+          s += vec(EX + r * ux, EY + r * uy, -22 * ux, -22 * uy, "ph-hl");
         }
         return s + gProbe(v.h) + gLines(v.h);
       },
@@ -116,7 +115,7 @@ function campi(o: SceneOpt): FigStep[] {
         let s = earth();
         ["g", "g/4", "g/9", "g/16"].forEach((lab, h) => {
           const x = EX - ER * (1 + h);
-          s += dirArrow(x, EY - 52, 1, 0, 44 / (1 + h) ** 2, "ph-mut ph-thick") + tx(x, EY - 62, lab, "ph-mut", "middle", 10) + ln(x, EY - 46, x, EY - 58, "ph-mut");
+          s += vec(x, EY - 52, 44 / (1 + h) ** 2, 0, "ph-mut ph-thick") + tx(x, EY - 62, lab, "ph-mut", "middle", 10) + ln(x, EY - 46, x, EY - 58, "ph-mut");
         });
         return s + gProbe(v.h) + gLines(v.h);
       },
@@ -129,7 +128,7 @@ function campi(o: SceneOpt): FigStep[] {
         for (let x = 18; x <= 342; x += 36) for (let y = 16; y <= 232; y += 36) {
           const dx = x - EX, dy = y - EY, d = Math.hypot(dx, dy);
           if (d < ER + 10) continue;
-          s += dirArrow(x, y, -dx / d, -dy / d, Math.min(26, 26 * ((ER + 30) / d) ** 2), "ph-hl");
+          { const L = Math.min(26, 26 * ((ER + 30) / d) ** 2); s += vec(x, y, -L * dx / d, -L * dy / d, "ph-hl"); }
         }
         return s + tx(10, 266, "g(h) in ogni punto: verso il centro", "ph-hl ph-b", "start", 13) +
           tx(10, 286, "|g| ∝ 1/(R + h)², sorgente la Terra", "ph-ink", "start", 12) +
@@ -235,24 +234,24 @@ const linee: FigDef = {
 
 /* ------------------------------------------------------------------ F = q v × B in an oblique 3D view (§4, slide 1 pp. 19–23) */
 
-const DIRS: [string, V3][] = [["+x", [1, 0, 0]], ["−x", [-1, 0, 0]], ["+y", [0, 1, 0]], ["−y", [0, -1, 0]], ["+z", [0, 0, 1]], ["−z", [0, 0, -1]]];
+// Directions of v and B: option value (ASCII), printed name, unit vector.
+const DIRS: [string, string, V3][] = [["+x", "+x", [1, 0, 0]], ["-x", "−x", [-1, 0, 0]], ["+y", "+y", [0, 1, 0]], ["-y", "−y", [0, -1, 0]], ["+z", "+z", [0, 0, 1]], ["-z", "−z", [0, 0, -1]]];
+const dirOf = (o: unknown): [string, V3] => { const d = DIRS.find(e => e[0] === o) || DIRS[0]; return [d[1], d[2]]; };
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const scale = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
 const dirName = (v: V3): string => { const k = [0, 1, 2].find(i => v[i] !== 0)!; return (v[k] > 0 ? "+" : "−") + "xyz"[k]; };
-const LX = 176, LY = 138, LA = 74; // origin and arrow length (px)
+const LX = 176, LY = 132, LA = 74; // origin and arrow length (px)
 /** Oblique projection: x to the right, y up, z towards the viewer, drawn down to the left. */
 const P3 = (v: V3, k = LA): Pt => [LX + k * (v[0] - 0.55 * v[2]), LY - k * (v[1] - 0.4 * v[2])];
-const ctlV: FigCtl = ["v", "verso di v (0…5)", 0, 5, 1, 0];
-const ctlB: FigCtl = ["B", "verso di B (0…5)", 0, 5, 1, 2];
 const ctlQ = ctlSign("q", "segno di q (−1 o +1)");
 function axes3(): string {
   let s = "";
-  for (const [n, d] of DIRS) {
+  for (const [, n, d] of DIRS) {
     const [x, y] = P3(d, 100);
     s += ln(LX, LY, x, y, "ph-mut ph-dash");
     if (n[0] === "+") s += tx(x + (d[2] ? -4 : 4), y + (d[1] ? -4 : d[2] ? 14 : 4), n, "ph-mut", d[2] ? "end" : "start", 11);
   }
-  return s + tx(10, 16, "0 +x · 1 −x · 2 +y · 3 −y · 4 +z · 5 −z", "ph-mut", "start", 10);
+  return s;
 }
 /** A labelled vector from the origin; off shifts the label when two vectors overlap. */
 function vec3(d: V3, lab: string, cls: string, off = 0): string {
@@ -261,47 +260,49 @@ function vec3(d: V3, lab: string, cls: string, off = 0): string {
   return arrow(LX, LY, x, y, cls) + (d[2] > 0 ? tx(x - 8, y + 4 + off, lab, cls.split(" ")[0] + " ph-b", "end", 13)
     : tx(x + 8, y - 6 + off, lab, cls.split(" ")[0] + " ph-b", "start", 13));
 }
-function lorentzDraw(v: FigVals, force: boolean): string {
-  const dv = DIRS[v.v][1], dB = DIRS[v.B][1], vb = cross(dv, dB), F = scale(vb, v.q);
-  const par = vb.every(c => c === 0), same = v.v === v.B;
-  let s = axes3() + vec3(dv, "v", "ph-ink ph-thick") + vec3(dB, "B", "ph-neg ph-thick", same ? 16 : 0);
-  if (force && !par) {
-    if (v.q < 0) s += vec3(vb, "v × B", "ph-mut ph-dash");
-    s += vec3(F, "F", "ph-hl ph-thick");
-  }
-  return s + charge(LX, LY, v.q);
-}
-const lorentzLines = (v: FigVals): string => {
-  const dv = DIRS[v.v][1], dB = DIRS[v.B][1], vb = cross(dv, dB), par = vb.every(c => c === 0);
-  return tx(10, 266, "v lungo " + DIRS[v.v][0] + ", B lungo " + DIRS[v.B][0] + ", " + (v.q > 0 ? "q > 0" : "q < 0"), "ph-ink", "start", 12) +
-    tx(10, 286, par ? "v parallela a B: v × B = 0" : "v × B lungo " + dirName(vb) + (v.q < 0 ? ", q < 0 inverte il verso" : ""), "ph-mut", "start", 12) +
-    tx(10, 304, par ? "F = 0" : "F lungo " + dirName(scale(vb, v.q)), "ph-hl ph-b", "start", 14);
-};
-
-const lorentz: FigDef = {
-  id: "f01Lorentz", title: "La forza magnetica", sub: "F = q v × B, perpendicolare a v e a B",
-  steps: [
+function lorentz(o: SceneOpt): FigStep[] {
+  const [nv, dv] = dirOf(o.v), [nB, dB] = dirOf(o.B), vb = cross(dv, dB), par = vb.every(c => c === 0);
+  /** q = 0 in the first step: no force yet, a positive charge is drawn. */
+  const draw = (q: number, force: boolean): string => {
+    let s = axes3() + vec3(dv, "v", "ph-ink ph-thick") + vec3(dB, "B", "ph-neg ph-thick", o.v === o.B ? 16 : 0);
+    if (force && !par) {
+      if (q < 0) s += vec3(vb, "v × B", "ph-mut ph-dash");
+      s += vec3(scale(vb, q), "F", "ph-hl ph-thick");
+    }
+    return s + charge(LX, LY, q);
+  };
+  const lines = (q: number): string =>
+    tx(10, 266, "v lungo " + nv + ", B lungo " + nB + ", " + (q > 0 ? "q > 0" : "q < 0"), "ph-ink", "start", 12) +
+    tx(10, 286, par ? "v parallela a B: v × B = 0" : "v × B lungo " + dirName(vb) + (q < 0 ? ", q < 0 inverte il verso" : ""), "ph-mut", "start", 12) +
+    tx(10, 304, par ? "F = 0" : "F lungo " + dirName(scale(vb, q)), "ph-hl ph-b", "start", 14);
+  return [
     {
       title: "La velocità v e il campo B",
-      ctl: [ctlV, ctlB],
-      text: "Una carica q si muove con velocità **v** in un campo magnetico **B**. Scegli i versi di v e di B lungo gli assi: l'asse x va a destra, y in alto, z verso di te.|La parte magnetica della forza dipende dalla velocità: una carica ferma non la sente. Slide 1 pp. 19–23.",
-      draw: v => lorentzDraw(v, false) +
-        tx(10, 266, "v lungo " + DIRS[v.v][0] + ", B lungo " + DIRS[v.B][0], "ph-ink ph-b", "start", 13) +
+      text: "Una carica positiva q si muove con velocità **v** in un campo magnetico **B**. Scegli in alto i versi di v e di B lungo gli assi: l'asse x va a destra, y in alto, z verso di te.|La parte magnetica della forza dipende dalla velocità: una carica ferma non la sente. Slide 1 pp. 19–23.",
+      draw: () => draw(1, false) +
+        tx(10, 266, "v lungo " + nv + ", B lungo " + nB, "ph-ink ph-b", "start", 13) +
         tx(10, 286, "F = q v × B sarà perpendicolare a v e a B", "ph-mut", "start", 12),
     },
     {
       title: "F = q v × B",
-      ctl: [ctlV, ctlB, ctlQ],
+      ctl: [ctlQ],
       text: "La forza è **F = q v × B**: perpendicolare sia a v sia a B, con il verso della **regola della mano destra** se q > 0. Con v lungo +x e B lungo +y, F è lungo **+z**.|Se **q < 0** il verso si **inverte**: la freccia tratteggiata è v × B, la forza va dall'altra parte. Slide 1 pp. 19–23.",
-      draw: v => lorentzDraw(v, true) + lorentzLines(v),
+      draw: v => draw(v.q, true) + lines(v.q),
     },
     {
       title: "v parallela a B: nessuna forza",
-      ctl: [ctlV, ctlB, ctlQ],
-      text: "Metti B nello stesso verso di v, o nel verso opposto: il prodotto vettoriale è zero e **F = 0**. Una carica che si muove **parallela** a B non sente forza magnetica, come una carica ferma.|La forza completa è la **forza di Lorentz**, F = q(E + v × B); il moto in un campo magnetico lo vedremo in f04. Slide 1 pp. 19–23.",
-      draw: v => lorentzDraw(v, true) + lorentzLines(v),
+      ctl: [ctlQ],
+      text: "Scegli B nello stesso verso di v, o nel verso opposto: il prodotto vettoriale è zero e **F = 0**. Una carica che si muove **parallela** a B non sente forza magnetica, come una carica ferma.|La forza completa è la **forza di Lorentz**, F = q(E + v × B); il moto in un campo magnetico lo vedremo in f04. Slide 1 pp. 19–23.",
+      draw: v => draw(v.q, true) + lines(v.q),
     },
-  ],
+  ];
+}
+const DIR_OPTS: [string, string][] = DIRS.map(([k, n]) => [k, n]);
+const lorentzFig: FigDef = {
+  id: "f01Lorentz", title: "La forza magnetica", sub: "F = q v × B, perpendicolare a v e a B",
+  vars: [["v", "Verso di v", DIR_OPTS], ["B", "Verso di B", DIR_OPTS]],
+  def: { v: "+x", B: "+y" },
+  build: lorentz,
 };
 
 /* ------------------------------------------------------------------ Flux through a closed curve (§6, slide 1 pp. 34–41) */
@@ -341,13 +342,15 @@ function bgField(fieldFn: (x: number, y: number) => Pt, skip: (x: number, y: num
 /** Arc of the circle between two angles, as a polyline. */
 const arc = (a: number, t0: number, t1: number, cls: string): string =>
   poly(Array.from({ length: 9 }, (_, k) => { const t = t0 + (t1 - t0) * k / 8; return toScr(a * Math.cos(t), a * Math.sin(t)); }), cls);
+/** Field arrow on a tile: its direction, length 22|v| kept between 14 and 28 px (screen y points down). */
+function vScaled(v: Pt): Pt { const e = Math.hypot(v[0], v[1]), L = Math.max(14, Math.min(28, 22 * e)); return [L * v[0] / e, -L * v[1] / e]; }
 const tileCls = (x: number): string => signOf(x) > 0 ? "ph-pos" : signOf(x) < 0 ? "ph-neg" : "ph-ink";
 function fluxDraw(f: string, a: number, colour: boolean): string {
   let s = bgField((x, y) => fluxField(f, x, y), (x, y) => (f !== "U" && Math.hypot(x - (f === "F" ? QOUT : 0), y) < 0.3) || Math.abs(Math.hypot(x, y) - a) < 0.22);
   for (const t of tiles(f, a)) {
     const [mx, my] = toScr(t.m[0], t.m[1]), [ex, ey] = toScr(a * Math.cos(t.t0), a * Math.sin(t.t0));
     s += arc(a, t.t0, t.t1, (colour ? tileCls(t.vn) : "ph-ink") + " ph-thick") + ln(ex, ey, ...toScr(1.08 * a * Math.cos(t.t0), 1.08 * a * Math.sin(t.t0)), "ph-ink");
-    s += colour ? dirArrow(mx, my, t.v[0] / Math.hypot(...t.v), -t.v[1] / Math.hypot(...t.v), Math.max(14, Math.min(28, 22 * Math.hypot(...t.v))), "ph-hl")
+    s += colour ? vec(mx, my, ...vScaled(t.v), "ph-hl")
       : arrow(mx, my, mx + 18 * t.n[0], my - 18 * t.n[1], "ph-ink");
   }
   if (f === "S" || f === "P") s += charge(FX, FY, f === "S" ? 1 : -1);
@@ -475,5 +478,5 @@ const circFig: FigDef = {
 };
 
 export const F01: Record<string, FigDef> = {
-  f01Campi: campiFig, f01Lorentz: lorentz, f01Linee: linee, f01Flusso: flussoFig, f01Circuitazione: circFig,
+  f01Campi: campiFig, f01Lorentz: lorentzFig, f01Linee: linee, f01Flusso: flussoFig, f01Circuitazione: circFig,
 };

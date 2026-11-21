@@ -918,6 +918,8 @@ test("f01 figures exist", async ({ page }, info) => {
     for (const n of ns) { expect(n, id).toBeGreaterThanOrEqual(3); expect(n, id).toBeLessThanOrEqual(5); }
   }
   expect(await page.evaluate(() => __qz.FIGURES.f01Campi.vars[0][2].map(o => o[0]))).toEqual(["G", "E"]);
+  expect(await page.evaluate(() => __qz.FIGURES.f01Lorentz.vars.map(([k, , o]) => k + ":" + o.map(e => e[0]).join(" ")))).toEqual(["v:+x -x +y -y +z -z", "B:+x -x +y -y +z -z"]);
+  expect(await page.evaluate(() => __qz.FIGURES.f01Lorentz.def)).toEqual({ v: "+x", B: "+y" });
   // registered first, before the f03 figures
   expect(await page.evaluate(() => Object.keys(__qz.FIGURES).slice(0, 5))).toEqual(F01);
   // one scene block per figure (per variant for f01Campi), each in its section
@@ -962,15 +964,16 @@ test("f01 figures: printed values follow the slides", async ({ page }, info) => 
   expect(await qe(1, 1)).toContain("F nel verso di E"); expect(await qe(1, 1)).toContain("repulsione");
   expect(await qe(1, -1)).toContain("F opposta a E"); expect(await qe(1, -1)).toContain("attrazione");
   expect(await qe(-1, -1)).toContain("repulsione"); expect(await qe(-1, 1)).toContain("attrazione");
-  // F = q v × B (directions: 0 +x, 1 −x, 2 +y, 3 −y, 4 +z, 5 −z)
-  const lor = vals => readFig(page, "f01Lorentz", null, 1, vals);
-  expect(await lor({ q: 1, v: 0, B: 2 })).toContain("F lungo +z");
-  expect(await lor({ q: -1, v: 0, B: 2 })).toContain("F lungo −z");
-  expect(await lor({ q: 1, v: 0, B: 0 })).toContain("F = 0");
-  expect(await lor({ q: 1, v: 0, B: 1 })).toContain("F = 0");
-  expect(await lor({ q: 1, v: 2, B: 4 })).toContain("F lungo +x");
-  expect(await lor({ q: 1, v: 4, B: 0 })).toContain("F lungo +y");
-  expect(await lor({ q: 1, v: 2, B: 0 })).toContain("F lungo −z");
+  // F = q v × B: v and B are option groups, q the ±1 slider
+  const lor = (v, B, q) => readFig(page, "f01Lorentz", { v, B }, 1, { q });
+  expect(await lor("+x", "+y", 1)).toContain("F lungo +z");
+  expect(await lor("+x", "+y", -1)).toContain("F lungo −z");
+  expect(await lor("+x", "+x", 1)).toContain("F = 0");
+  expect(await lor("+x", "-x", 1)).toContain("F = 0");
+  expect(await lor("+y", "+z", 1)).toContain("F lungo +x");
+  expect(await lor("+z", "+x", 1)).toContain("F lungo +y");
+  expect(await lor("+y", "+x", 1)).toContain("F lungo −z");
+  expect(await lor("-z", "-y", -1)).toContain("F lungo +x");
   // flux through a closed curve: source > 0, sink < 0, uniform = 0, charge outside = 0
   const flu = async f => readFig(page, "f01Flusso", { f }, (await nSteps(page, "f01Flusso", { f })) - 1, {});
   const S = await flu("S"), P = await flu("P"), U = await flu("U"), O = await flu("F");
@@ -984,8 +987,8 @@ test("f01 figures: printed values follow the slides", async ({ page }, info) => 
   // circulation: the vortex turns anticlockwise; the sign follows the direction of travel
   const cir = async (f, d) => readFig(page, "f01Circuitazione", { f }, (await nSteps(page, "f01Circuitazione", { f })) - 1, { d });
   const ca = await cir("V", 1), co = await cir("V", -1);
-  expect(ca).toContain("> 0"); expect(ca).toContain("antiorario"); expect(ca).not.toContain("< 0");
-  expect(co).toContain("< 0"); expect(co).not.toContain("> 0");
+  expect(ca).toContain("Γ = 7,85 > 0"); expect(ca).not.toContain("< 0");
+  expect(co).toContain("Γ = −7,85 < 0"); expect(co).not.toContain("> 0");
   for (const d of [1, -1]) { const t = await cir("U", d); expect(t).toContain("Γ = 0"); expect(t).not.toContain("> 0"); expect(t).not.toContain("< 0"); }
   expect(errors).toEqual([]);
 });
