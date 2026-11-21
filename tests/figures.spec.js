@@ -1088,6 +1088,8 @@ test("f02 figures: printed values follow the slides", async ({ page }, info) => 
   expect(pn).toEqual(["3", "−1"]);
   expect(ints(await readFig(page, "f02Percorsi", { c: "C" }, 1, { h: 2 }))).toEqual(["0,5", "0,5"]);
   expect(ints(await readFig(page, "f02Percorsi", { c: "N" }, 1, { h: 0 }))).toEqual(["−1", "−1"]);
+  expect(await readFig(page, "f02Percorsi", { c: "N" }, 1, { h: 0 })).toContain("a e b coincidono");
+  expect(await readFig(page, "f02Percorsi", { c: "N" }, 1, { h: 0 })).not.toContain("non dipende");
   expect(await readFig(page, "f02Percorsi", { c: "N" }, 2, { h: 1 })).toMatch(exact("∫ a − ∫ b", 4));
   expect(await readFig(page, "f02Percorsi", { c: "C" }, 2, { h: 1 })).toMatch(exact("∫ a − ∫ b", 0));
   expect(errors).toEqual([]);

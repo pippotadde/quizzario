@@ -645,7 +645,7 @@ function percorsi(o: SceneOpt): FigStep[] {
         return paths(c, v.h, false) +
           tx(10, 266, "∫ lungo a = " + num(ia) + " (" + plus(num, pieces(f, pathA(v.h))) + ")", "ph-hl ph-b", "start", 13) +
           tx(10, 286, "∫ lungo b = " + num(ib) + " (" + plus(num, pieces(f, pathB)) + ")", "ph-neg ph-b", "start", 13) +
-          tx(10, 304, same ? "uguali: l'integrale non dipende dal percorso" : "diversi: l'integrale dipende dal percorso", "ph-ink ph-b", "start", 11);
+          tx(10, 304, v.h === 0 ? "a e b coincidono: stesso percorso, stesso integrale" : same ? "uguali: l'integrale non dipende dal percorso" : "diversi: l'integrale dipende dal percorso", "ph-ink ph-b", "start", 11);
       },
     },
     {
@@ -655,7 +655,7 @@ function percorsi(o: SceneOpt): FigStep[] {
       draw: v => {
         const [ia, ib] = ints(v.h), d = ia - ib;
         const l2 = c === "C" ? "rotore nullo: ∮ = 0 per ogni curva chiusa"
-          : v.h === 0 ? "a e b coincidono: nessuna area" : "∮ = 2 × area " + num(Math.abs(2 * v.h)) + (v.h > 0 ? ", senso antiorario" : ", senso orario: segno −");
+          : v.h === 0 ? "a e b coincidono: nessuna area" : "∮ = 2 × area = 2 × " + num(Math.abs(2 * v.h)) + (v.h > 0 ? ", senso antiorario" : ", senso orario: segno −");
         return paths(c, v.h, true) +
           tx(10, 266, "∫ a − ∫ b = " + num(d), "ph-hl ph-b", "start", 14) +
           tx(10, 286, l2, "ph-ink", "start", 12) +

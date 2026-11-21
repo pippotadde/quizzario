@@ -373,7 +373,7 @@ function flusso(o: SceneOpt): FigStep[] {
     {
       title: "La componente normale",
       ctl: [ctlA],
-      text: "Su ogni pezzetto conta solo la **componente normale** vᵢ·n̂ᵢ del campo (freccia gialla). Dove il campo **esce** è positiva (pezzetto rosso), dove **entra** è negativa (blu).|Un campo parallelo al pezzetto non conta, per quanto sia intenso. Slide 1 pp. 34–41.",
+      text: "Su ogni pezzetto conta solo la **componente normale** vᵢ·n̂ᵢ del campo vᵢ (la freccia gialla). Dove il campo **esce** è positiva (pezzetto rosso), dove **entra** è negativa (blu).|Un campo parallelo al pezzetto non conta, per quanto sia intenso. Slide 1 pp. 34–41.",
       draw: v => {
         const ts = tiles(f, v.a), out = ts.filter(t => signOf(t.vn) > 0).length, inn = ts.filter(t => signOf(t.vn) < 0).length;
         return fluxDraw(f, v.a, true) +
@@ -446,7 +446,7 @@ function circuitazione(o: SceneOpt): FigStep[] {
     {
       title: "La componente tangenziale",
       ctl: [ctlD],
-      text: "Su ogni tratto conta solo la **componente tangenziale** vᵢ·ŝᵢ (freccia gialla). Dove il campo va nel verso della curva è positiva (tratto rosso), dove va contro è negativa (blu).|Inverti il verso: tutti i colori si scambiano. Slide 1 pp. 48–51.",
+      text: "Su ogni tratto conta solo la **componente tangenziale** vᵢ·ŝᵢ del campo vᵢ (la freccia gialla). Dove il campo va nel verso della curva è positiva (tratto rosso), dove va contro è negativa (blu).|Inverti il verso: tutti i colori si scambiano. Slide 1 pp. 48–51.",
       draw: v => {
         const ts = segs(f, v.d), pos = ts.filter(t => signOf(t.vs) > 0).length, neg = ts.filter(t => signOf(t.vs) < 0).length;
         return circDraw(f, v.d, true) +
