@@ -104,4 +104,19 @@ export interface ContentSource {
   sceneTodo: Partial<Record<TopicId, Record<string, number[]>>>;
   /** Names of the colour groups in Oggi and in the chapter header, in order; missing = Reti's network levels. */
   levels?: [LayerId, string][];
+  /** Class exercises (Fisica 2 only). */
+  exercises?: Exercise[];
+}
+
+/** Slide deck an exercise comes from. */
+export type Deck = "3.2" | "4.2" | "5.2" | "6.2";
+
+/** One question of an exercise. ans null = the result is a formula (shown, self-assessed). */
+export interface ExPart { k: string; q: string; ans: number | null; unit: string; show: string; tol?: number }
+
+export interface ExStep { t: string; body: Block[]; why: string[] }
+
+export interface Exercise {
+  id: string; deck: Deck; page: number; ch: string; sec?: string; t: string; q: string; fig?: string;
+  parts: ExPart[]; hint: string; steps: ExStep[]; src: string;
 }

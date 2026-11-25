@@ -5,6 +5,8 @@ import { SUBJECTS, isSubjectId, type SubjectId } from "../../shared/subjects";
 import type { Chapter, Checkpoint, CourseItem, Quiz } from "../../shared/content-types";
 import { texToMathml } from "../../dev/vite-math.mjs";
 import { sameAnswer } from "../../dev/fisica2-quiz-norm.mjs";
+import { EX_LIST } from "../../content/fisica2/esercizi";
+import type { Deck } from "../../shared/content-types";
 // Fisica 2 quizzes as written (LaTeX), before the build plugin turns formulas into MathML
 import FISICA2_QUIZ_RAW from "../../content/fisica2/quiz.json?raw";
 
@@ -289,6 +291,48 @@ describe("fisica2", () => {
     for (const q of RAW) {
       for (const s of [q.q, ...Object.values(q.o), q.e, ...Object.values(q.x)]) {
         try { texToMathml(s ?? ""); } catch (e) { bad.push(`${q.n} ${(e as Error).message}`); }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("fisica2 exercises", () => {
+  const C = contentFor("fisica2");
+  const EXS = C.exercises ?? [];
+  const CHAPS = new Map(C.course.filter(isChapter).map((c) => [c.id, c]));
+
+  test("exercises: ids unique, deck lists match EX_LIST, chapters, sections, sources, parts, steps", () => {
+    const bad: string[] = [];
+    expect(new Set(EXS.map((e) => e.id)).size).toBe(EXS.length);
+    for (const d of Object.keys(EX_LIST) as Deck[]) {
+      for (const e of EXS.filter((e) => e.deck === d)) if (!EX_LIST[d].includes(e.id)) bad.push(`${e.id} not in EX_LIST ${d}`);
+    }
+    for (const e of EXS) {
+      const ch = CHAPS.get(e.ch);
+      if (!["f03", "f04", "f05", "f06"].includes(e.ch) || !ch) bad.push(`${e.id} ch ${e.ch}`);
+      else if (e.sec !== undefined && !(e.sec in (ch.sec ?? {}))) bad.push(`${e.id} sec ${e.sec}`);
+      if (!/^Fonte slide [3-6]\.2 p\. \d+, MNV prob\. \d+\.\d+/.test(e.src)) bad.push(`${e.id} src`);
+      if (e.parts.length < 1) bad.push(`${e.id} no parts`);
+      if (e.steps.length < 1) bad.push(`${e.id} no steps`);
+      if (e.steps.some((s) => s.why.length < 1)) bad.push(`${e.id} step without why`);
+      if (new Set(e.parts.map((p) => p.k)).size !== e.parts.length) bad.push(`${e.id} duplicate k`);
+      for (const p of e.parts) {
+        if (p.ans !== null && !Number.isFinite(p.ans)) bad.push(`${e.id}${p.k} ans`);
+        if (p.ans !== null && !p.unit.trim()) bad.push(`${e.id}${p.k} unit`);
+      }
+      if (e.fig !== undefined) bad.push(`${e.id} fig`); // EX_FIGS arrives with Task 3
+    }
+    expect(bad).toEqual([]);
+  });
+
+  test("exercises convert to MathML", () => {
+    const bad: string[] = [];
+    for (const e of EXS) {
+      const strs = [e.t, e.q, e.hint, ...e.parts.flatMap((p) => [p.q, p.unit, p.show]),
+        ...e.steps.flatMap((s) => [s.t, ...s.why, ...s.body.flatMap((b) => b.flat(2).filter((x): x is string => typeof x === "string"))])];
+      for (const s of strs) {
+        try { texToMathml(s); } catch (x) { bad.push(`${e.id} ${(x as Error).message}`); }
       }
     }
     expect(bad).toEqual([]);

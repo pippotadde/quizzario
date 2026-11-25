@@ -3,6 +3,7 @@ import type { ContentSource, Quiz } from "../../shared/content-types";
 import quiz from "../../content/fisica2/quiz.json";
 import { TOPICS, TL, LEVELS } from "../../content/fisica2/topics";
 import { CO_PARTS, COURSE } from "../../content/fisica2/course";
+import { EXERCISES } from "../../content/fisica2/esercizi";
 import { SCLINK, SCTODO } from "../../content/fisica2/scene-links";
 
 export const fisica2Content: ContentSource = {
@@ -15,4 +16,5 @@ export const fisica2Content: ContentSource = {
   course: COURSE,
   sceneLinks: SCLINK,
   sceneTodo: SCTODO,
+  exercises: EXERCISES,
 };

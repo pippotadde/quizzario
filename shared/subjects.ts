@@ -16,6 +16,8 @@ export interface Subject {
   exportTag: string;
   exam: ExamRules;
   hasMappa: boolean;
+  /** Class exercises tab. */
+  hasExercises: boolean;
 }
 
 export const SUBJECTS: Record<SubjectId, Subject> = {
@@ -23,11 +25,11 @@ export const SUBJECTS: Record<SubjectId, Subject> = {
   // Oggi/Quiz labels: Reti keeps its own SIM1-3 path (27 quizzes in a 50′ countdown; the real exam scores 33 questions).
   reti: {
     id: "reti", name: "Reti", storageKey: "quizReti.v1", remoteDoc: "quizRetiProgress", exportTag: "quizReti",
-    exam: { questions: 33, minutes: 50, right: 1, wrong: -1 / 3, blank: 0, pass: null }, hasMappa: true,
+    exam: { questions: 33, minutes: 50, right: 1, wrong: -1 / 3, blank: 0, pass: null }, hasMappa: true, hasExercises: false,
   },
   fisica2: {
     id: "fisica2", name: "Fisica 2", storageKey: "quizFis2.v1", remoteDoc: "quizFis2Progress", exportTag: "quizFis2",
-    exam: { questions: 15, minutes: 30, right: 2, wrong: -0.67, blank: 0, pass: 14.5 }, hasMappa: false,
+    exam: { questions: 15, minutes: 30, right: 2, wrong: -0.67, blank: 0, pass: 14.5 }, hasMappa: false, hasExercises: true,
   },
 };
 
