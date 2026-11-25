@@ -1,4 +1,4 @@
-import type { Block, Chapter, Checkpoint, CourseItem, LayerId, Quiz } from "../../shared/content-types";
+import type { Block, Chapter, Checkpoint, CourseItem, Deck, LayerId, Quiz } from "../../shared/content-types";
 import type { Session } from "../../shared/state";
 import { shuffle } from "../core/random";
 import { CO_PARTS, COURSE, CO_BY, TL, quizTheory } from "./data";
@@ -10,6 +10,7 @@ import { show } from "./nav";
 import { SUBJECT } from "./subject";
 import { R, start } from "./quiz";
 import { hasVisual, openVisual, visualDock, visualKind, visualTitle } from "./visual";
+import { exOfChapter, openEsercizi } from "./esercizi";
 
 export let coCur: string | null = null; // null = index, otherwise chapter id
 export const coMd = (s: string): string => rich(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
@@ -124,6 +125,13 @@ function bodyWithTries(ch: Chapter, tries: Map<number, Quiz[]>): string {
   close();
   return out;
 }
+/** Box at the end of a chapter with class exercises (Fisica 2): opens the list at their deck. */
+function exBox(ch: Chapter): string {
+  const ex = SUBJECT.hasExercises ? exOfChapter(ch.id) : [];
+  if (!ex.length) return "";
+  return `<div class="co-try ex-try"><span><b>Esercizi d'aula di questo capitolo&nbsp;· ${ex.length}</b><small>Problemi svolti in aula: all'esame ne esce uno da risolvere.</small></span>` +
+    `<button type="button" class="btn primary" data-exdeck="${ex[0].deck}">Apri gli esercizi</button></div>`;
+}
 const BOX_LABEL = { trap: "Trappola da quiz", tip: "Da ricordare", warn: "Da verificare sulle slide" };
 export function renderChapter(ch: Chapter): void {
   const i = COURSE.indexOf(ch), prev = COURSE[i - 1], next = COURSE[i + 1], qn = coQuizzes(ch).length;
@@ -134,7 +142,7 @@ export function renderChapter(ch: Chapter): void {
   const pn = (c: CourseItem | undefined, cls: string, lab: string) => !c ? "<span></span>" : `<button type="button" class="${cls}" data-go="${c.id}" ${"ck" in c || c.body ? "" : "disabled"}><small>${lab}</small>${rich("ck" in c ? c.t : c.n + ". " + c.t)}${"ck" in c || c.body ? "" : " · in preparazione"}</button>`;
   $("coBody").innerHTML = `<article class="co-ch" data-layer="${layer}" style="--lc:var(--${layer})"><div class="co-eb">${layerName} · Capitolo ${ch.n} · ${rich(CO_PARTS[ch.part].split(" · ")[0])}</div><h1>${rich(ch.t)}</h1><p class="sub">${rich(ch.sum)}</p>` +
     `<p class="co-src">${secs.length} ${secs.length === 1 ? "sezione" : "sezioni"} · circa ${coMinutes(ch)} minuti di lettura${ch.src ? ` · Fonte · ${esc(ch.src)}` : ""}</p>` +
-    bodyWithTries(ch, tries) +
+    bodyWithTries(ch, tries) + exBox(ch) +
     `<div class="co-end"><h3>Per esercitarti</h3>` +
     (ch.maps && ch.maps.length ? `<div class="co-chips">${ch.maps.filter(m => MPT[m]).map(m => `<button type="button" data-mp="${m}">Mappa · ${esc(MPT[m])}</button>`).join("")}</div>` : "") +
     `<button type="button" class="btn primary" id="coQuiz" ${qn ? "" : "disabled"}>Fai i quiz del capitolo (${qn})</button>` +
@@ -153,6 +161,7 @@ export function renderChapter(ch: Chapter): void {
     const k = +b.dataset.try!, qs = tries.get(k);
     if (qs?.length) start(coOrder(qs).slice(0, TRY_N), { label: `Prova subito · ${String(ch.body[k][1])}`, back: { co: ch.id, sec: k } });
   });
+  B.querySelector<HTMLElement>("[data-exdeck]")?.addEventListener("click", ev => openEsercizi(null, { filter: "all", deck: (ev.currentTarget as HTMLElement).dataset.exdeck as Deck }));
   $("coQuiz").onclick = () => { const qs = coOrder(coQuizzes(ch)); if (qs.length) start(qs.slice(0, Math.max(S.prefs.count, Math.min(qs.length, 20))), { label: `Corso · capitolo ${ch.n}` }); };
   $("coDone").onclick = () => { coMark(ch); renderChapter(ch); };
   B.querySelectorAll<HTMLElement>(".co-pn [data-go]").forEach(b => b.onclick = () => {

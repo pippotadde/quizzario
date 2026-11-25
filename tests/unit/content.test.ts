@@ -6,6 +6,7 @@ import type { Chapter, Checkpoint, CourseItem, Quiz } from "../../shared/content
 import { texToMathml } from "../../dev/vite-math.mjs";
 import { sameAnswer } from "../../dev/fisica2-quiz-norm.mjs";
 import { EX_LIST } from "../../content/fisica2/esercizi";
+import { EX_FIGS } from "../../src/ui/figures/ex/index";
 import type { Deck } from "../../shared/content-types";
 // Fisica 2 quizzes as written (LaTeX), before the build plugin turns formulas into MathML
 import FISICA2_QUIZ_RAW from "../../content/fisica2/quiz.json?raw";
@@ -321,9 +322,19 @@ describe("fisica2 exercises", () => {
         if (p.ans !== null && !Number.isFinite(p.ans)) bad.push(`${e.id}${p.k} ans`);
         if (p.ans !== null && p.unit.length === 0) bad.push(`${e.id}${p.k} unit`);
       }
-      if (e.fig !== undefined) bad.push(`${e.id} fig`); // EX_FIGS arrives with Task 3
+      if (e.fig !== undefined && !(e.fig in EX_FIGS)) bad.push(`${e.id} fig ${e.fig}`);
     }
     expect(bad).toEqual([]);
+  });
+
+  test("exercise figures: SVG, plain-text caption with no «|», every figure used", () => {
+    const used = new Set(EXS.map((e) => e.fig));
+    for (const [k, f] of Object.entries(EX_FIGS)) {
+      expect(f.svg().trimStart().startsWith("<svg"), k).toBe(true);
+      expect(f.svg(), k).not.toMatch(/\$|\\[a-z]/);
+      expect(f.cap.includes("|") || f.cap.includes("$"), k).toBe(false);
+      expect(used.has(k), k).toBe(true);
+    }
   });
 
   test("exercises convert to MathML", () => {

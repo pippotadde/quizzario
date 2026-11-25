@@ -7,32 +7,34 @@ import { FG, figClose } from "./figures/engine";
 import { hasVisual, openVisual, visualDock } from "./visual";
 import { coCur, openCorso, secUpdate } from "./corso";
 import { SUBJECT } from "./subject";
+import { exCur, openEsercizi } from "./esercizi";
 
 /** Screens (sections of index.html); only one is visible. */
-export type Screen = "home" | "allena" | "quiz" | "results" | "mappa" | "corso";
-const SCREENS: Screen[] = ["home", "allena", "quiz", "results", "mappa", "corso"];
+export type Screen = "home" | "allena" | "quiz" | "results" | "mappa" | "corso" | "esercizi";
+const SCREENS: Screen[] = ["home", "allena", "quiz", "results", "mappa", "corso", "esercizi"];
 export function show(id: Screen): void { if (id !== "corso") visualDock(); SCREENS.forEach(s => $(s).hidden = s !== id); tabSync(id); if (id !== "mappa") window.scrollTo(0, 0); navSync(); }
 // the tab bar (bottom on the phone, left on the PC) shows only on the four main places
 export function tabSync(id: Screen): void {
-  document.body.classList.toggle("has-tabs", ["home", "allena", "corso"].includes(id));
+  document.body.classList.toggle("has-tabs", ["home", "allena", "corso", "esercizi"].includes(id));
   document.body.classList.toggle("co-reading", id === "corso" && !!coCur);
   secUpdate();
-  const cur = ({ home: "tabHome", allena: "tabQuiz", corso: "coOpen" } as Partial<Record<Screen, string>>)[id];
+  const cur = ({ home: "tabHome", allena: "tabQuiz", corso: "coOpen", esercizi: "exOpen" } as Partial<Record<Screen, string>>)[id];
   document.querySelectorAll<HTMLElement>("#tabs button").forEach(b => { if (b.id === cur) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
 }
 /* ---------- navigation: one history entry per screen (B01, phase 6.2) ---------- */
-// Hashes: "" home (Oggi), #allenati (Quiz tab), #quiz, #risultati, #corso[/cNN], #mappa[/node], #scena/id (full-screen scene or figure only).
+// Hashes: "" home (Oggi), #allenati (Quiz tab), #quiz, #risultati, #corso[/cNN], #esercizi[/id], #mappa[/node], #scena/id (full-screen scene or figure only).
 // history.state.d is the depth; navStack[d] remembers the hash of each entry seen in this page.
 const navStack: string[] = [];
 let navT: ReturnType<typeof setTimeout> | undefined;
 export function navHash(): string {
   if (!$("scena").hidden && SC) return "#scena/" + SC.sc.id;
   if (!$("figura").hidden && FG) return "#scena/" + FG.fg.id;
-  const v = ["quiz", "results", "mappa", "corso", "allena"].find(x => !$(x).hidden);
+  const v = ["quiz", "results", "mappa", "corso", "esercizi", "allena"].find(x => !$(x).hidden);
   if (v === "allena") return "#allenati";
   if (v === "quiz") return "#quiz";
   if (v === "results") return "#risultati";
   if (v === "corso") return "#corso" + (coCur ? "/" + coCur : "");
+  if (v === "esercizi") return "#esercizi" + (exCur ? "/" + exCur : "");
   if (v === "mappa") return "#mappa" + (mapCur ? "/" + mapCur : "");
   return "";
 }
@@ -62,6 +64,7 @@ export function route(h: string): void {
   if (!$("scena").hidden) { scClose(); if (h === navHash()) return; }
   if (!$("figura").hidden) { figClose(); if (h === navHash()) return; }
   if (v === "corso") openCorso(a || null);
+  else if (v === "esercizi" && SUBJECT.hasExercises) openEsercizi(a || null);
   else if (v === "mappa" && SUBJECT.hasMappa) {
     if (!$("mappa").hidden) { setMapCur(a && MPT[a] ? a : null); mapSend(mapCur ? { type: "open", open: mapCur } : { type: "home" }); }
     else openMappa(a && MPT[a] ? a : null);

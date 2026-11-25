@@ -10,6 +10,7 @@ import { SUBJECT } from "./subject";
 import { show } from "./nav";
 import { start } from "./quiz";
 import { coRead, openCorso } from "./corso";
+import { exCounts, openEsercizi } from "./esercizi";
 
 /* ---------- home ---------- */
 const TOPIC_ENTRIES = Object.entries(TOPICS) as [TopicId, [string, string]][];
@@ -88,14 +89,15 @@ export const LEVELS: [LayerId, string][] = SUBJ_LEVELS ?? [["gen", "Generale"], 
 export const TODAY_IC = {
   hard: '<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>',
   wrong: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
-  sim: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>'
+  sim: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M10 2h4"/>',
+  ex: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 17l1-3 5.5-5.5 2 2L11 16z"/>'
 };
 /** Oggi's simulation row for subjects other than Reti: off, with the reason, when no verified quiz exists. */
 function simRow(): [m: "sim", title: string, detail: string, n: string, enabled: number] {
   const ex = SUBJECT.exam, { list, note } = examPick(QUIZ, ex);
   return ["sim", "Simulazione d'esame", list.length ? `${list.length} quiz in ${ex.minutes}′` : note, "→", list.length];
 }
-// "Oggi": one main action (next unread chapter, else the challenge), three quick rows, progress per layer
+// "Oggi": one main action (next unread chapter, else the challenge), three quick rows (four with the class exercises), progress per layer
 export function renderToday(all: Quiz[], wrong: Quiz[], hardPick: Quiz[] & { mix: Mix }): void {
   const next = CO_CHAPTERS.find(c => c.body && !coRead(c.id)), nRead = CO_CHAPTERS.filter(c => coRead(c.id)).length;
   const read = `${nRead} / ${CO_CHAPTERS.length} capitoli letti`;
@@ -108,8 +110,11 @@ export function renderToday(all: Quiz[], wrong: Quiz[], hardPick: Quiz[] & { mix
     ["wrong", "Ripassa gli errori", "sbagliati all'ultimo tentativo", wrong.length, wrong.length],
     SUBJECT.id === "reti" ? ["sim", "Simulazione d'esame", "27 quiz in 50′", "→", 1] : simRow()
   ];
+  const exc = exCounts();
+  if (SUBJECT.hasExercises) rows.push(["ex", "Esercizi d'aula", `${exc.redo} da rifare · ${exc.done} fatti su ${exc.total}`, exc.redo || "→", 1]);
   $("todo").innerHTML = rows.map(([m, t, d, n, ok]) => `<button type="button" data-m="${m}" ${ok ? "" : "disabled"}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${TODAY_IC[m]}</svg></span><span><b>${t}</b><small>${d}</small></span><span class="n${n === "→" ? " arr" : ""}">${n}</span></button>`).join("");
   $("todo").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
+    if (b.dataset.m === "ex") { openEsercizi(null, { filter: exc.redo ? "redo" : "todo" }); return; }
     if (b.dataset.m === "sim") { show("allena"); renderHome(); $("simH").scrollIntoView(); return; }
     $("modes").querySelector<HTMLElement>(`[data-m="${b.dataset.m}"]`)!.click();
   });

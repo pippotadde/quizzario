@@ -27,3 +27,5 @@ export function quizTheory(q: Quiz): Theory | null {
   if (!THEORY.has(q.n)) THEORY.set(q.n, findTheory(q, COURSE));
   return THEORY.get(q.n)!;
 }
+/** Class exercises (Fisica 2); the same array as the content's, so a test can add a fixture at run time. */
+export const EXERCISES = CONTENT.exercises ?? [];
