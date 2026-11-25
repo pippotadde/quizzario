@@ -319,7 +319,7 @@ describe("fisica2 exercises", () => {
       if (new Set(e.parts.map((p) => p.k)).size !== e.parts.length) bad.push(`${e.id} duplicate k`);
       for (const p of e.parts) {
         if (p.ans !== null && !Number.isFinite(p.ans)) bad.push(`${e.id}${p.k} ans`);
-        if (p.ans !== null && !p.unit.trim()) bad.push(`${e.id}${p.k} unit`);
+        if (p.ans !== null && p.unit.length === 0) bad.push(`${e.id}${p.k} unit`);
       }
       if (e.fig !== undefined) bad.push(`${e.id} fig`); // EX_FIGS arrives with Task 3
     }

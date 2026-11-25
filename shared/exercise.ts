@@ -7,8 +7,7 @@ export function parseNum(s: string): number | null {
   let t = s.replace(/\s+/g, "").replace(/[−–]/g, "-");
   t = t.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, (m) => "^" + [...m].map((c) => SUP[c]).join(""));
   t = t.replace(/(?:×|x|\*|·)10\^?/gi, "e"); // «4,5·10^4» and «4,5·10⁴» (the ^ is already there)
-  t = t.replace(/^10\^/, "1e");
-  t = t.replace(/\^/g, "");
+  t = t.replace(/^([-+]?)10\^/, (_m, sg: string) => sg + "1e"); // any other ^ fails the final check
   if ((t.match(/,/g) ?? []).length > 1) return null;
   t = t.replace(",", ".");
   if (!/^[-+]?\d+(\.\d+)?(e[-+]?\d+)?$/i.test(t)) return null;

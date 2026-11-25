@@ -5,7 +5,9 @@ describe("parseNum", () => {
   test("parseNum accepts phone notations", () => {
     for (const s of ["4,5·10^4", "4,5*10^4", "4.5e4", "4,5 × 10⁴", "45000"]) expect(parseNum(s), s).toBeCloseTo(45000, 6);
     for (const s of ["-3,2e-5", "−3,2·10⁻⁵"]) expect(parseNum(s), s).toBeCloseTo(-3.2e-5, 12);
-    for (const s of ["abc", "", "4,5,6", "1e"]) expect(parseNum(s), s).toBeNull();
+    expect(parseNum("-10^4")).toBe(-10000);
+    expect(parseNum("−10³")).toBe(-1000);
+    for (const s of ["abc", "", "4,5,6", "1e", "2^3", "4,5 10^4"]) expect(parseNum(s), s).toBeNull();
   });
 });
 
