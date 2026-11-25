@@ -7,7 +7,7 @@ import { SUBJECT } from "./subject";
 const CONTENT = contentFor(SUBJECT.id);
 
 export const QUIZ = CONTENT.quiz;
-export const { topics: TOPICS, topicLayer: TL } = CONTENT;
+export const { topics: TOPICS, topicLayer: TL, levels: SUBJ_LEVELS } = CONTENT;
 export const BY: Record<string, Quiz> = Object.fromEntries(QUIZ.map(q => [q.n, q]));
 
 /* collegamenti quiz → scena (fase 3 li estenderà a tutti i quiz) */

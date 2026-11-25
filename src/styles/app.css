@@ -350,6 +350,9 @@ h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacin
 /* ---------- tabs, Oggi, layer colours (phase 6.6) ---------- */
 :root { --gen: #56625e; --l1: #a3366f; --l2: #7a4fc9; --l3: #1f5fd1; --l4: #0b7f71; --l7: #b5520f; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --gen: #a9b5b0; --l1: #ef8fc0; --l2: #b597f0; --l3: #7aa8ff; --l4: #4fd1bd; --l7: #f0a060; } }
+/* G5.6: --l4 on the reading background was 4.47:1; Fisica 2 only, light theme */
+@media (prefers-color-scheme: light) { :root[data-subject="fisica2"]:not([data-theme="dark"]) { --l4: #0a7b6e; } }
+:root[data-subject="fisica2"][data-theme="light"] { --l4: #0a7b6e; }
 :root[data-theme="dark"] { --gen: #a9b5b0; --l1: #ef8fc0; --l2: #b597f0; --l3: #7aa8ff; --l4: #4fd1bd; --l7: #f0a060; }
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--border); padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
 body:not(.has-tabs) .tabs { display: none; }
@@ -388,6 +391,7 @@ body.has-tabs .toast { bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
 .levels { display: grid; gap: 10px; }
 .lv { display: grid; grid-template-columns: 74px 1fr 46px; gap: 10px; align-items: center; font-size: 13px; }
 .lv b { color: var(--lc); }
+:root[data-subject="fisica2"] .lv { grid-template-columns: minmax(0, 150px) 1fr 46px; } /* G5.6: topic names, not L1…L7 */
 .lv .m { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .lv .m i { display: block; height: 100%; background: var(--lc); border-radius: 99px; }
 .lv .pc { font-family: var(--mono); text-align: right; color: var(--muted); }
@@ -543,6 +547,7 @@ h2 { margin: 34px 0 12px; }
   button, select, summary { min-height: 44px; }
   button, .console .cb { min-width: 44px; }
   summary { display: flex; align-items: center; }
+  .rv summary { display: block; } /* G5.6: inline <math> would become separate flex items and widen the page */
   /* small pills keep their look: a transparent border widens only the tap area */
   .meta { align-items: center; }
   .tag.star, .tag.thbtn { min-width: 0; min-height: 0; border: 10px solid transparent; background-clip: padding-box; margin: -10px -4px; }
@@ -592,7 +597,7 @@ h2 { margin: 34px 0 12px; }
 .fig-ctl { display: grid; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--st-line); }
 .fig-ctl[hidden] { display: none; }
 .fig-sl { display: grid; grid-template-columns: minmax(70px, auto) 1fr 52px; gap: 10px; align-items: center; font-family: var(--mono); font-size: 12px; color: var(--st-mut); }
-.fig-sl input { width: 100%; accent-color: var(--st-acc); }
+.fig-sl input { width: 100%; height: 44px; margin: 0; accent-color: var(--st-acc); } /* G5.6: touch target */
 .fig-sl output { color: var(--st-ink); text-align: right; font-variant-numeric: tabular-nums; }
 .figsvg .ph-ink { color: var(--st-ink); }
 .figsvg .ph-mut { color: var(--st-mut); }

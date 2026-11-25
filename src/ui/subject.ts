@@ -63,6 +63,7 @@ function sheetOpen(on: boolean): void {
 export function initSubject() {
   const title = "Quizzario " + SUBJECT.name;
   document.title = title;
+  document.documentElement.dataset.subject = SUBJECT.id;
   document.querySelectorAll("[data-subj-title]").forEach(el => { el.textContent = title; });
   $("subjName").textContent = SUBJECT.name;
   $("subjList").innerHTML = subjectButtons(SUBJECT.id);

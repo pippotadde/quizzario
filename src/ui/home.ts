@@ -2,7 +2,7 @@ import { shuffle } from "../core/random";
 import { examPick } from "../core/score";
 import type { LayerId, Quiz, TopicId } from "../../shared/content-types";
 import type { Mix } from "../core/challenge";
-import { QUIZ, TOPICS, TL, CO_CHAPTERS } from "./data";
+import { QUIZ, TOPICS, TL, CO_CHAPTERS, SUBJ_LEVELS } from "./data";
 import { S, pool, hist, isSaved, challengePick, isWrongNow, mergeIn, resetAll, sessions, setPref } from "./store";
 import { $, esc, fmt, rich, toast } from "./dom";
 import { SUBJECTS } from "../../shared/subjects";
@@ -84,7 +84,7 @@ function renderExamSim(): void {
     if (list.length) start(list, { label: "Simulazione d'esame", sim: 1, seconds: ex.minutes * 60, exam: ex });
   };
 }
-export const LEVELS: [LayerId, string][] = [["gen", "Generale"], ["l1", "L1"], ["l2", "L2"], ["l3", "L3"], ["l4", "L4"], ["l7", "L7"]];
+export const LEVELS: [LayerId, string][] = SUBJ_LEVELS ?? [["gen", "Generale"], ["l1", "L1"], ["l2", "L2"], ["l3", "L3"], ["l4", "L4"], ["l7", "L7"]];
 export const TODAY_IC = {
   hard: '<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>',
   wrong: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/>',
@@ -117,7 +117,8 @@ export function renderToday(all: Quiz[], wrong: Quiz[], hardPick: Quiz[] & { mix
     const qs = all.filter(q => TL[q.t] === k), okn = qs.filter(q => hist(q.n)?.last === "ok").length;
     const p = qs.length ? Math.round(okn / qs.length * 100) : 0;
     return `<div class="lv" style="--lc:var(--${k})"><b>${name}</b><span class="m"><i style="width:${p}%"></i></span><span class="pc">${p}%</span></div>`;
-  }).join("") + `<p class="note" style="margin:2px 0 0">Quiz giusti all'ultimo tentativo, su tutti quelli del livello.</p>`;
+  }).join("") + `<p class="note" style="margin:2px 0 0">Quiz giusti all'ultimo tentativo, su tutti quelli ${SUBJ_LEVELS ? "dell'argomento" : "del livello"}.</p>`;
+  if (SUBJ_LEVELS) $("levelsH").textContent = "Come vai, per argomento";
 }
 
 /* ---------- export of progress (phase 6.3) ----------

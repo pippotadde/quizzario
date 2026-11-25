@@ -102,4 +102,6 @@ export interface ContentSource {
   course: CourseItem[];
   sceneLinks: Record<number, SceneLink>;
   sceneTodo: Partial<Record<TopicId, Record<string, number[]>>>;
+  /** Names of the colour groups in Oggi and in the chapter header, in order; missing = Reti's network levels. */
+  levels?: [LayerId, string][];
 }
