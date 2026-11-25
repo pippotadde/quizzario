@@ -194,3 +194,14 @@ describe("repair", () => {
     expect(f.pushes).toHaveLength(2);
   });
 });
+
+describe("exercise progress", () => {
+  test("markExercise saves and survives reload", () => {
+    const { store, storage } = setup();
+    store.markExercise("3.5", "aiuto");
+    expect(store.S.ex["3.5"]).toEqual({ r: "aiuto", at: 1000, v: 1, d: "id0" });
+    const again = createStore({ storage, key: "k", deviceKey: "dev", randomId: () => "other" });
+    again.load();
+    expect(again.S.ex["3.5"]).toMatchObject({ r: "aiuto", v: 1 });
+  });
+});

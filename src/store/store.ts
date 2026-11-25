@@ -2,8 +2,8 @@
 // the remote copy 800 ms after the last change, and right away when the page is hidden or closed.
 // No DOM here except the two lifecycle events, so it runs in unit tests with a fake Remote.
 import {
-  addSession, defaultState, mergeState, migrate, recordAnswer, resetProgress, sameState, setPrefs, setReport, setSaved,
-  type NewSession, type PrefValues, type ReportKind, type State,
+  addSession, defaultState, mergeState, migrate, recordAnswer, resetProgress, sameState, setExercise, setPrefs, setReport, setSaved,
+  type ExResult, type NewSession, type PrefValues, type ReportKind, type State,
 } from "../../shared/state";
 import type { Remote, SyncStatus } from "./remote";
 
@@ -110,6 +110,7 @@ export function createStore(o: StoreOptions) {
     get unsent() { return changes - sent; },
     setPref(patch: Partial<PrefValues>): void { setPrefs(S, patch, device); save(); },
     report(n: number, k: ReportKind, note: string): void { setReport(S, n, k, note, device, now()); save(); },
+    markExercise(id: string, r: ExResult): void { setExercise(S, id, r, device, now()); save(); },
     markSaved(n: number, on: boolean): void { setSaved(S, n, on, device); save(); },
     /** Records one answer; the caller saves. */
     recordOne(n: number, ok: boolean): void { recordAnswer(S, n, ok, device, now()); },

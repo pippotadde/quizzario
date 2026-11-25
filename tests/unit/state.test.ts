@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import fc from "fast-check";
 import {
   LEGACY, MAX_SESSIONS, S_VER, addSession, defaultState, histView, legacySessionId, mergeState, migrate, recordAnswer,
-  resetProgress, sameState, sessionList, setPrefs, setReport, setSaved, type State,
+  resetProgress, sameState, sessionList, setExercise, setPrefs, setReport, setSaved, type State,
 } from "../../shared/state";
 import fixture from "./fixtures/state-v1.json";
 
@@ -30,6 +30,7 @@ const arbState: fc.Arbitrary<State> = fc.record({
   ms: fc.dictionary(fc.constantFrom("osi", "tcp"), fc.nat({ max: 9 })),
   sv: fc.dictionary(quizKey, fc.record({ on: fc.boolean(), ...stamp })),
   rp: fc.dictionary(quizKey, fc.record({ k: fc.constantFrom("" as const, "err" as const, "unclear" as const), note: fc.constantFrom("", "B è giusta"), at: fc.nat({ max: 9 }), ...stamp })),
+  ex: fc.dictionary(fc.constantFrom("1.2", "3.5", "7.10"), fc.record({ r: fc.constantFrom("" as const, "solo" as const, "aiuto" as const, "rifare" as const), at: fc.nat({ max: 9 }), ...stamp })),
   prefs: fc.record({
     count: fc.constantFrom(10, 20, 33), onlyVer: fc.boolean(), keepSim: fc.boolean(),
     theme: fc.constantFrom("auto" as const, "light" as const, "dark" as const), easy: fc.boolean(), ...stamp,
@@ -277,5 +278,44 @@ describe("rp, reported quizzes (added inside v2)", () => {
   test("the note is trimmed and capped at 500 characters", () => {
     const a = migrate({}); setReport(a, 1, "err", "  " + "x".repeat(600) + " ", "A", T0);
     expect(a.rp["1"].note).toBe("x".repeat(500));
+  });
+});
+
+describe("ex, exercise progress (added inside v2)", () => {
+  test("setExercise bumps v", () => {
+    const a = migrate({});
+    setExercise(a, "3.5", "solo", "A", T0);
+    expect(a.ex["3.5"]).toEqual({ r: "solo", at: T0, v: 1, d: "A" });
+    setExercise(a, "3.5", "rifare", "A", T0 + 1);
+    expect(a.ex["3.5"]).toEqual({ r: "rifare", at: T0 + 1, v: 2, d: "A" });
+  });
+  test("mergeState ex: newer stamp wins, commutative and idempotent", () => {
+    const a = migrate({}), b = migrate({});
+    setExercise(a, "3.5", "solo", "A", T0);
+    const ab = mergeState(a, b);
+    setExercise(ab, "3.5", "aiuto", "B", T0 + 1);
+    const m = mergeState(a, ab);
+    expect(m.ex["3.5"]).toMatchObject({ r: "aiuto", v: 2, d: "B" });
+    expect(mergeState(ab, a)).toEqual(m);
+    expect(mergeState(m, m)).toEqual(m);
+  });
+  test("ex is cleared by reset and stays cleared after merge", () => {
+    const old = migrate({});
+    setExercise(old, "1.2", "solo", "B", T0);
+    const a = clone(old);
+    resetProgress(a);
+    expect(a.ex).toEqual({});
+    setExercise(a, "7.1", "aiuto", "A", T0 + 1);
+    for (const m of [mergeState(a, old), mergeState(old, a)]) expect(m.ex).toEqual(a.ex);
+  });
+  test("migrate: missing ex reads as {}", () => {
+    const old = clone(migrate({})) as Partial<State>;
+    delete old.ex;
+    expect(migrate(old).ex).toEqual({});
+  });
+  test("migrate: bad r reads as empty", () => {
+    const r = migrate({ ...migrate({}), ex: { "3.5": { r: "boh", at: 1, v: 2, d: "A" }, "1.2": "x" } }).ex;
+    expect(r["3.5"]).toEqual({ r: "", at: 1, v: 2, d: "A" });
+    expect(r["1.2"]).toEqual({ r: "", at: 0, v: 0, d: "" });
   });
 });

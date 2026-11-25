@@ -44,6 +44,11 @@ export interface SavedFlag extends Stamp { on: boolean }
 export type ReportKind = "" | "err" | "unclear";
 export interface Report extends Stamp { k: ReportKind; note: string; at: number }
 export const NOTE_MAX = 500;
+/** Result of a class exercise: "" = not done / cleared. */
+export type ExResult = "" | "solo" | "aiuto" | "rifare";
+/** Progress on one class exercise (key = exercise id, e.g. "3.5"). Added inside v2:
+ *  a copy without ex reads as {}, no version change. */
+export interface ExMark extends Stamp { r: ExResult; at: number }
 /** easy = "Lettura facilitata" (6.6d); added inside v2: a missing value reads as false, no version change. */
 export interface PrefValues { count: number; onlyVer: boolean; keepSim: boolean; theme: Theme; easy: boolean }
 export type Prefs = PrefValues & Stamp;
@@ -63,6 +68,8 @@ export interface State {
   sv: Record<string, SavedFlag>;
   /** Reported quizzes by number (kept by reset, like saved quizzes). */
   rp: Record<string, Report>;
+  /** Class exercise progress by exercise id. Cleared by reset, like h. */
+  ex: Record<string, ExMark>;
   prefs: Prefs;
 }
 
@@ -72,7 +79,7 @@ export interface HistEntry { ok: number; ko: number; last: "ok" | "ko"; at: numb
 export const DEFAULT_PREFS: PrefValues = { count: 10, onlyVer: true, keepSim: true, theme: "auto", easy: false };
 
 export const defaultState = (): State => ({
-  ver: S_VER, epoch: 0, h: {}, sessions: {}, cs: {}, ms: {}, sv: {}, rp: {}, prefs: { ...DEFAULT_PREFS, v: 0, d: "" },
+  ver: S_VER, epoch: 0, h: {}, sessions: {}, cs: {}, ms: {}, sv: {}, rp: {}, ex: {}, prefs: { ...DEFAULT_PREFS, v: 0, d: "" },
 });
 
 /* ---------- order and merge ---------- */
@@ -147,9 +154,10 @@ export function mergeState(a: State, b: State): State {
   const same = a.epoch === b.epoch, aWins = a.epoch > b.epoch;
   const h = same ? mergeHist(a.h, b.h) : aWins ? a.h : b.h;
   const sessions = same ? mergeSessions(a.sessions, b.sessions) : trimSessions(Object.values(aWins ? a.sessions : b.sessions));
+  const ex = same ? mergeFlags(a.ex, b.ex) : aWins ? a.ex : b.ex;
   const out: State = {
     ver: S_VER, epoch: Math.max(a.epoch, b.epoch), h, sessions,
-    cs: unionMin(a.cs, b.cs), ms: unionMin(a.ms, b.ms), sv: mergeFlags(a.sv, b.sv), rp: mergeFlags(a.rp, b.rp), prefs: newer(a.prefs, b.prefs),
+    cs: unionMin(a.cs, b.cs), ms: unionMin(a.ms, b.ms), sv: mergeFlags(a.sv, b.sv), rp: mergeFlags(a.rp, b.rp), ex, prefs: newer(a.prefs, b.prefs),
   };
   return JSON.parse(JSON.stringify(out)) as State;
 }
@@ -174,6 +182,10 @@ export function setReport(s: State, q: number | string, k: ReportKind, note: str
   s.rp[key] = { k, note: note.trim().slice(0, NOTE_MAX), at: now, v: (s.rp[key]?.v ?? 0) + 1, d };
 }
 
+export function setExercise(s: State, id: string, r: ExResult, d: DeviceId, now: number): void {
+  s.ex[id] = { r, at: now, v: (s.ex[id]?.v ?? 0) + 1, d };
+}
+
 export function setPrefs(s: State, patch: Partial<PrefValues>, d: DeviceId): void {
   s.prefs = { ...s.prefs, ...patch, v: s.prefs.v + 1, d };
 }
@@ -182,9 +194,9 @@ export function addSession(s: State, x: NewSession, id: string): void {
   s.sessions = trimSessions([...Object.values(s.sessions), { ...x, id }]);
 }
 
-/** Clears answers and sessions on every device (chapters, Mappa, saved quizzes and preferences stay). */
+/** Clears answers, sessions and exercise progress on every device (chapters, Mappa, saved quizzes and preferences stay). */
 export function resetProgress(s: State): void {
-  s.epoch += 1; s.h = {}; s.sessions = {};
+  s.epoch += 1; s.h = {}; s.sessions = {}; s.ex = {};
 }
 
 /* ---------- reading ---------- */
@@ -281,6 +293,10 @@ export function migrate(raw: unknown): State {
   for (const [q, x] of Object.entries(obj(o.rp))) {
     const e = obj(x);
     s.rp[q] = { k: e.k === "err" || e.k === "unclear" ? e.k : "", note: str(e.note).slice(0, NOTE_MAX), at: num(e.at), v: nat(e.v), d: str(e.d) };
+  }
+  for (const [id, x] of Object.entries(obj(o.ex))) {
+    const e = obj(x);
+    s.ex[id] = { r: e.r === "solo" || e.r === "aiuto" || e.r === "rifare" ? e.r : "", at: num(e.at), v: nat(e.v), d: str(e.d) };
   }
   const p = obj(o.prefs);
   if (typeof p.v === "number") s.prefs = { ...readPrefs(p), v: nat(p.v), d: str(p.d) };
