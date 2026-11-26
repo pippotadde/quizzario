@@ -154,7 +154,7 @@ test("mark Da rifare → Oggi row shows 1 da rifare, survives reload", async ({ 
   // «Fatto da solo» counts as done
   await page.locator('#exBody .ex-mark [data-r="solo"]').click();
   await page.locator("#tabHome").click();
-  await expect(page.locator('#todo [data-m="ex"]')).toContainText("0 da rifare · 1 fatti su 48");
+  await expect(page.locator('#todo [data-m="ex"]')).toContainText("0 da rifare · 1 fatto su 48");
   expect(errors).toEqual([]);
 });
 

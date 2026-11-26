@@ -653,6 +653,7 @@ h2 { margin: 34px 0 12px; }
 .exf-line { fill: none; stroke: var(--ink); stroke-width: 1.4; }
 .exf-wire { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
 .exf-dot { fill: var(--ink); }
+.exf-neg { fill: var(--surface); stroke: var(--ink); stroke-width: 1.4; }
 .exf-sm { fill: var(--muted); font: 13px var(--read); }
 .ex-parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .ex-part { padding: 12px 14px; border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); }

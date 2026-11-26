@@ -47,12 +47,12 @@ function square13(): string {
 function ring18(): string {
   const cx = 110, cy = 120, rx = 34, ry = 92;
   const pts = [0, 40, 80, 120, 160, 200, 240, 280, 320].map(a => plus(cx + rx * Math.cos(a * Math.PI / 180), cy + ry * Math.sin(a * Math.PI / 180), 4)).join("");
-  return svg(320, 240, "Anello carico di raggio R visto di sbieco, asse x orizzontale; la particella q0 sta sull'asse a distanza x0 dal centro", `
+  return svg(320, 240, "Anello carico di raggio R visto di sbieco, asse x orizzontale; la particella q0, negativa, sta sull'asse a distanza x0 dal centro", `
   <ellipse class="exf-edge" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>${pts}
   ${arrow(cx, cy, 300, cy)}${tx(304, cy + 22, "x", "end")}
   <line class="exf-ink" x1="${cx}" y1="${cy}" x2="${cx - 22}" y2="${cy - 70}"/>${tx(cx - 4, cy - 44, "R")}
   <circle class="exf-dot" cx="${cx}" cy="${cy}" r="3"/>${tx(cx - 10, cy + 20, "O", "end")}
-  <circle class="exf-line" cx="196" cy="${cy}" r="7"/>${tx(196, cy - 14, "q₀", "middle")}
+  <circle class="exf-neg" cx="196" cy="${cy}" r="10"/><path class="exf-ink" stroke-width="2" d="M190 ${cy}h12"/>${tx(196, cy - 16, "q₀", "middle")}
   ${dim(cx, 196, cy + 46, "x₀")}`);
 }
 
@@ -76,58 +76,66 @@ function annulus21(): string {
 function plane25(): string {
   const O = 40, A = 264, y = 100, B = O + (A - O) / 4, M = (O + A) / 2;
   const pl = [40, 70, 100, 130, 160].map(v => plus(A + 14, v, 4)).join("");
-  return svg(320, 200, "Carica positiva in O, piano carico che passa per A a distanza d; a metà strada il dipolo p punta verso A; l'elettrone parte da A verso O; B dista d/4 da O", `
+  return svg(320, 200, "Carica positiva in O, piano carico che passa per A a distanza d; a metà strada il dipolo p punta verso A; l'elettrone parte da A verso O con velocità v A; B dista d/4 da O", `
   <rect class="exf-body" x="${A}" y="20" width="28" height="160"/>${pl}
   <line class="exf-ink" x1="${O}" y1="${y}" x2="${A}" y2="${y}"/>
   ${charge(O, y)}${tx(O, y + 30, "O", "middle")}${tx(A - 6, y + 22, "A", "end")}
   <circle class="exf-dot" cx="${B}" cy="${y}" r="4"/>${tx(B, y - 12, "B", "middle")}
   <line class="exf-wire" x1="${M - 18}" y1="${y}" x2="${M + 10}" y2="${y}"/>${head(M + 20, y, 1, 0)}${tx(M, y - 14, "p", "middle")}
-  ${arrow(A - 4, y + 2, A - 48, y + 2)}${tx(A - 30, y - 10, "vₐ", "middle")}
+  ${arrow(A - 4, y + 2, A - 48, y + 2)}${tx(A - 30, y - 10, 'v<tspan dy="4" font-size="11">A</tspan>', "middle")}
   ${dim(O, A, y + 60, "d")}`);
 }
 
 /** Problem 2.7: two parallel charged planes at x = ∓d/2, origin O halfway, point A at x = −d, a generic point O′ (slide 3.2 p. 31). */
 function planes27(): string {
   const y = 110, P1 = 130, P2 = 230, O = 180, Ax = 80;
-  const pl = (x: number) => [50, 80, 140, 170].map(v => plus(x + 10, v, 4)).join("");
-  return svg(320, 220, "Due piani carichi paralleli, sigma 1 in x = −d/2 e sigma 2 in x = d/2; l'origine O sta in mezzo, A in x = −d, O′ è un punto generico", `
+  const pl = (x: number) => [50, 80, 155, 180].map(v => plus(x + 10, v, 4)).join("");
+  return svg(320, 220, "Due piani carichi paralleli, sigma 1 in x = −d/2 e sigma 2 in x = d/2; l'origine O sta in mezzo; in A, x = −d, un protone p con velocità v0 verso i piani; O′ è un punto generico", `
   <rect class="exf-body" x="${P1 - 10}" y="30" width="20" height="160"/>${pl(P1 - 10)}
   <rect class="exf-body" x="${P2 - 10}" y="30" width="20" height="160"/>${pl(P2 - 10)}
   ${arrow(30, y, 306, y)}${tx(306, y + 22, "x", "end")}
   ${tx(P1, 22, "σ₁", "middle")}${tx(P2, 22, "σ₂", "middle")}
-  <circle class="exf-dot" cx="${Ax}" cy="${y}" r="4"/>${tx(Ax, y - 12, "A", "middle")}
+  ${charge(Ax, y)}${tx(Ax - 16, y + 5, "A", "end")}${tx(Ax - 12, y - 16, "p", "end")}
+  ${arrow(Ax + 12, y - 18, Ax + 36, y - 18)}${tx(Ax + 22, y - 26, 'v<tspan dy="4" font-size="11">0</tspan>', "middle")}
   <circle class="exf-dot" cx="${O}" cy="${y}" r="4"/>${tx(O, y - 12, "O", "middle")}
   <circle class="exf-dot" cx="268" cy="${y}" r="4"/>${tx(268, y - 12, "O′", "middle")}
-  ${dim(P1, P2, 206, "d")}${dim(Ax, O, y + 34, "d")}`);
+  ${dim(P1, P2, 206, "d")}${dim(Ax, O, y + 30, "d")}`);
 }
 
-/** Problem 4.5: five thin concentric spherical sheets, radii 1–5 cm; wires join 2 with 3 and 4 with 5 (slide 3.2 p. 44). */
+/** Problem 4.5: five thin concentric spherical sheets, radii 1–5 cm; wires join 2 with 3 (upper right) and 4 with 5
+ * (lower right), radii R1 and R5 drawn from the centre O, as in the slide figure (slide 3.2 p. 44). */
 function shells45(): string {
-  const c = 130, r = [22, 44, 66, 88, 110];
+  const c = 140, r = [22, 44, 66, 88, 110];
   const circles = r.map(v => `<circle class="exf-edge" cx="${c}" cy="${c}" r="${v}"/>`).join("");
   const at = (rad: number, deg: number) => [c + rad * Math.cos(deg * Math.PI / 180), c - rad * Math.sin(deg * Math.PI / 180)];
   const wire = (r1: number, r2: number, deg: number) => { const [x1, y1] = at(r1, deg), [x2, y2] = at(r2, deg); return `<line class="exf-wire" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`; };
-  const labels = r.map((v, i) => { const [x, y] = at(v - 9, -35); return `<text class="exf-sm" x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${i + 1}</text>`; }).join("");
-  return svg(260, 260, "Cinque sfere concentriche sottili numerate da 1 a 5 dall'interno; un filo collega la 2 con la 3 e un altro la 4 con la 5", `
-  ${circles}${wire(44, 66, 50)}${wire(88, 110, 130)}${labels}
-  <circle class="exf-dot" cx="${c}" cy="${c}" r="2.5"/>`);
+  const radius = (rad: number, deg: number, t: string, dx: number, dy: number) => {
+    const [x, y] = at(rad, deg);
+    return `<line class="exf-ink" x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>${tx(+((c + x) / 2 + dx).toFixed(1), +((c + y) / 2 + dy).toFixed(1), t, "middle")}`;
+  };
+  // each number sits just outside its own circle, on rays from −20° to −44° (lower right), like the slide labels
+  const labels = r.map((v, i) => { const [x, y] = at(v + 6, -20 - 6 * i); return `<text class="exf-sm" x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${i + 1}</text>`; }).join("");
+  return svg(280, 280, "Cinque sfere concentriche sottili numerate da 1 a 5 dall'interno, con centro O; un filo collega la 2 con la 3 in alto a destra e un altro la 4 con la 5 in basso a destra; sono segnati i raggi R1 ed R5", `
+  ${circles}${wire(44, 66, 55)}${wire(88, 110, -65)}
+  ${radius(22, 140, 'R<tspan dy="4" font-size="11">1</tspan>', 4, -8)}${radius(110, 210, 'R<tspan dy="4" font-size="11">5</tspan>', 2, 18)}
+  ${labels}
+  <circle class="exf-dot" cx="${c}" cy="${c}" r="2.5"/>${tx(c + 6, c + 16, "O")}`);
 }
 
 export const FIGS_E32: Record<string, { svg: () => string; cap: string }> = {
   "e32-1.2": { svg: square12, cap: "Quattro cariche positive uguali ai vertici di un quadrato di lato 2a nel piano yz; la carica 1 sta in (a, a), l'asse x esce dal foglio nel centro O. Ridisegnata da slide 3.2 p. 17." },
   "e32-1.3": { svg: square13, cap: "Quattro cariche uguali ai vertici di un quadrato di lato a; la carica nel vertice P₁ va in P₂, a metà del lato opposto. Ridisegnata da slide 3.2 p. 26." },
-  "e32-1.8": { svg: ring18, cap: "Anello di raggio R con carica q uniforme; la particella q₀ è spostata di x₀ lungo l'asse. Ridisegnata da slide 3.2 p. 28." },
+  "e32-1.8": { svg: ring18, cap: "Anello di raggio R con carica q uniforme; la particella q₀, negativa, è spostata di x₀ lungo l'asse. Ridisegnata da slide 3.2 p. 28." },
   "e32-2.1": { svg: annulus21, cap: "Corona circolare piana, raggi R₁ e R₂, carica in modo uniforme; P è un punto dell'asse x. Ridisegnata da slide 3.2 p. 2." },
-  "e32-2.5": { svg: plane25, cap: "La carica q in O, il piano carico che passa per A, il dipolo p a metà strada, l'elettrone che parte da A con velocità vₐ verso O, il punto B a distanza d/4 da O. Ridisegnata da slide 3.2 pp. 41 e 43." },
-  "e32-2.7": { svg: planes27, cap: "Due piani paralleli carichi, σ₁ = 2σ₂, a distanza d; O sta in mezzo, A dista d da O, O′ è un punto qualsiasi. Ridisegnata da slide 3.2 p. 31." },
+  "e32-2.5": { svg: plane25, cap: "La carica q in O, il piano carico che passa per A, il dipolo p a metà strada, l'elettrone che parte da A con velocità iniziale diretta verso O, il punto B a distanza d/4 da O. Ridisegnata da slide 3.2 pp. 41 e 43." },
+  "e32-2.7": { svg: planes27, cap: "Due piani paralleli carichi, σ₁ = 2σ₂, a distanza d; O sta in mezzo; in A, a distanza d da O, il protone p parte con velocità v₀ verso i piani; O′ è un punto qualsiasi. Ridisegnata da slide 3.2 p. 31." },
   "e32-3.5": { svg: cyl35, cap: "Cilindro indefinito di raggio R, carico in volume con densità ρ(r) = ρ₀(a − br); r è la distanza dall'asse (tratteggiato). Ridisegnata da slide 3.2 p. 6." },
-  "e32-4.5": { svg: shells45, cap: "Cinque fogli sferici concentrici di raggi 1, 2, 3, 4, 5 cm; i fili (in colore) collegano la sfera 2 con la 3 e la 4 con la 5. Ridisegnata da slide 3.2 p. 44." },
+  "e32-4.5": { svg: shells45, cap: "Cinque fogli sferici concentrici di raggi 1, 2, 3, 4, 5 cm; i fili (in colore) collegano la sfera 2 con la 3 e la 4 con la 5; R₁ ed R₅ sono il raggio più piccolo e il più grande, O il centro. Ridisegnata da slide 3.2 p. 44." },
 };
 
 /** Problem 3.5: indefinite cylinder of radius R, charged in volume with ρ(r); r measured from the axis (slide 3.2 p. 6). */
 function cyl35(): string {
   const cx = 150, rx = 62, ry = 16, top = 46, bot = 236;
-  const plus = (x: number, y: number) => `<path class="exf-pos" d="M${x - 5} ${y}h10M${x} ${y - 5}v10"/>`;
   const pluses = [[118, 58], [176, 58], [108, 98], [192, 98], [108, 140], [192, 140], [108, 182], [192, 182], [118, 234], [176, 234]]
     .map(([x, y]) => plus(x, y)).join("");
   return `<svg viewBox="0 0 300 280" role="img" aria-label="Cilindro carico di raggio R con l'asse tratteggiato e la distanza r dall'asse">
