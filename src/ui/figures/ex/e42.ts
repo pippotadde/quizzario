@@ -25,11 +25,12 @@ function arc(cx: number, cy: number, r: number, a1: number, a2: number): string 
 const dimL = (x1: number, y1: number, x2: number, y2: number, t: string, lx: number, ly: number) =>
   `<line class="exf-ink" x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"/>${head(x1, y1, x1 - x2, y1 - y2)}${head(x2, y2, x2 - x1, y2 - y1)}${tx(lx, ly, t)}`;
 
-/** Problem 7.1: proton entering a field region (crosses, below the y axis) at θ with the axis, arc, exit at θ′ (slide 4.2 p. 15). */
+/** Problem 7.1: proton entering a field region (crosses, below the y axis) at θ with the axis, arc, exit at θ′ (slide 4.2 p. 15).
+ * The arc (true 30° geometry) dips below the first row of crosses, as on the slide; crosses on the arc are left out. */
 function region71(): string {
   const y = 80, E = 90, X = 230;
   return svg(320, 190, "Asse y orizzontale; sotto l'asse c'è il campo B entrante nel foglio. Il protone arriva da sinistra formando l'angolo θ con l'asse, percorre un arco nel campo ed esce formando l'angolo θ′; la freccia F indica la forza verso l'alto", `
-  ${crosses(grid([30, 70, 110, 150, 190, 230, 270], [112, 141, 170]))}${tx(250, 162, "B", "middle")}
+  ${crosses([[30, 96], [70, 96], [230, 96], [270, 96], ...grid([30, 70, 110, 150, 190, 230, 270], [126, 156])])}${tx(250, 146, "B", "middle")}
   ${arrow(10, y, 308, y)}${tx(312, y + 18, "y", "end")}
   <line class="exf-ink" x1="12" y1="35" x2="${E}" y2="${y}"/>${head(51, 57.5, 0.866, 0.5)}
   <line class="exf-ink" x1="${X}" y1="${y}" x2="308" y2="35"/>${head(273.3, 55, 0.866, -0.5)}
@@ -149,7 +150,7 @@ function hinge713(): string {
   <path class="exf-wire" d="M${P[0]} ${P[1]}L${f1(Q[0])} ${f1(Q[1])}L${f1(R1[0])} ${f1(R1[1])}L${f1(S1[0])} ${f1(S1[1])}Z"/>
   ${head(pq[0] - 4, pq[1] + 4, -0.7, 0.7)}${head(qr[0] + 6, qr[1] + 10, 0.5, 0.866)}${head(rs[0] + 4, rs[1] - 4, 0.7, -0.7)}${head(sp[0] - 3, sp[1] - 5, -0.5, -0.866)}
   ${arc(Q[0], Q[1], 24, 90, 60)}${tx(Q[0] + 4, Q[1] + 44, "θ")}
-  ${arrow(172, 150, 172, 92)}${tx(164, 100, "B", "end")}
+  ${arrow(150, 136, 150, 80)}${tx(142, 90, "B", "end")}
   ${vec(c[0] - 10, c[1] + 6, c[0] + 64, c[1] - 37)}${tx(c[0] + 70, c[1] - 36, "m")}
   ${tx(P[0] + 8, P[1] - 8, "P")}${tx(Q[0] - 8, Q[1] - 6, "Q", "end")}${tx(R0[0], R0[1] + 20, "R", "middle")}${tx(S0[0] + 6, S0[1] + 8, "S")}`);
 }
