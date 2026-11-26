@@ -7,11 +7,11 @@ const f1 = (v: number) => v.toFixed(1);
 /** Problem 13.3: transmitter at the apex of a cone of solid angle ΔΩ; at distance r the wave crosses the cap A (slide 6.2 p. 14). */
 function cone133(): string {
   const ax = 30, ay = 110, ex = 250, h = 50, rx = 18;
-  return svg(320, 190, "Il trasmettitore sta nel vertice di un cono di angolo solido ΔΩ; il lato del cono è lungo r e alla sua estremità c'è la calotta A, la superficie curva attraversata dall'onda", `
+  return svg(320, 200, "Il trasmettitore sta nel vertice di un cono di angolo solido ΔΩ; il lato del cono è lungo r e alla sua estremità c'è la calotta A, la superficie curva attraversata dall'onda", `
   <path class="exf-body" d="M${ax} ${ay}L${ex} ${ay - h}A${rx} ${h} 0 0 1 ${ex} ${ay + h}Z"/>
   <ellipse class="exf-edge" cx="${ex}" cy="${ay}" rx="${rx}" ry="${h}"/>
   <circle class="exf-dot" cx="${ax}" cy="${ay}" r="3.5"/>
-  ${tx(150, ay + 5, "ΔΩ", "middle")}${tx(130, 78, "r", "middle")}${tx(ex + rx + 10, ay + 5, "A")}
+  ${tx(150, ay + 5, "ΔΩ", "middle")}${tx(130, 78, "r", "middle")}${tx(ex, ay + h + 20, "A (sup. curva)", "middle")}
   <text class="exf-sm" x="12" y="146">trasmettitore</text>`);
 }
 
