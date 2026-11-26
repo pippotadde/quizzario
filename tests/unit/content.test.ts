@@ -327,6 +327,10 @@ describe("fisica2 exercises", () => {
     expect(bad).toEqual([]);
   });
 
+  test("deck 3.2 complete", () => {
+    expect(EXS.filter((e) => e.deck === "3.2").map((e) => e.id).sort()).toEqual([...EX_LIST["3.2"]].sort());
+  });
+
   test("exercise figures: SVG, plain-text caption with no «|», every figure used", () => {
     const used = new Set(EXS.map((e) => e.fig));
     for (const [k, f] of Object.entries(EX_FIGS)) {

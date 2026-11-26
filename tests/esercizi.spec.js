@@ -1,16 +1,11 @@
 // G6 Task 3: the «Esercizi» screen of Fisica 2 (class exercises), its tab, Oggi row, Corso link and hashes.
-// Problem 3.5 (the pilot) has formula results only: the numeric path is tested on a test-only exercise «T.1»
-// pushed into the content array at run time (it never ships), so no number is invented in the content.
+// The numeric answer path is tested on real content: problem 2.1 (a), σ = 8.85·10⁻⁸ C/m² (slide 3.2 p. 3).
 const { test, expect } = require("@playwright/test");
 const { openSite, blockFonts, collectErrors } = require("./helpers");
 const { check } = require("./audit-lib");
 
-const SHOTS_DIR = ".superpowers/sdd/2026-11-25-fisica2-esercizi/shots-t3";
-const FIX = {
-  id: "T.1", deck: "3.2", page: 1, ch: "f03", t: "Esercizio di prova", q: "Testo di prova.",
-  parts: [{ k: "a", q: "Il campo", ans: 4.5e4, unit: "V/m", show: "E = 4,5·10⁴ V/m" }],
-  hint: "Indizio di prova.", steps: [{ t: "Passo", body: [["p", "Corpo"]], why: ["Perché"] }], src: "Fonte slide 3.2 p. 1, MNV prob. 0.0",
-};
+const SHOTS_DIR = ".superpowers/sdd/2026-11-25-fisica2-esercizi/shots-t4";
+const SIGMA = "Risultato (a) in C/m²";
 
 async function openFis2(page, opts = {}) {
   await page.addInitScript(() => { try { localStorage.setItem("quizApp.subject", "fisica2"); } catch (e) {} });
@@ -18,9 +13,9 @@ async function openFis2(page, opts = {}) {
   await expect(page.locator("#subjBtn")).toContainText("Fisica 2");
   return errors;
 }
-async function openFixture(page) {
-  await page.evaluate(fx => { if (!__qz.EXERCISES.some(e => e.id === fx.id)) __qz.EXERCISES.push(fx); __qz.openEsercizi(fx.id); }, FIX);
-  await expect(page.locator("#exBody h1")).toHaveText("Problema T.1 · Elettrostatica");
+async function open21(page) {
+  await page.evaluate(() => __qz.openEsercizi("2.1"));
+  await expect(page.locator("#exBody h1")).toHaveText("Problema 2.1 · Elettrostatica");
 }
 
 test("Reti has no Esercizi tab", async ({ page }) => {
@@ -69,39 +64,39 @@ test("Fisica 2 tab opens the list with 3.5", async ({ page }) => {
 
 test("right number → Giusto", async ({ page }) => {
   const errors = await openFis2(page);
-  await openFixture(page);
-  const inp = page.getByLabel("Risultato (a) in V/m");
+  await open21(page);
+  const inp = page.getByLabel(SIGMA);
   await expect(inp).toHaveAttribute("inputmode", "decimal");
-  await inp.fill("4,5·10^4");
-  await page.locator("#exBody .ex-part button", { hasText: "Controlla" }).click();
-  await expect(page.locator("#exBody .ex-fb")).toContainText("Giusto");
-  await expect(page.locator("#exBody .ex-fb")).toContainText("E = 4,5·10⁴ V/m");
-  // Enter checks too
-  await inp.fill("4.45e4");
+  await inp.fill("8,85·10^-8");
+  await page.locator('#exBody .ex-part[data-k="a"] button', { hasText: "Controlla" }).click();
+  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("Giusto");
+  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("8.85");
+  // Enter checks too (MNV's 8.86 is within tolerance)
+  await inp.fill("8.86e-8");
   await inp.press("Enter");
-  await expect(page.locator("#exBody .ex-fb")).toContainText("Giusto");
+  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("Giusto");
   expect(errors).toEqual([]);
 });
 
 test("wrong by 10 → potenze di 10 hint", async ({ page }) => {
   const errors = await openFis2(page);
-  await openFixture(page);
-  await page.getByLabel("Risultato (a) in V/m").fill("4,5·10^5");
-  await page.locator("#exBody .ex-part button", { hasText: "Controlla" }).click();
-  await expect(page.locator("#exBody .ex-fb")).toContainText("Sbagliato, sei lontano del 900 %");
-  await expect(page.locator("#exBody .ex-fb")).toContainText("controlla le potenze di 10");
-  await page.getByLabel("Risultato (a) in V/m").fill("-4,5·10^4");
-  await page.locator("#exBody .ex-part button", { hasText: "Controlla" }).click();
-  await expect(page.locator("#exBody .ex-fb")).toContainText("controlla il segno");
+  await open21(page);
+  await page.getByLabel(SIGMA).fill("8,85·10^-7");
+  await page.locator('#exBody .ex-part[data-k="a"] button', { hasText: "Controlla" }).click();
+  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("Sbagliato, sei lontano del 900 %");
+  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("controlla le potenze di 10");
+  await page.getByLabel(SIGMA).fill("-8,85·10^-8");
+  await page.locator('#exBody .ex-part[data-k="a"] button', { hasText: "Controlla" }).click();
+  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("controlla il segno");
   expect(errors).toEqual([]);
 });
 
 test("garbage → Scrivi un numero", async ({ page }) => {
   const errors = await openFis2(page);
-  await openFixture(page);
-  await page.getByLabel("Risultato (a) in V/m").fill("boh");
-  await page.locator("#exBody .ex-part button", { hasText: "Controlla" }).click();
-  await expect(page.locator("#exBody .ex-fb")).toContainText("Scrivi un numero, ad esempio 4,5·10^4");
+  await open21(page);
+  await page.getByLabel(SIGMA).fill("boh");
+  await page.locator('#exBody .ex-part[data-k="a"] button', { hasText: "Controlla" }).click();
+  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("Scrivi un numero, ad esempio 4,5·10^4");
   expect(errors).toEqual([]);
 });
 
@@ -168,7 +163,7 @@ test("chapter f03 end links to its exercises", async ({ page }) => {
   await page.evaluate(() => __qz.openCorso("f03"));
   const box = page.locator("#coBody .co-try.ex-try");
   await expect(box).toHaveCount(1);
-  await expect(box).toContainText("Esercizi d'aula di questo capitolo · 1");
+  await expect(box).toContainText("Esercizi d'aula di questo capitolo · 12");
   await box.locator("button").click();
   await expect(page.locator("#esercizi")).toBeVisible();
   await expect(page.locator('#exBody .ex-deck[data-deck="3.2"]')).toBeInViewport();
@@ -183,14 +178,14 @@ test("esercizi: no overflow on phone, all helps open", async ({ page }, info) =>
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator("#exOpen").click();
   const P = [...await check(page, "ex-list", info, null, SHOTS_DIR)];
-  await page.locator('#exBody .ex-row[data-ex="3.5"]').click();
+  await page.locator('#exBody .ex-row[data-ex="2.1"]').click();
   await page.locator("#exBody .ex-help button", { hasText: "Indizio" }).click();
   await page.locator("#exBody .ex-help button", { hasText: "Mostra tutta la soluzione" }).click();
   for (const b of await page.locator("#exBody .ex-part button", { hasText: "Vedi il risultato" }).all()) await b.click();
   await page.evaluate(() => document.querySelectorAll("#exBody details").forEach(d => { d.open = true; }));
   expect(await page.locator("#exBody details:not([open])").count()).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-  P.push(...await check(page, "ex-35", info, null, SHOTS_DIR));
+  P.push(...await check(page, "ex-21", info, null, SHOTS_DIR));
   expect(P).toEqual([]);
   expect(errors).toEqual([]);
 });

@@ -110,11 +110,11 @@ export function renderToday(all: Quiz[], wrong: Quiz[], hardPick: Quiz[] & { mix
     ["wrong", "Ripassa gli errori", "sbagliati all'ultimo tentativo", wrong.length, wrong.length],
     SUBJECT.id === "reti" ? ["sim", "Simulazione d'esame", "27 quiz in 50′", "→", 1] : simRow()
   ];
-  const exc = exCounts();
-  if (SUBJECT.hasExercises) rows.push(["ex", "Esercizi d'aula", `${exc.redo} da rifare · ${exc.done} fatti su ${exc.total}`, exc.redo || "→", 1]);
+  const exc = SUBJECT.hasExercises ? exCounts() : null; // Fisica 2 only: Reti never counts exercises
+  if (exc) rows.push(["ex", "Esercizi d'aula", `${exc.redo} da rifare · ${exc.done} fatti su ${exc.total}`, exc.redo || "→", 1]);
   $("todo").innerHTML = rows.map(([m, t, d, n, ok]) => `<button type="button" data-m="${m}" ${ok ? "" : "disabled"}><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${TODAY_IC[m]}</svg></span><span><b>${t}</b><small>${d}</small></span><span class="n${n === "→" ? " arr" : ""}">${n}</span></button>`).join("");
   $("todo").querySelectorAll<HTMLElement>("button").forEach(b => b.onclick = () => {
-    if (b.dataset.m === "ex") { openEsercizi(null, { filter: exc.redo ? "redo" : "todo" }); return; }
+    if (b.dataset.m === "ex") { openEsercizi(null, { filter: exc?.redo ? "redo" : "todo" }); return; }
     if (b.dataset.m === "sim") { show("allena"); renderHome(); $("simH").scrollIntoView(); return; }
     $("modes").querySelector<HTMLElement>(`[data-m="${b.dataset.m}"]`)!.click();
   });

@@ -63,7 +63,7 @@ function row(id: string): string {
 function renderList(): void {
   const { redo, done, total } = exCounts(), ready = Object.values(EX_LIST).flat().filter(id => exById(id)).length;
   let h = `<h1>Esercizi d'aula</h1><p class="sub">I problemi svolti dal prof in aula. All'esame ne esce uno da svolgere, senza calcolatrice: prova prima da solo, poi controlla il risultato.</p>` +
-    `<p class="ex-count">${ready} pronti su ${total} · ${done} fatti · ${redo} da rifare</p>` +
+    `<p class="ex-count">${ready} ${ready === 1 ? "pronto" : "pronti"} su ${total} · ${done} fatti · ${redo} da rifare</p>` +
     `<div class="ex-filt" role="group" aria-label="Quali esercizi">${FILTERS.map(([f, t]) => `<button type="button" data-f="${f}" aria-pressed="${f === filter}">${t}</button>`).join("")}</div>`;
   let any = false;
   for (const d of Object.keys(EX_LIST) as Deck[]) {
