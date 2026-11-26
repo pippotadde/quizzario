@@ -16,6 +16,8 @@ const dim = (x1: number, x2: number, y: number, t: string) =>
   `<line class="exf-ink" x1="${x1 + 2}" y1="${y}" x2="${x2 - 2}" y2="${y}"/>${head(x1, y, -1, 0)}${head(x2, y, 1, 0)}<text class="exf-tx" x="${(x1 + x2) / 2}" y="${y - 6}" text-anchor="middle">${t}</text>`;
 const tx = (x: number, y: number, t: string, anchor = "start") => `<text class="exf-tx" x="${x}" y="${y}" text-anchor="${anchor}">${t}</text>`;
 const svg = (w: number, h: number, label: string, body: string) => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg>`;
+// shared with the other decks' figures
+export { plus, head, arrow, dim, tx, svg };
 
 /** Problem 1.2: four equal positive charges on a square of side 2a in the yz plane, x axis out of the page (slide 3.2 p. 17). */
 function square12(): string {
