@@ -331,9 +331,8 @@ describe("fisica2 exercises", () => {
     expect(EXS.filter((e) => e.deck === "3.2").map((e) => e.id).sort()).toEqual([...EX_LIST["3.2"]].sort());
   });
 
-  test("deck 4.2: the 7.x exercises are all there", () => {
-    const ids = new Set(EXS.filter((e) => e.deck === "4.2").map((e) => e.id));
-    for (const id of EX_LIST["4.2"].filter((i) => i.startsWith("7."))) expect(ids.has(id), id).toBe(true);
+  test("deck 4.2 complete", () => {
+    expect(EXS.filter((e) => e.deck === "4.2").map((e) => e.id).sort()).toEqual([...EX_LIST["4.2"]].sort());
   });
 
   test("exercise figures: SVG, plain-text caption with no «|», every figure used", () => {
