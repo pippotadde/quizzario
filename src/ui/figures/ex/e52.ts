@@ -61,8 +61,8 @@ function loopField(label: string, extra: string): string {
 const loop102 = () => loopField("Assi x e y; per x positivo il campo B entra nel foglio. La spira quadrata di lato b, a cavallo dell'asse y, entra nel campo muovendosi con velocità v lungo x",
   `${arrow(64, 40, 112, 40)}${tx(52, 45, "v", "end")}`);
 /** Problem 10.4: the same loop, B = αx; E on the front side (up) and the force F (opposite to the motion) as on slide 5.2 p. 13. */
-const loop104 = () => loopField("Assi x e y; per x positivo il campo B, entrante nel foglio, vale αx. La spira quadrata di lato b entra nel campo lungo x; a destra il campo elettromotore E verso l'alto e la forza F verso sinistra, contraria al moto",
-  `${arrow(292, 112, 292, 60)}${tx(300, 76, "E")}${arrow(312, 170, 272, 170)}${tx(282, 160, "F", "middle")}`);
+const loop104 = () => loopField("Assi x e y; per x positivo il campo B, entrante nel foglio, vale αx. La spira quadrata di lato b entra nel campo lungo x; accanto al lato anteriore il campo elettromotore E verso l'alto e la forza F verso sinistra, contraria al moto",
+  `${arrow(192, 140, 192, 96)}${tx(200, 124, "E")}${arrow(240, 170, 200, 170)}${tx(222, 162, "F", "middle")}`);
 
 /** Problem 10.6: incline seen obliquely; rails at distance b rising at α, the bar across them, generator at the low end,
  * B vertical (slide 5.2 p. 16). */
@@ -123,7 +123,8 @@ function halves1013(): string {
   const P1 = [O[0] - a * u[0], O[1] - a * u[1]], P2 = [O[0] + a * u[0], O[1] + a * u[1]];
   return svg(320, 232, "Due semicirconferenze di raggio a con lo stesso diametro, in due piani perpendicolari: una sta sopra l'asse, l'altra davanti, sotto l'asse; l'asse di rotazione è inclinato e porta la freccia ω; il campo B arriva dall'alto a sinistra, perpendicolare all'asse", `
   ${arrow(26, 216, 300, 79)}${tx(300, 100, "ω", "end")}
-  <path class="exf-line" d="M${f1(P1[0])} ${f1(P1[1])}C${f1(P1[0] - 20)} ${f1(P1[1] - 70)} ${O[0] - 34} ${O[1] - a} ${O[0]} ${O[1] - a}C${O[0] + 46} ${O[1] - a} ${f1(P2[0] + 12)} ${f1(P2[1] - 34)} ${f1(P2[0])} ${f1(P2[1])}"/>
+  <path class="exf-body" d="M${f1(P1[0])} ${f1(P1[1])}C${f1(P1[0] - 20)} ${f1(P1[1] - 70)} ${O[0] - 34} ${O[1] - a} ${O[0]} ${O[1] - a}C${O[0] + 46} ${O[1] - a} ${f1(P2[0] + 12)} ${f1(P2[1] - 34)} ${f1(P2[0])} ${f1(P2[1])}"/>
+  <path class="exf-zone" d="M${f1(P1[0])} ${f1(P1[1])}C${f1(P1[0] + 20)} ${f1(P1[1] + 42)} ${f1(P2[0] - 10)} ${f1(P2[1] + 104)} ${f1(P2[0])} ${f1(P2[1])}Z"/>
   <path class="exf-line" d="M${f1(P1[0])} ${f1(P1[1])}C${f1(P1[0] + 20)} ${f1(P1[1] + 42)} ${f1(P2[0] - 10)} ${f1(P2[1] + 104)} ${f1(P2[0])} ${f1(P2[1])}"/>
   ${line(O[0], O[1], O[0], O[1] - a)}${tx(O[0] - 8, O[1] - 30, "a", "end")}
   ${line(O[0], O[1], 180.5, 195.5)}${tx(178, 178, "a")}
@@ -136,7 +137,7 @@ function coils1015(): string {
   const c1 = [96, 100], k = [0.84, 0.54], c2 = [c1[0] + 132 * k[0], c1[1] + 132 * k[1]];
   return svg(320, 250, "Bobina 1 grande, vista di sbieco, con il raggio R e i fili che vanno al misuratore in basso; dal suo centro parte l'asse x, inclinato verso il basso a destra; sull'asse c'è la bobina 2, piccola, percorsa dalla corrente i", `
   <ellipse class="exf-edge" cx="${c1[0]}" cy="${c1[1]}" rx="34" ry="78"/>
-  ${line(c1[0], c1[1], 66, 132)}${tx(72, 116, "R", "end")}
+  ${line(c1[0], c1[1], 66, 132)}${tx(86, 128, "R")}
   ${line(c1[0] - 5, 177, c1[0] - 5, 202)}${line(c1[0] + 5, 177, c1[0] + 5, 202)}
   <circle class="exf-neg" cx="${c1[0]}" cy="216" r="14"/>${arrow(c1[0] - 5, 225, c1[0] + 5, 207)}
   ${arrow(c1[0], c1[1], 300, 231)}${tx(304, 248, "x", "end")}
@@ -160,7 +161,7 @@ function loop1016(): string {
   <path class="exf-line" d="M${p(Q1)}L${p(Q2)}L${p(Q3)}L${p(Q4)}Z"/>
   ${dimL(W0[0] + 2, W0[1], Q1[0] - 2, Q1[1], "r", (W0[0] + Q1[0]) / 2 - 6, W0[1] + 26, "middle")}
   ${tx((Q1[0] + Q4[0]) / 2, (Q1[1] + Q4[1]) / 2 + 22, "a", "middle")}
-  ${tx((Q3[0] + Q4[0]) / 2 - 12, (Q3[1] + Q4[1]) / 2 + 4, "b", "end")}`);
+  ${tx((Q3[0] + Q4[0]) / 2 + 14 * ad[0], (Q3[1] + Q4[1]) / 2 + 14 * ad[1] + 5, "b")}`);
 }
 
 /** Problem 10.21: cylindrical region of radius R seen from above, B (crosses) at t = 0⁺; r1 inside, r2 outside (slide 5.2 p. 35). */
