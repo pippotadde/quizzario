@@ -3,5 +3,11 @@
 math { font-family: math, "STIX Two Math", "Cambria Math", "Latin Modern Math", serif; font-size: 1.08em; font-weight: normal; color: inherit; }
 /* display formulas: own line, scroll sideways instead of widening the page */
 math[display="block"] { margin: .5em 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+/* inline formulas too: one wider than the line (a wide system math font such as Latin Modern Math or STIX Two Math,
+   a 390 px phone, "Lettura facilitata") scrolls inside its own box instead of widening the page. The padding with an
+   equal negative margin keeps the layout as before and leaves room for glyph ink (italic overhang, tall fractions)
+   that the scroll box would clip. Table cells are left out: .co-tbl already scrolls, and a percentage max-width
+   there would change the column widths. */
+math:not([display="block"]):not(td math, th math) { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding: .3em .2em; margin: -.3em -.2em; }
 /* grid and flex items with a formula may shrink below its width (then the formula scrolls) */
 .choice > span:last-child, .question, .expl p, .wy p { min-width: 0; }
