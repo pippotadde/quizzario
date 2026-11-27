@@ -243,7 +243,7 @@ function strip88(): string {
   const at = (dx: number, s: number) => `${f1(O[0] + dx + s * ey[0])} ${f1(O[1] + s * ey[1])}`;
   return svg(320, 232, "Assi x, y, z visti di sbieco: la striscia di larghezza h sta nel piano xy, lungo l'asse y, alla sinistra dell'origine, con il bordo sull'asse y; la corrente i va lungo y; l'ago con il momento m lungo x sta sull'asse x, a distanza x dal bordo", `
   <path class="exf-zone" d="M${at(-w, -70)}L${at(0, -70)}L${at(0, 110)}L${at(-w, 110)}Z"/>
-  <path class="exf-line" d="M${at(-w, -70)}L${at(-w, 110)}M${at(-w, -70)}L${at(0, -70)}"/>
+  <path class="exf-line" d="M${at(-w, -70)}L${at(-w, 110)}L${at(0, 110)}M${at(-w, -70)}L${at(0, -70)}"/>
   ${arrow(O[0], O[1], 304, O[1])}${tx(304, O[1] + 20, "x", "end")}
   ${arrow(O[0], O[1], O[0], 16)}${tx(O[0] + 8, 24, "z")}
   ${arrow(O[0], O[1], O[0] + 150 * ey[0], O[1] + 150 * ey[1])}${tx(O[0] + 150 * ey[0] + 6, O[1] + 150 * ey[1] + 4, "y")}
@@ -258,14 +258,16 @@ function strip88(): string {
 function amp810(): string {
   const R = 52, r = 26, xa = 80, xb = 240, y1 = 72, y2 = 208;
   const disc = (x: number, y: number) => `<circle class="exf-zone" cx="${x}" cy="${y}" r="${R}"/><circle class="exf-line" cx="${x}" cy="${y}" r="${R}"/><circle class="exf-line" cx="${x}" cy="${y}" r="${r}"/>`;
+  // Radii as on the slide: R/2 up-left (label above the centre), R down-right (label below its line).
+  const radii = (x: number, y: number) => `<line class="exf-ink" x1="${x}" y1="${y}" x2="${f1(x - r * Math.cos(Math.PI / 9))}" y2="${f1(y - r * Math.sin(Math.PI / 9))}"/>`
+    + `<line class="exf-ink" x1="${x}" y1="${y}" x2="${f1(x + R * Math.cos(0.61))}" y2="${f1(y + R * Math.sin(0.61))}"/>${tx(x, y - 8, "R/2", "middle")}${tx(x + 14, y + 36, "R")}`;
   const link = (x1: number, x2: number, y: number) => `<path class="exf-line" d="M${x1} ${y - 2.5}H${x2}M${x1} ${y + 2.5}H${x2}"/>`;
   const out = (x: number, y: number) => `<circle class="exf-dot" cx="${x}" cy="${y}" r="3"/>`;
   const inn = (x: number, y: number) => `<path class="exf-ink" d="M${x - 4} ${y - 4}l8 8m0 -8l-8 8"/>`;
   return svg(320, 272, "Due cilindri di raggio R visti in sezione, a sinistra con la corrente i1 uscente, a destra con i2 entrante; ogni cilindro ha disegnato anche il cerchio di raggio R/2. In alto il percorso C1: intorno al primo cilindro la metà superiore della corona fra R/2 e R, intorno al secondo il quarto di corona in alto a sinistra. In basso il percorso C2: intorno al primo cilindro tutto il disco tranne il quarto di corona in alto a destra, intorno al secondo il cerchio di raggio R/2. Tutti i tratti sono percorsi in senso orario; una linea doppia unisce le due parti di ogni percorso", `
   ${disc(xa, y1)}${disc(xb, y1)}${disc(xa, y2)}${disc(xb, y2)}
   ${out(xa, y1)}${inn(xb, y1)}${out(xa, y2)}${inn(xb, y2)}
-  <line class="exf-ink" x1="${xa}" y1="${y1}" x2="${f1(xa + R * Math.cos(Math.PI / 5.2))}" y2="${f1(y1 + R * Math.sin(Math.PI / 5.2))}"/>
-  ${tx(xa + 20, y1 + 44, "R")}${tx(xa, y1 - 6, "R/2", "middle")}
+  ${radii(xa, y1)}${radii(xb, y1)}${radii(xa, y2)}${radii(xb, y2)}
   ${link(xa + R, xb - R, y1)}${link(xa + R, xb - r, y2)}
   <path class="exf-wire" d="M${xa - R} ${y1}A${R} ${R} 0 0 1 ${xa + R} ${y1}L${xa + r} ${y1}A${r} ${r} 0 0 0 ${xa - r} ${y1}Z"/>
   <path class="exf-wire" d="M${xb - R} ${y1}A${R} ${R} 0 0 1 ${xb} ${y1 - R}L${xb} ${y1 - r}A${r} ${r} 0 0 0 ${xb - r} ${y1}Z"/>
@@ -289,7 +291,7 @@ function hollow811(): string {
   ${dots(pts)}
   <circle class="exf-dot" cx="${cx}" cy="${cy}" r="2.5"/>
   ${arrow(cx, cy, 284, cy)}${tx(284, cy + 22, "r", "end")}
-  <line class="exf-ink" x1="${cx}" y1="${cy}" x2="${f1(cx - a * Math.SQRT1_2)}" y2="${f1(cy - a * Math.SQRT1_2)}"/>${tx(cx + 6, cy - 8, "a")}
+  <line class="exf-ink" x1="${cx}" y1="${cy}" x2="${f1(cx - a * Math.SQRT1_2)}" y2="${f1(cy - a * Math.SQRT1_2)}"/>${tx(cx - 26, cy, "a")}
   <line class="exf-ink" x1="${cx}" y1="${cy}" x2="${f1(cx - b * Math.SQRT1_2)}" y2="${f1(cy + b * Math.SQRT1_2)}"/>${tx(66, 196, "b")}`);
 }
 
