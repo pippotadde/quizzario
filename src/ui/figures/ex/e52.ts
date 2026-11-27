@@ -77,7 +77,7 @@ function incline106(): string {
   <path class="exf-zone" d="M${p(A)}L${p(lf)}L${p(lb)}L${p(hb)}Z"/>
   <path class="exf-zone" d="M${p(A)}L${p(lf)}L${A[0]} ${f1(ground)}Z"/>
   ${line(10, ground, lf[0] + 6, ground)}${line(A[0], A[1], A[0], ground)}
-  <path class="exf-line" stroke-width="3" d="M${p(A)}L${p(lf)}M${p(hb)}L${p(lb)}"/>${line(A[0], A[1], hb[0], hb[1])}
+  <path class="exf-line" stroke-width="3" d="M${p(A)}L${p(lf)}M${p(hb)}L${p(lb)}"/>${line(A[0], A[1], hb[0], hb[1])}${line(lf[0], lf[1], lb[0], lb[1])}
   ${wire(bf[0], bf[1], bb[0], bb[1])}
   ${dimL(df[0], df[1], db[0], db[1], "b", (df[0] + db[0]) / 2 + 8, (df[1] + db[1]) / 2 + 16)}
   ${line(lf[0], lf[1], g[0] - 11, g[1] + 5)}${line(lb[0], lb[1], g[0] + 4, g[1] - gr)}
