@@ -83,11 +83,28 @@ test("wrong by 10 → potenze di 10 hint", async ({ page }) => {
   await open21(page);
   await page.getByLabel(SIGMA).fill("8,85·10^-7");
   await page.locator('#exBody .ex-part[data-k="a"] button', { hasText: "Controlla" }).click();
-  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("Sbagliato, sei lontano del 900 %");
-  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("controlla le potenze di 10");
+  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("Sbagliato, sei molto lontano: controlla le potenze di 10");
   await page.getByLabel(SIGMA).fill("-8,85·10^-8");
   await page.locator('#exBody .ex-part[data-k="a"] button', { hasText: "Controlla" }).click();
-  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("controlla il segno");
+  await expect(page.locator('#exBody .ex-part[data-k="a"] .ex-fb')).toContainText("Sbagliato, sei molto lontano: controlla il segno");
+  expect(errors).toEqual([]);
+});
+
+test("feedback: a percentage up to 100 %, «molto lontano» beyond", async ({ page }) => {
+  const errors = await openFis2(page);
+  await open21(page);
+  const fb = page.locator('#exBody .ex-part[data-k="a"] .ex-fb'), go = page.locator('#exBody .ex-part[data-k="a"] button', { hasText: "Controlla" });
+  // σ = 8.85·10⁻⁸: 9.5 is 7 % off, 17 is 92 % off, 1 is millions of % off
+  await page.getByLabel(SIGMA).fill("9,5·10^-8");
+  await go.click();
+  await expect(fb).toContainText("Sbagliato, sei lontano del 7 %");
+  await page.getByLabel(SIGMA).fill("17·10^-8");
+  await go.click();
+  await expect(fb).toContainText("Sbagliato, sei lontano del 92 %");
+  await page.getByLabel(SIGMA).fill("1");
+  await go.click();
+  await expect(fb).toContainText("Sbagliato, sei molto lontano");
+  await expect(fb).not.toContainText("%");
   expect(errors).toEqual([]);
 });
 

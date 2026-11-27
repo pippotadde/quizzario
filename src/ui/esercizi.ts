@@ -93,7 +93,8 @@ function feedback(p: ExPart, input: string): string {
   if (c.kind === "nan") return `<p class="ex-ko">Scrivi un numero, ad esempio 4,5·10^4</p>`;
   if (c.kind === "ok") return `<p class="ex-ok">✓ Giusto</p><div class="ex-res">${rich(p.show)}</div>`;
   const tip = c.hint === "pow10" ? ": controlla le potenze di 10" : c.hint === "sign" ? ": controlla il segno" : "";
-  const off = Number.isFinite(c.off) ? `, sei lontano del ${Math.round(c.off * 100)} %` : "";
+  // a percentage only while it means something: past 100 % (e.g. «1» for 10⁻⁶ J gave «30864098 %») just say «molto»
+  const off = !Number.isFinite(c.off) || c.off > 1 ? ", sei molto lontano" : `, sei lontano del ${Math.round(c.off * 100)} %`;
   return `<p class="ex-ko">✗ Sbagliato${off}${tip}</p><p class="ex-again">Riprova, oppure apri l'indizio qui sotto.</p>`;
 }
 function stepHtml(e: Exercise, i: number): string {
