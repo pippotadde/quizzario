@@ -343,6 +343,12 @@ describe("fisica2 exercises", () => {
     expect(EXS.filter((e) => e.deck === "5.2").map((e) => e.id).sort()).toEqual([...EX_LIST["5.2"]].sort());
   });
 
+  test("48 exercises in total, every one of EX_LIST", () => {
+    expect(EXS).toHaveLength(48);
+    expect(Object.values(EX_LIST).flat()).toHaveLength(48);
+    expect(EXS.map((e) => e.id).sort()).toEqual(Object.values(EX_LIST).flat().sort());
+  });
+
   test("exercise figures: SVG, plain-text caption with no «|», every figure used", () => {
     const used = new Set(EXS.map((e) => e.fig));
     for (const [k, f] of Object.entries(EX_FIGS)) {

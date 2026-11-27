@@ -1,6 +1,7 @@
 // G5.6: final check of every Fisica 2 screen, phone and PC, light/dark, "Lettura facilitata".
 // Same measures as step E1 (tests/audit-lib.js) on: Oggi, Corso, every chapter f01–f06, a checkpoint,
-// Quiz tab, quiz before/after the answer, report sheet, results, a simulation, one figure per chapter.
+// Quiz tab, quiz before/after the answer, report sheet, results, a simulation, one figure per chapter;
+// G6 (Task 9): the exercises list and one exercise per deck with every help open.
 // Screenshots go to test-results/e1f2/ with SHOTS=1 (for visual review).
 const { test, expect } = require("@playwright/test");
 const { openSite, toQuiz } = require("./helpers");
@@ -9,6 +10,8 @@ const check = (page, label, info, frame) => check0(page, label, info, frame, "te
 
 const VARIANTS = [["light", false], ["dark", false], ["light", true], ["dark", true]];
 const CHAPTERS = ["f01", "f02", "f03", "f04", "f05", "f06"];
+// one exercise per deck, each with a figure and long formulas in the steps
+const EXERCISES = ["1.2", "8.1", "10.15", "13.3"];
 
 // Answer with the right key until the results screen shows up.
 async function finish(page) {
@@ -84,6 +87,29 @@ for (const [scheme, easy] of VARIANTS) {
     P.push(...await check(page, `${v}-12-simulazione`, info));
     await page.locator("#qchoices button").first().click();
     P.push(...await check(page, `${v}-13-simulazione-dopo`, info));
+    // exercises: the list, then one per deck with hint, whole solution, results and every «Perché?» open,
+    // plus a wrong answer in the first numeric box (✗ feedback)
+    await page.goto("/");
+    await page.locator("#exOpen").click();
+    await expect(page.locator("#esercizi")).toBeVisible();
+    P.push(...await check(page, `${v}-14-esercizi`, info));
+    for (const id of EXERCISES) {
+      await page.evaluate(id => __qz.openEsercizi(id), id);
+      await expect(page.locator("#exBody h1")).toContainText(`Problema ${id} ·`);
+      await expect(page.locator("#exBody .ex-fig svg")).toHaveCount(1);
+      await page.locator("#exBody .ex-help button", { hasText: "Indizio" }).click();
+      await page.locator("#exBody .ex-help button", { hasText: "Mostra tutta la soluzione" }).click();
+      for (const b of await page.locator("#exBody .ex-part button", { hasText: "Vedi il risultato" }).all()) await b.click();
+      const part = page.locator("#exBody .ex-part:has(.ex-in)").first();
+      if (await part.count()) {
+        await part.locator(".ex-in").fill("1");
+        await part.locator("[data-check]").click();
+        await expect(part.locator(".ex-fb")).toContainText("Sbagliato");
+      }
+      await page.evaluate(() => document.querySelectorAll("#exBody details").forEach(d => { d.open = true; }));
+      expect(await page.locator("#exBody details:not([open])").count()).toBe(0);
+      P.push(...await check(page, `${v}-15-esercizio-${id}`, info));
+    }
     const anim = await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running" && a.effect?.getTiming().iterations === Infinity).map(a => a.animationName || a.constructor.name));
     if (anim.length) P.push(`[${v}] infinite animations with reduced motion: ${anim.join(",")}`);
     console.log(`\n### ${info.project.name} ${v}: ${P.length} problems\n` + P.join("\n"));
