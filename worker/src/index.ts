@@ -1,9 +1,12 @@
 // Worker entry: Hono app with the /api routes (ARCHITECTURE.md §7). Routes come in steps 5.2–5.3.
 import { Hono } from "hono";
 
-export type Env = { DB: D1Database };
+import type { AppEnv } from "./env";
+import { guard } from "./lib/guard";
 
-const app = new Hono<{ Bindings: Env }>();
+export const app = new Hono<AppEnv>();
+
+app.use("/api/*", guard);
 
 // Short errors without internal details on every /api route.
 app.onError((_err, c) => c.json({ error: "internal" }, 500));
@@ -14,4 +17,7 @@ app.get("/api/health", async (c) => {
   return c.json({ ok: true, tables: row?.n ?? 0 });
 });
 
-export default app;
+// Daily cleanup arrives with Task 7.
+const scheduled: ExportedHandlerScheduledHandler = async () => {};
+
+export default { fetch: app.fetch, scheduled };

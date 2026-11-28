@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import app from "../src/index";
+import { app } from "../src/index";
 
 describe("worker skeleton (5.1)", () => {
   it("applies the migration: users, sessions and progress exist", async () => {
