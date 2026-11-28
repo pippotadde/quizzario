@@ -1,8 +1,11 @@
-// Worker entry: Hono app with the /api routes (ARCHITECTURE.md §7). Routes come in steps 5.2–5.3.
+// Worker entry: Hono app with the /api routes (ARCHITECTURE.md §7). Middleware order: security headers, daily brake, CSRF guard, routes.
 import { Hono } from "hono";
 
 import type { AppEnv } from "./env";
+import { scheduled } from "./cron";
+import { brake } from "./lib/brake";
 import { guard } from "./lib/guard";
+import { securityHeaders } from "./lib/headers";
 import { account } from "./routes/account";
 import { auth } from "./routes/auth";
 import { content } from "./routes/content";
@@ -10,6 +13,9 @@ import { progress } from "./routes/progress";
 
 export const app = new Hono<AppEnv>();
 
+app.use("*", securityHeaders);
+app.use("/api/*", brake);
+app.use("/content/*", brake);
 app.use("/api/*", guard);
 
 // Short errors without internal details on every /api route.
@@ -25,8 +31,5 @@ app.get("/api/health", async (c) => {
   const row = await c.env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'sessions', 'progress', 'usage')").first<{ n: number }>();
   return c.json({ ok: true, tables: row?.n ?? 0 });
 });
-
-// Daily cleanup arrives with Task 7.
-const scheduled: ExportedHandlerScheduledHandler = async () => {};
 
 export default { fetch: app.fetch, scheduled };

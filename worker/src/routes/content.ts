@@ -11,8 +11,8 @@ const NAME = /^[a-z0-9]+\.[0-9a-f]{4,16}\.json$/;
 content.get("/content/:file", requireUser, async (c) => {
   if (!NAME.test(c.req.param("file"))) return c.json({ error: "not_found" }, 404);
   const res = await c.env.ASSETS.fetch(c.req.raw);
-  if (res.status !== 200) return res;
-  const out = new Response(res.body, res);
+  const out = new Response(res.body, res); // mutable copy so later middleware can add headers
+  if (res.status !== 200) return out;
   out.headers.set("Cache-Control", "private, max-age=31536000, immutable");
   return out;
 });
