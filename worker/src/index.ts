@@ -13,7 +13,7 @@ app.onError((_err, c) => c.json({ error: "internal" }, 500));
 app.notFound((c) => c.json({ error: "not_found" }, 404));
 
 app.get("/api/health", async (c) => {
-  const row = await c.env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'sessions', 'progress')").first<{ n: number }>();
+  const row = await c.env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'sessions', 'progress', 'usage')").first<{ n: number }>();
   return c.json({ ok: true, tables: row?.n ?? 0 });
 });
 
