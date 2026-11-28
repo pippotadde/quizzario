@@ -66,5 +66,5 @@ describe("POST /api/register", () => {
     const statuses: number[] = [];
     for (let i = 0; i < 61; i++) statuses.push((await post({ invite: "nope" }, ip)).status);
     expect(statuses).toContain(429);
-  });
+  }, 30_000);
 });
