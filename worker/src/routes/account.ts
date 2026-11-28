@@ -2,23 +2,16 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env";
+import { BodyError, SMALL_BODY, tryReadJson } from "../lib/body";
+import { parseRow } from "../lib/rows";
 import { requireUser, clearSessionCookie } from "../lib/session";
-import { migrate, type State } from "../../../shared/state";
+import type { State } from "../../../shared/state";
 import { isSubjectId, type SubjectId } from "../../../shared/subjects";
 
 export const account = new Hono<AppEnv>();
 
 account.use("/export", requireUser);
 account.use("/me", requireUser);
-
-/** Parses a stored row; a corrupt one falls back to migrate's default state. */
-const parseRow = (data: string): State => {
-  try {
-    return migrate(JSON.parse(data));
-  } catch {
-    return migrate(null);
-  }
-};
 
 account.get("/export", async (c) => {
   const user = await c.env.DB.prepare("SELECT created_at AS createdAt, last_seen AS lastSeen FROM users WHERE id = ?1")
@@ -37,7 +30,9 @@ account.get("/export", async (c) => {
 const DeleteBody = z.object({ confirm: z.literal("CANCELLA") });
 
 account.delete("/me", async (c) => {
-  if (!DeleteBody.safeParse(await c.req.json().catch(() => null)).success) return c.json({ error: "confirm_required" }, 400);
+  const raw = await tryReadJson(c.req.raw, SMALL_BODY);
+  if (raw instanceof BodyError && raw.code === "too_large") return c.json({ error: "too_large" }, 413);
+  if (!DeleteBody.safeParse(raw).success) return c.json({ error: "confirm_required" }, 400);
   // Sessions and progress go with the user (ON DELETE CASCADE).
   await c.env.DB.prepare("DELETE FROM users WHERE id = ?1").bind(c.var.userId).run();
   clearSessionCookie(c);

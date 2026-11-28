@@ -2,6 +2,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { BodyError, MAX_BODY, readJson } from "../lib/body";
+import { parseRow, parseStored, toState } from "../lib/rows";
 import { requireUser } from "../lib/session";
 import { mergeState, migrate, sameState, type State } from "../../../shared/state";
 import { isSubjectId } from "../../../shared/subjects";
@@ -22,8 +23,8 @@ const readRow = (db: D1Database, userId: string, subject: string) =>
 export async function saveProgress(db: D1Database, userId: string, subject: string, incoming: State): Promise<Saved | null> {
   for (let i = 0; i < ATTEMPTS; i++) {
     const row = await readRow(db, userId, subject);
-    const saved: unknown = row ? JSON.parse(row.data) : null;
-    const merged = mergeState(migrate(saved), incoming);
+    const saved = row ? parseStored(row.data) : null; // raw, so a row that needed migrating (or was corrupt) gets rewritten
+    const merged = mergeState(toState(saved), incoming);
     if (row && sameState(merged, saved)) return { data: merged, rev: row.rev };
 
     const data = JSON.stringify(merged), now = Date.now();
@@ -45,7 +46,7 @@ progress.get("/progress/:subject", async (c) => {
   const subject = c.req.param("subject");
   if (!isSubjectId(subject)) return c.json({ error: "unknown_subject" }, 404);
   const row = await readRow(c.env.DB, c.var.userId, subject);
-  return c.json({ data: row ? (JSON.parse(row.data) as State) : null, rev: row?.rev ?? 0 });
+  return c.json({ data: row ? parseRow(row.data) : null, rev: row?.rev ?? 0 });
 });
 
 progress.put("/progress/:subject", async (c) => {

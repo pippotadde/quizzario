@@ -3,6 +3,9 @@
 /** Body cap in bytes, applied to the raw body and again to the decompressed body. */
 export const MAX_BODY = 512 * 1024;
 
+/** Cap for the small JSON bodies of register, login and account deletion. */
+export const SMALL_BODY = 4096;
+
 export class BodyError extends Error {
   constructor(readonly code: "too_large" | "bad_json" | "bad_encoding") {
     super(code);
@@ -60,5 +63,15 @@ export async function readJson(req: Request, maxBytes: number): Promise<unknown>
     return JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes));
   } catch {
     throw new BodyError("bad_json");
+  }
+}
+
+/** Like readJson, but returns the BodyError instead of throwing it (other errors still throw). */
+export async function tryReadJson(req: Request, maxBytes: number): Promise<unknown> {
+  try {
+    return await readJson(req, maxBytes);
+  } catch (e) {
+    if (e instanceof BodyError) return e;
+    throw e;
   }
 }

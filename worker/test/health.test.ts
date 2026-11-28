@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { Env } from "../src/env";
 import { app } from "../src/index";
 
 describe("worker skeleton (5.1)", () => {
@@ -30,5 +31,23 @@ describe("worker skeleton (5.1)", () => {
     const p = await db.prepare("SELECT count(*) AS n FROM progress").first<{ n: number }>();
     expect(s?.n).toBe(0);
     expect(p?.n).toBe(0);
+  });
+
+  it("an internal error answers 500 internal and logs no URL, headers or IP", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const failing = { ...env, DB: { prepare: () => { throw new TypeError("db down"); } } } as unknown as Env;
+      const res = await app.request("/api/health?secret=s3cr3t", { headers: { "CF-Connecting-IP": "203.0.113.77", Cookie: "__Host-qz=tok3n" } }, failing);
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ error: "internal" });
+      expect(spy).toHaveBeenCalledOnce();
+      const args = spy.mock.calls[0];
+      expect(args[0]).toBe("internal");
+      expect(args[1]).toBe("GET");
+      expect(args[3]).toBe("TypeError");
+      for (const leak of ["s3cr3t", "203.0.113.77", "tok3n", "db down"]) expect(args.map(String).join(" ")).not.toContain(leak);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

@@ -2,24 +2,38 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { AppEnv } from "../env";
+import { BodyError, SMALL_BODY, tryReadJson } from "../lib/body";
 import { hmacHex, newPersonalCode, normalizeCode, safeEqual } from "../lib/crypto";
 import { SUBJECTS } from "../../../shared/subjects";
 import { endSession, requireUser, startSession } from "../lib/session";
 
 export const auth = new Hono<AppEnv>();
 
-const RegisterBody = z.object({ invite: z.string() });
+const RegisterBody = z.object({ invite: z.string().min(1).max(256) });
+const MIN_INVITE = 16;
+
+/** Fails closed: without a pepper every code would hash with an empty key. */
+const pepperOf = (env: AppEnv["Bindings"]): string => {
+  if (!env.HMAC_PEPPER) throw new Error("HMAC_PEPPER missing");
+  return env.HMAC_PEPPER;
+};
 
 auth.post("/register", async (c) => {
   const ip = c.req.header("CF-Connecting-IP") ?? "none";
   if (!(await c.env.REGISTER_IP_LIMITER.limit({ key: ip })).success) return c.json({ error: "rate_limited" }, 429);
 
-  const body = RegisterBody.safeParse(await c.req.json().catch(() => null));
+  // Fails closed: an unset or weak invite never lets anyone in.
+  if (!c.env.INVITE_CODE || c.env.INVITE_CODE.length < MIN_INVITE) return c.json({ error: "invite_invalid" }, 403);
+  const pepper = pepperOf(c.env);
+
+  const raw = await tryReadJson(c.req.raw, SMALL_BODY);
+  if (raw instanceof BodyError) return raw.code === "too_large" ? c.json({ error: "too_large" }, 413) : c.json({ error: "bad_request" }, 400);
+  const body = RegisterBody.safeParse(raw);
   if (!body.success) return c.json({ error: "bad_request" }, 400);
   if (!safeEqual(body.data.invite, c.env.INVITE_CODE)) return c.json({ error: "invite_invalid" }, 403);
 
   const code = newPersonalCode();
-  const hash = await hmacHex(c.env.HMAC_PEPPER, normalizeCode(code)!);
+  const hash = await hmacHex(pepper, normalizeCode(code)!);
   const id = crypto.randomUUID();
   const res = await c.env.DB.prepare("INSERT INTO users (id, code_hash, created_at, last_seen) SELECT ?1, ?2, ?3, ?3 WHERE (SELECT count(*) FROM users) < ?4")
     .bind(id, hash, Date.now(), Number(c.env.MAX_USERS))
@@ -36,11 +50,15 @@ auth.post("/login", async (c) => {
   const ip = c.req.header("CF-Connecting-IP") ?? "none";
   if (!(await c.env.LOGIN_IP_LIMITER.limit({ key: ip })).success) return c.json({ error: "rate_limited" }, 429);
 
-  const body = LoginBody.safeParse(await c.req.json().catch(() => null));
+  const pepper = pepperOf(c.env);
+
+  const raw = await tryReadJson(c.req.raw, SMALL_BODY);
+  if (raw instanceof BodyError) return raw.code === "too_large" ? c.json({ error: "too_large" }, 413) : c.json({ error: "bad_request" }, 400);
+  const body = LoginBody.safeParse(raw);
   const code = body.success ? normalizeCode(body.data.code) : null;
   if (!code) return c.json({ error: "bad_request" }, 400);
 
-  const hash = await hmacHex(c.env.HMAC_PEPPER, code);
+  const hash = await hmacHex(pepper, code);
   if (!(await c.env.LOGIN_CODE_LIMITER.limit({ key: "login:" + hash })).success) return c.json({ error: "rate_limited" }, 429);
 
   const user = await c.env.DB.prepare("SELECT id FROM users WHERE code_hash = ?1").bind(hash).first<{ id: string }>();

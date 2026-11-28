@@ -1,9 +1,10 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import type { Env } from "../src/env";
 import { hmacHex, normalizeCode } from "../src/lib/crypto";
 import { api, fakeLimiter, register, uniqueIp } from "./helpers";
 
-const post = (body: unknown, ip: string = uniqueIp(), bindings = env) =>
+const post = (body: unknown, ip: string = uniqueIp(), bindings: Env = env) =>
   api("/api/register", { method: "POST", headers: { "CF-Connecting-IP": ip }, body: typeof body === "string" ? body : JSON.stringify(body) }, undefined, bindings);
 const count = async () => (await env.DB.prepare("SELECT count(*) AS n FROM users").first<{ n: number }>())!.n;
 
@@ -71,5 +72,39 @@ describe("POST /api/register", () => {
     const limited = await post({ invite: "nope" }, ip, bindings);
     expect(await limited.json()).toEqual({ error: "rate_limited" });
     expect((await post({ invite: "nope" }, uniqueIp(), bindings)).status).not.toBe(429);
+  });
+
+  it("fails closed when INVITE_CODE is unset or too short", async () => {
+    for (const invite of [undefined, "", "short-invite"]) {
+      const bindings = { ...env, INVITE_CODE: invite } as unknown as Env;
+      for (const sent of ["", "x", "short-invite", env.INVITE_CODE]) {
+        const res = await post({ invite: sent }, uniqueIp(), bindings);
+        expect(res.status, `${String(invite)}/${sent}`).toBe(403);
+        expect(await res.json()).toEqual({ error: "invite_invalid" });
+      }
+    }
+    expect(await count()).toBe(0);
+  });
+
+  it("an empty invite is a bad request even with INVITE_CODE set", async () => {
+    const res = await post({ invite: "" });
+    expect(res.status).toBe(400);
+    expect(await count()).toBe(0);
+  });
+
+  it("fails closed with 500 internal when HMAC_PEPPER is missing", async () => {
+    for (const pepper of [undefined, ""]) {
+      const res = await post({ invite: env.INVITE_CODE }, uniqueIp(), { ...env, HMAC_PEPPER: pepper } as unknown as Env);
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ error: "internal" });
+    }
+    expect(await count()).toBe(0);
+  });
+
+  it("rejects a 1 MB body with 413 too_large", async () => {
+    const res = await post(JSON.stringify({ invite: env.INVITE_CODE, pad: "x".repeat(1024 * 1024) }));
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "too_large" });
+    expect(await count()).toBe(0);
   });
 });

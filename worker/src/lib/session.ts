@@ -36,8 +36,8 @@ export async function endSession(c: Context<AppEnv>): Promise<void> {
   clearSessionCookie(c);
 }
 
-/** Requires a valid session: sets c.var.userId, renews sessions with under 90 days left, else 401 no_session. */
-export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
+/** Requires a valid session: sets c.var.userId, renews sessions with under 90 days left (if `renew`), else 401 no_session. */
+const sessionCheck = (renew: boolean) => createMiddleware<AppEnv>(async (c, next) => {
   const token = getCookie(c, COOKIE);
   const now = Date.now();
   const hash = token ? await sha256Hex(token) : null;
@@ -51,7 +51,7 @@ export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
     if (token) clearSessionCookie(c);
     return c.json({ error: "no_session" }, 401);
   }
-  if (row.expiresAt - now < RENEW_BELOW_MS) {
+  if (renew && row.expiresAt - now < RENEW_BELOW_MS) {
     await c.env.DB.prepare("UPDATE sessions SET expires_at = ?1 WHERE token_hash = ?2").bind(now + SESSION_MS, hash).run();
     setSessionCookie(c, token);
   }
@@ -59,3 +59,7 @@ export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
   c.set("userId", row.userId);
   await next();
 });
+
+export const requireUser = sessionCheck(true);
+/** For responses cached as immutable: same check, but never sets a cookie on success. */
+export const requireUserNoRenew = sessionCheck(false);

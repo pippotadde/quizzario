@@ -18,8 +18,12 @@ app.use("/api/*", brake);
 app.use("/content/*", brake);
 app.use("/api/*", guard);
 
-// Short errors without internal details on every /api route.
-app.onError((_err, c) => c.json({ error: "internal" }, 500));
+// Short errors without internal details on every /api route. The log names only the route and error type:
+// never the URL, headers, body or client IP.
+app.onError((err, c) => {
+  console.error("internal", c.req.method, c.req.routePath, err instanceof Error ? err.name : "unknown");
+  return c.json({ error: "internal" }, 500);
+});
 app.notFound((c) => c.json({ error: "not_found" }, 404));
 
 app.route("/api", auth);

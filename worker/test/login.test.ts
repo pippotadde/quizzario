@@ -48,7 +48,23 @@ describe("POST /api/login", () => {
   });
 
   it("rejects a malformed body or code with 400", async () => {
-    for (const code of [undefined, 5, "short", ""]) expect((await login(code)).status).toBe(400);
+    for (const code of [undefined, 5, "short", "", "Q".repeat(65)]) expect((await login(code)).status).toBe(400);
+  });
+
+  it("rejects a 1 MB body with 413 too_large", async () => {
+    const res = await api("/api/login", { method: "POST", headers: { "CF-Connecting-IP": uniqueIp() }, body: JSON.stringify({ code: "QR-0000-0000-0000", pad: "x".repeat(1024 * 1024) }) });
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "too_large" });
+  });
+
+  it("fails closed with 500 internal when HMAC_PEPPER is missing", async () => {
+    const { code } = await register();
+    for (const pepper of [undefined, ""]) {
+      const res = await login(code, uniqueIp(), { ...env, HMAC_PEPPER: pepper } as unknown as Env);
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ error: "internal" });
+      expect(res.headers.get("Set-Cookie")).toBeNull();
+    }
   });
 
   it("rate-limits repeated attempts on one code", async () => {
@@ -112,6 +128,19 @@ describe("GET /api/me", () => {
     expect(res.headers.get("Set-Cookie")).toContain("Max-Age=15552000");
     const row = await env.DB.prepare("SELECT expires_at FROM sessions WHERE token_hash = ?1").bind(await tokenHash(cookie)).first<{ expires_at: number }>();
     expect(Math.abs(row!.expires_at - (Date.now() + 180 * 86_400_000))).toBeLessThan(60_000);
+  });
+
+  it("refreshes users.last_seen when older than one hour, not more often", async () => {
+    const { cookie } = await register();
+    const lastSeen = async () => (await env.DB.prepare("SELECT last_seen AS t FROM users").first<{ t: number }>())!.t;
+    await env.DB.prepare("UPDATE users SET last_seen = ?1").bind(Date.now() - 2 * 3_600_000).run();
+    expect((await me(cookie)).status).toBe(200);
+    expect(Math.abs((await lastSeen()) - Date.now())).toBeLessThan(5_000);
+
+    const tenMinAgo = Date.now() - 10 * 60_000;
+    await env.DB.prepare("UPDATE users SET last_seen = ?1").bind(tenMinAgo).run();
+    expect((await me(cookie)).status).toBe(200);
+    expect(await lastSeen()).toBe(tenMinAgo);
   });
 
   it("does not renew a fresh session", async () => {

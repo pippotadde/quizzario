@@ -170,6 +170,27 @@ describe("/api/progress/:subject", () => {
     expect(sameState(JSON.parse(row!.data), migrate(garbage))).toBe(true);
   });
 
+  it("a corrupt stored row never 500s: GET returns a valid state, PUT merges over it", async () => {
+    const { cookie } = await register();
+    const id = await userIdOf(cookie);
+    await env.DB.prepare("INSERT INTO progress (user_id, subject, data, ver, rev, updated_at) VALUES (?1, 'reti', 'not json{', 2, 4, 0)").bind(id).run();
+
+    const got = await get("reti", cookie);
+    expect(got.status).toBe(200);
+    const g = (await got.json()) as { data: State; rev: number };
+    expect(g.rev).toBe(4);
+    expect(sameState(g.data, migrate(null))).toBe(true);
+
+    const s = answered("devA", 3, true);
+    const res = await putData("reti", s, cookie);
+    expect(res.status).toBe(200);
+    const p = (await res.json()) as { data: State; rev: number };
+    expect(p.rev).toBe(5);
+    expect(sameState(p.data, s)).toBe(true);
+    const row = await env.DB.prepare("SELECT data FROM progress WHERE user_id = ?1").bind(id).first<{ data: string }>();
+    expect(sameState(JSON.parse(row!.data), s)).toBe(true);
+  });
+
   it("PUT without a session is 401", async () => {
     const res = await putData("reti", defaultState());
     expect(res.status).toBe(401);

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { INACTIVE_MS, scheduled } from "../src/cron";
 
 const DAY = 86_400_000;
-const run = () => scheduled({} as ScheduledController, env, {} as ExecutionContext);
+const run = () => scheduled({} as ScheduledController, env);
 const count = async (table: string) => (await env.DB.prepare(`SELECT count(*) AS n FROM ${table}`).first<{ n: number }>())!.n;
 const day = (ago: number) => new Date(Date.now() - ago * DAY).toISOString().slice(0, 10);
 

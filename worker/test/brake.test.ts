@@ -36,6 +36,24 @@ describe("daily brake", () => {
     expect(row?.n).toBe(6);
   });
 
+  it("stops counting once over the limit", async () => {
+    for (let i = 0; i < 9; i++) await api("/api/health", {}, undefined, limited);
+    const row = await env.DB.prepare("SELECT n FROM usage WHERE day = ?").bind(today()).first<{ n: number }>();
+    expect(row?.n).toBe(6);
+  });
+
+  it("a non-numeric or non-positive DAILY_LIMIT falls back to the default 50000, never disables the brake", async () => {
+    for (const bad of ["abc", "", "0", "-5", "Infinity"]) {
+      await env.DB.prepare("DELETE FROM usage").run();
+      const bindings = { ...env, DAILY_LIMIT: bad } as Env;
+      await seed(today(), 49_999);
+      expect((await api("/api/health", {}, undefined, bindings)).status, bad).toBe(200);
+      const res = await api("/api/health", {}, undefined, bindings);
+      expect(res.status, bad).toBe(503);
+      expect(res.headers.get("Retry-After")).not.toBeNull();
+    }
+  });
+
   it("also brakes /content", async () => {
     await seed(today(), 5);
     const res = await api("/content/sample.0000.json", {}, undefined, limited);

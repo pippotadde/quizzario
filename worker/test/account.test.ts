@@ -47,7 +47,7 @@ describe("GET /api/export", () => {
     await env.DB.prepare("INSERT INTO progress (user_id, subject, data, ver, rev, updated_at) VALUES (?1, 'reti', 'not json{', 2, 1, 0)").bind(user.id).run();
     const res = await api("/api/export", {}, cookie);
     expect(res.status).toBe(200);
-    expect(Object.keys((await res.json() as any).progress)).toEqual(["reti"]);
+    expect(Object.keys(((await res.json()) as { progress: Record<string, unknown> }).progress)).toEqual(["reti"]);
   });
 });
 
@@ -59,6 +59,14 @@ describe("DELETE /api/me", () => {
       expect(res.status, String(body)).toBe(400);
       expect(await res.json()).toEqual({ error: "confirm_required" });
     }
+    expect((await api("/api/me", {}, cookie)).status).toBe(200);
+  });
+
+  it("delete rejects a 1 MB body with 413 too_large and keeps the account", async () => {
+    const { cookie } = await register();
+    const res = await del(cookie, JSON.stringify({ confirm: "CANCELLA", pad: "x".repeat(1024 * 1024) }));
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "too_large" });
     expect((await api("/api/me", {}, cookie)).status).toBe(200);
   });
 

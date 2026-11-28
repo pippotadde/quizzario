@@ -50,7 +50,9 @@ describe("security headers", () => {
   });
 
   it("carries them on a 503 from the brake", async () => {
-    const res = await api("/api/health", {}, undefined, { ...env, DAILY_LIMIT: "0" } as Env);
+    const bindings = { ...env, DAILY_LIMIT: "1" } as Env;
+    await api("/api/health", {}, undefined, bindings); // the day's count is now at least 1
+    const res = await api("/api/health", {}, undefined, bindings);
     expect(res.status).toBe(503);
     expectSecure(res, "503");
   });
