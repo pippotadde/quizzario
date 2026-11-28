@@ -11,6 +11,11 @@ describe("crypto helpers", () => {
     expect(normalizeCode("7k4m9xpa2hdt")).toBe("7K4M9XPA2HDT");
     expect(normalizeCode("QR-OIL0-0000-0000")).toBe("011000000000");
   });
+  it("normalizeCode strips the QR prefix only when 12 chars follow it", () => {
+    expect(normalizeCode("QR7K4M9XPA2H")).toBe("QR7K4M9XPA2H");
+    expect(normalizeCode("qr-qr7k-4m9x-pa2h")).toBe("QR7K4M9XPA2H");
+    expect(normalizeCode("QR 7K4M  9XPA 2HDT")).toBe("7K4M9XPA2HDT");
+  });
   it("normalizeCode rejects wrong length or letters outside the alphabet", () => {
     for (const bad of ["", "QR-7K4M", "QR-7K4M-9XPA-2HDTX", "QR-7K4U-9XPA-2HDT"]) expect(normalizeCode(bad)).toBeNull();
   });

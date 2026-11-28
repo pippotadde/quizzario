@@ -14,7 +14,7 @@ export function newPersonalCode(): string {
 /** The 12 canonical chars of a typed code, or null if it cannot be one. */
 export function normalizeCode(input: string): string | null {
   let s = input.toUpperCase().replace(/[-\s]/g, "");
-  if (s.startsWith("QR")) s = s.slice(2);
+  if (s.length === 14 && s.startsWith("QR")) s = s.slice(2); // prefix only when 12 chars follow
   s = s.replace(/[IL]/g, "1").replace(/O/g, "0");
   return /^[0-9A-HJKMNP-TV-Z]{12}$/.test(s) ? s : null;
 }
