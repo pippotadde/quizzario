@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { hmacHex, normalizeCode } from "../src/lib/crypto";
-import { api, register, uniqueIp } from "./helpers";
+import { api, fakeLimiter, register, uniqueIp } from "./helpers";
 
 const post = (body: unknown, ip: string = uniqueIp(), bindings = env) =>
   api("/api/register", { method: "POST", headers: { "CF-Connecting-IP": ip }, body: typeof body === "string" ? body : JSON.stringify(body) }, undefined, bindings);
@@ -62,9 +62,14 @@ describe("POST /api/register", () => {
   });
 
   it("rate-limits registrations per IP", async () => {
+    const bindings = { ...env, REGISTER_IP_LIMITER: fakeLimiter(3) };
     const ip = uniqueIp();
     const statuses: number[] = [];
-    for (let i = 0; i < 61; i++) statuses.push((await post({ invite: "nope" }, ip)).status);
-    expect(statuses).toContain(429);
-  }, 30_000);
+    for (let i = 0; i < 4; i++) statuses.push((await post({ invite: "nope" }, ip, bindings)).status);
+    expect(statuses.slice(0, 3)).not.toContain(429);
+    expect(statuses[3]).toBe(429);
+    const limited = await post({ invite: "nope" }, ip, bindings);
+    expect(await limited.json()).toEqual({ error: "rate_limited" });
+    expect((await post({ invite: "nope" }, uniqueIp(), bindings)).status).not.toBe(429);
+  });
 });

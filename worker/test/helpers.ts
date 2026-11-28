@@ -27,3 +27,17 @@ export async function register(ip: string = uniqueIp(), bindings: Env = env): Pr
   const { code } = (await res.json()) as { code: string };
   return { code, cookie: cookieOf(res) };
 }
+
+/** Deterministic in-memory rate limiter: allows `max` calls per key, records every key it sees. Fresh per test. */
+export function fakeLimiter(max: number): RateLimit & { keys: string[] } {
+  const counts: Record<string, number> = {};
+  const keys: string[] = [];
+  return {
+    keys,
+    limit: async ({ key }: { key: string }) => {
+      keys.push(key);
+      counts[key] = (counts[key] ?? 0) + 1;
+      return { success: counts[key] <= max };
+    },
+  };
+}

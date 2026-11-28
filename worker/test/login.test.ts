@@ -1,10 +1,11 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { hmacHex, sha256Hex } from "../src/lib/crypto";
-import { api, register, uniqueIp } from "./helpers";
+import type { Env } from "../src/env";
+import { api, fakeLimiter, register, uniqueIp } from "./helpers";
 
-const login = (code: unknown, ip: string = uniqueIp()) =>
-  api("/api/login", { method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ code }) });
+const login = (code: unknown, ip: string = uniqueIp(), bindings: Env = env) =>
+  api("/api/login", { method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ code }) }, undefined, bindings);
 const me = (cookie?: string) => api("/api/me", {}, cookie);
 const tokenHash = (cookie: string) => sha256Hex(cookie.split("=")[1]);
 
@@ -51,11 +52,26 @@ describe("POST /api/login", () => {
   });
 
   it("rate-limits repeated attempts on one code", async () => {
+    const codeLimiter = fakeLimiter(5);
+    const bindings = { ...env, LOGIN_CODE_LIMITER: codeLimiter };
     const ip = uniqueIp();
-    const statuses: number[] = [];
-    for (let i = 0; i < 6; i++) statuses.push((await login("QR-1111-1111-1111", ip)).status);
-    expect(statuses).toContain(429);
-    expect((await login("QR-2222-2222-2222", ip)).status).toBe(401);
+    for (let i = 0; i < 5; i++) {
+      const res = await login("QR-1111-1111-1111", ip, bindings);
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: "invalid_code" });
+    }
+    const limited = await login("QR-1111-1111-1111", ip, bindings);
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toEqual({ error: "rate_limited" });
+    expect((await login("QR-2222-2222-2222", ip, bindings)).status).toBe(401);
+    const distinct = new Set(codeLimiter.keys);
+    expect(distinct.size).toBe(2);
+    for (const k of distinct) expect(k).toMatch(/^login:[0-9a-f]{64}$/);
+  });
+
+  it("consults the per-IP limiter first", async () => {
+    const res = await login("QR-3333-3333-3333", uniqueIp(), { ...env, LOGIN_IP_LIMITER: fakeLimiter(0) });
+    expect(res.status).toBe(429);
   });
 });
 
