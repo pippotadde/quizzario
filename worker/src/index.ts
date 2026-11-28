@@ -3,6 +3,7 @@ import { Hono } from "hono";
 
 import type { AppEnv } from "./env";
 import { guard } from "./lib/guard";
+import { auth } from "./routes/auth";
 
 export const app = new Hono<AppEnv>();
 
@@ -11,6 +12,8 @@ app.use("/api/*", guard);
 // Short errors without internal details on every /api route.
 app.onError((_err, c) => c.json({ error: "internal" }, 500));
 app.notFound((c) => c.json({ error: "not_found" }, 404));
+
+app.route("/api", auth);
 
 app.get("/api/health", async (c) => {
   const row = await c.env.DB.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'sessions', 'progress', 'usage')").first<{ n: number }>();
