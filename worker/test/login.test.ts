@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { sha256Hex } from "../src/lib/crypto";
+import { hmacHex, sha256Hex } from "../src/lib/crypto";
 import { api, register, uniqueIp } from "./helpers";
 
 const login = (code: unknown, ip: string = uniqueIp()) =>
@@ -27,6 +27,18 @@ describe("POST /api/login", () => {
       }
     }
   }, 30_000);
+
+  it("maps O to 0 and I/L to 1 for a known code containing both", async () => {
+    // Canonical code 0011-ABCD-2345 inserted directly, so the test never depends on a random code.
+    await env.DB.prepare("INSERT INTO users (id, code_hash, created_at, last_seen) VALUES (?1, ?2, ?3, ?3)")
+      .bind(crypto.randomUUID(), await hmacHex(env.HMAC_PEPPER, "0011ABCD2345"), Date.now())
+      .run();
+    for (const typed of ["qr-ooii-abcd-2345", "QR ooLL ABCD 2345", "0011abcd2345"]) {
+      const res = await login(typed);
+      expect(res.status, typed).toBe(204);
+      expect(res.headers.get("Set-Cookie")).toContain("__Host-qz=");
+    }
+  });
 
   it("rejects an unknown code with 401 invalid_code", async () => {
     const res = await login("QR-0000-0000-0000");
