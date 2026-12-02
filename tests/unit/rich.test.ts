@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { texToMathml } from "../../dev/vite-math.mjs";
 import { esc, rich } from "../../src/ui/dom";
 import { contentFor } from "../../src/content";
+import { IS_SAMPLE } from "./content-mode";
 
 // what Fisica 2 is expected to use, inline and display
 const TEX = [
@@ -44,7 +45,7 @@ describe("rich", () => {
 
 // Reti content has no formulas: every string it can show renders exactly as before (rich = esc)
 describe("Reti text renders as before", () => {
-  test("rich equals esc on every Reti string", () => {
+  test.skipIf(IS_SAMPLE)("rich equals esc on every Reti string", () => {
     const C = contentFor("reti");
     const strings: string[] = [];
     const walk = (v: unknown): void => { if (typeof v === "string") strings.push(v); else if (v && typeof v === "object") Object.values(v).forEach(walk); };

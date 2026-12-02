@@ -8,6 +8,7 @@ import { pool } from "../../src/core/pool";
 import { challengePick } from "../../src/core/challenge";
 import { EXAM_QUESTIONS, examPick, projectToExam, score, scoreWith } from "../../src/core/score";
 import { SUBJECTS } from "../../shared/subjects";
+import { IS_SAMPLE } from "./content-mode";
 
 const C = contentFor("reti");
 
@@ -118,7 +119,7 @@ describe("challengePick", () => {
   const hist = (n: number) => h.get(n);
   const kind = (n: number) => { const e = h.get(n); return !e ? "new" : e.last === "ko" ? "weak" : "due"; };
 
-  test("mix is 50% weak, 30% due, 20% new", () => {
+  test.skipIf(IS_SAMPLE)("mix is 50% weak, 30% due, 20% new", () => {
     const out = challengePick(all, 10, hist, NOW, seeded(3));
     expect(out).toHaveLength(10);
     expect(out.mix).toEqual({ weak: 5, due: 3, new: 2 });
@@ -126,7 +127,7 @@ describe("challengePick", () => {
     expect(new Set(out.map((q) => q.n)).size).toBe(10);
   });
 
-  test("at most max(3, 30%) from one topic", () => {
+  test.skipIf(IS_SAMPLE)("at most max(3, 30%) from one topic", () => {
     for (const k of [10, 20, 33]) {
       const out = challengePick(all, k, hist, NOW, seeded(k));
       const per: Record<string, number> = {};
@@ -148,7 +149,7 @@ describe("challengePick", () => {
     expect(out.every((q) => early.get(q.n)!.last === "ko")).toBe(true);
   });
 
-  test("short groups are filled by the others", () => {
+  test.skipIf(IS_SAMPLE)("short groups are filled by the others", () => {
     const out = challengePick(all, 10, () => undefined, NOW, seeded(5));
     expect(out.mix).toEqual({ weak: 0, due: 0, new: 10 });
   });

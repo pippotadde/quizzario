@@ -5,9 +5,11 @@
   "description": "Quizzario Reti: study site for the Computer Networks exam",
   "scripts": {
     "build": "vite build",
+    "build:sample": "QZ_CONTENT=sample vite build",
     "typecheck": "tsc -p .",
     "lint": "eslint .",
     "test:unit": "vitest run",
+    "test:unit:sample": "QZ_CONTENT=sample vitest run",
     "test:e2e": "playwright test",
     "test": "npm run typecheck && npm run lint && npm run test:unit && npm run build && npm run test:e2e",
     "serve": "npm run build && node dev/serve.js",

@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { contentFor } from "../../src/content";
 import { findTheory, sectionBlocks } from "../../src/core/theory";
 import type { Chapter, CourseItem } from "../../shared/content-types";
+import { IS_SAMPLE } from "./content-mode";
 
 const C = contentFor("reti");
 
@@ -44,7 +45,7 @@ describe("sectionBlocks", () => {
   });
 });
 
-test("real content: every quiz has a chapter, and most have a section", () => {
+test.skipIf(IS_SAMPLE)("real content: every quiz has a chapter, and most have a section", () => {
   const links = C.sceneLinks;
   let sec = 0;
   for (const q of C.quiz) {

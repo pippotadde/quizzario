@@ -1,4 +1,4 @@
-// Minimal typings for the Node built-ins used by tests/unit/content-dir.test.ts (the project has no @types/node).
+// Minimal typings for the Node built-ins used by tests/unit/content-dir.test.ts and content-mode.ts (the project has no @types/node).
 declare module "node:fs" {
   export function mkdirSync(path: string, options?: { recursive?: boolean }): void;
   export function mkdtempSync(prefix: string): string;
@@ -10,4 +10,7 @@ declare module "node:os" {
 }
 declare module "node:path" {
   export function join(...parts: string[]): string;
+}
+declare module "node:url" {
+  export function fileURLToPath(url: string | URL): string;
 }

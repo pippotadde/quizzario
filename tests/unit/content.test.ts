@@ -10,6 +10,7 @@ import { EX_FIGS } from "../../src/ui/figures/ex/index";
 import type { Deck } from "../../shared/content-types";
 // Fisica 2 quizzes as written (LaTeX), before the build plugin turns formulas into MathML
 import FISICA2_QUIZ_RAW from "@content/fisica2/quiz.json?raw";
+import { IS_SAMPLE } from "./content-mode";
 
 const isChapter = (c: CourseItem): c is Chapter => "n" in c;
 const isCheckpoint = (c: CourseItem): c is Checkpoint => "ck" in c;
@@ -108,7 +109,7 @@ describe("reti course", () => {
   const C = contentFor("reti");
   const chapters = C.course.filter(isChapter);
 
-  test("19 chapters numbered 1–19 in order", () => {
+  test.skipIf(IS_SAMPLE)("19 chapters numbered 1–19 in order", () => {
     expect(chapters.map((c) => c.n)).toEqual(Array.from({ length: 19 }, (_, i) => i + 1));
   });
 
@@ -128,7 +129,7 @@ describe("fisica2", () => {
   const C = contentFor("fisica2");
   const RAW: Quiz[] = JSON.parse(FISICA2_QUIZ_RAW);
 
-  test("course chapters so far, topics F1–F9", () => {
+  test.skipIf(IS_SAMPLE)("course chapters so far, topics F1–F9", () => {
     expect(C.course.map((c) => c.id)).toEqual(["f01", "f02", "kF02", "f03", "kF03", "f04", "kF04", "f05", "kF05", "f06", "kF06"]);
     expect(Object.keys(C.topics)).toEqual(["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9"]);
   });
@@ -141,7 +142,7 @@ describe("fisica2", () => {
     sim: [4000, 4999], db: [5000, 5999], rem: [6000, 6999], dom: [7000, 7999],
   };
 
-  test("155 Moodle quizzes numbered 1–155, with four options", () => {
+  test.skipIf(IS_SAMPLE)("155 Moodle quizzes numbered 1–155, with four options", () => {
     expect(MOODLE.map((q) => q.n)).toEqual(Array.from({ length: 155 }, (_, i) => i + 1));
     expect(MOODLE.filter((q) => Object.keys(q.o).join("") !== "ABCD").map((q) => q.n)).toEqual([]);
   });
@@ -215,7 +216,7 @@ describe("fisica2", () => {
 
   // Intensity is the time average: a boxed formula of the Poynting section has the factor 1/2.
   // The imported chapter holds MathML (build plugin), so the expected pieces are rendered the same way.
-  test("f06 intensity text has the factor one half", () => {
+  test.skipIf(IS_SAMPLE)("f06 intensity text has the factor one half", () => {
     const F06 = C.course.find((c) => c.id === "f06") as Chapter;
     const i = F06.sec!["f06-poynting"];
     expect(F06.body[i][0]).toBe("h");
@@ -231,7 +232,7 @@ describe("fisica2", () => {
   });
 
   // Slide 2 pp. 13–20: the worked examples keep their results (hand-checked). The imported chapter holds MathML.
-  test("f02 slide examples are written with their results", () => {
+  test.skipIf(IS_SAMPLE)("f02 slide examples are written with their results", () => {
     const F02 = C.course.find((c) => c.id === "f02") as Chapter | undefined;
     expect(F02).toBeTruthy();
     const strings = (v: unknown): string[] => (typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(strings) : []);
@@ -263,7 +264,7 @@ describe("fisica2", () => {
     expect(bad).toEqual([]);
   });
 
-  test("every collection is imported and n ranges match src", () => {
+  test.skipIf(IS_SAMPLE)("every collection is imported and n ranges match src", () => {
     expect([...new Set(C.quiz.map((q) => q.src))]).toEqual(Object.keys(RANGE));
     const bad = C.quiz.filter((q) => !RANGE[q.src ?? ""] || q.n < RANGE[q.src!][0] || q.n > RANGE[q.src!][1]).map((q) => `${q.n} ${q.src}`);
     expect(bad).toEqual([]);
@@ -303,7 +304,7 @@ describe("fisica2 exercises", () => {
   const EXS = C.exercises ?? [];
   const CHAPS = new Map(C.course.filter(isChapter).map((c) => [c.id, c]));
 
-  test("exercises: ids unique, deck lists match EX_LIST, chapters, sections, sources, parts, steps", () => {
+  test.skipIf(IS_SAMPLE)("exercises: ids unique, deck lists match EX_LIST, chapters, sections, sources, parts, steps", () => {
     const bad: string[] = [];
     expect(new Set(EXS.map((e) => e.id)).size).toBe(EXS.length);
     for (const d of Object.keys(EX_LIST) as Deck[]) {
@@ -343,13 +344,13 @@ describe("fisica2 exercises", () => {
     expect(EXS.filter((e) => e.deck === "5.2").map((e) => e.id).sort()).toEqual([...EX_LIST["5.2"]].sort());
   });
 
-  test("48 exercises in total, every one of EX_LIST", () => {
+  test.skipIf(IS_SAMPLE)("48 exercises in total, every one of EX_LIST", () => {
     expect(EXS).toHaveLength(48);
     expect(Object.values(EX_LIST).flat()).toHaveLength(48);
     expect(EXS.map((e) => e.id).sort()).toEqual(Object.values(EX_LIST).flat().sort());
   });
 
-  test("exercise figures: SVG, plain-text caption with no «|», every figure used", () => {
+  test.skipIf(IS_SAMPLE)("exercise figures: SVG, plain-text caption with no «|», every figure used", () => {
     const used = new Set(EXS.map((e) => e.fig));
     for (const [k, f] of Object.entries(EX_FIGS)) {
       expect(f.svg().trimStart().startsWith("<svg"), k).toBe(true);

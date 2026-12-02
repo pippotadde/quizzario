@@ -1,6 +1,7 @@
 // Build-time LaTeX to MathML (dev/vite-math.mjs): $…$ and $$…$$ in Fisica 2 content become MathML.
 import { describe, expect, test } from "vitest";
 import mathPlugin, { texToMathml } from "../../dev/vite-math.mjs";
+import { IS_SAMPLE } from "./content-mode";
 
 // every Fisica 2 content file, as source text (the ?raw query skips the plugin), keyed by path from the project root
 const SOURCES = import.meta.glob<string>("@content/fisica2/**/*.{json,ts}", { query: "?raw", import: "default", eager: true });
@@ -55,7 +56,7 @@ describe("mathPlugin", () => {
 
   test("every string in content/fisica2/** converts", () => {
     const all = Object.entries(SOURCES);
-    expect(all.map(([f]) => f)).toContain("/content/fisica2/quiz.json");
+    expect(all.map(([f]) => f)).toContain(IS_SAMPLE ? "/content-sample/fisica2/quiz.json" : "/content/fisica2/quiz.json");
     for (const [f, code] of all) expect(() => plugin.transform(code, f), f).not.toThrow();
   });
 
