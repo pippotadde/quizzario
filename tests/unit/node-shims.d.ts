@@ -1,4 +1,8 @@
-// Minimal typings for the Node built-ins used by tests/unit/content-dir.test.ts and content-mode.ts (the project has no @types/node).
+// Minimal typings for the Node built-ins used by tests/unit/content-dir.test.ts, leak-check.test.ts and content-mode.ts (the project has no @types/node).
+declare module "node:child_process" {
+  export function execFileSync(file: string, args: string[], options: { cwd?: string; encoding: "utf8" }): string;
+  export function spawnSync(command: string, args: string[], options: { encoding: "utf8" }): { status: number | null; stdout: string; stderr: string };
+}
 declare module "node:fs" {
   export function mkdirSync(path: string, options?: { recursive?: boolean }): void;
   export function mkdtempSync(prefix: string): string;
@@ -9,6 +13,7 @@ declare module "node:os" {
   export function tmpdir(): string;
 }
 declare module "node:path" {
+  export function dirname(path: string): string;
   export function join(...parts: string[]): string;
 }
 declare module "node:url" {
