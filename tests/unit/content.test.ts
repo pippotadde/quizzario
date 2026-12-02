@@ -5,11 +5,11 @@ import { SUBJECTS, isSubjectId, type SubjectId } from "../../shared/subjects";
 import type { Chapter, Checkpoint, CourseItem, Quiz } from "../../shared/content-types";
 import { texToMathml } from "../../dev/vite-math.mjs";
 import { sameAnswer } from "../../dev/fisica2-quiz-norm.mjs";
-import { EX_LIST } from "../../content/fisica2/esercizi";
+import { EX_LIST } from "@content/fisica2/esercizi";
 import { EX_FIGS } from "../../src/ui/figures/ex/index";
 import type { Deck } from "../../shared/content-types";
 // Fisica 2 quizzes as written (LaTeX), before the build plugin turns formulas into MathML
-import FISICA2_QUIZ_RAW from "../../content/fisica2/quiz.json?raw";
+import FISICA2_QUIZ_RAW from "@content/fisica2/quiz.json?raw";
 
 const isChapter = (c: CourseItem): c is Chapter => "n" in c;
 const isCheckpoint = (c: CourseItem): c is Checkpoint => "ck" in c;

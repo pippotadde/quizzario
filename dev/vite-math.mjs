@@ -1,4 +1,4 @@
-// Vite plugin: LaTeX to MathML at build time, for Fisica 2 content only (content/fisica2/**).
+// Vite plugin: LaTeX to MathML at build time, for Fisica 2 content only (content/fisica2/** or content-sample/fisica2/**).
 // $…$ is inline math, $$…$$ display math, \$ a literal dollar. Strings become text with <math> elements
 // (no runtime JS, no fonts: browsers render MathML Core natively); the UI keeps <math> and escapes the rest.
 import temml from "temml";
@@ -49,16 +49,16 @@ function convertTs(code, id) {
   return out;
 }
 
-/** Applies texToMathml to the strings of content/fisica2/** (JSON and TS); other files are left alone. */
+/** Applies texToMathml to the strings of content/fisica2/** and content-sample/fisica2/** (JSON and TS); other files are left alone. */
 export default function mathPlugin() {
-  const dir = `${sep}content${sep}fisica2${sep}`;
+  const dirs = ["content", "content-sample"].map(d => `${sep}${d}${sep}fisica2${sep}`);
   return {
     name: "fisica2-math",
     enforce: "pre", // before Vite's JSON and TS transforms: the source is still JSON / TS
     transform(code, id) {
       const [file, query = ""] = id.split("?");
       if (/\b(raw|url)\b/.test(query)) return null; // the source as text, not a module
-      if (!file.replaceAll("/", sep).includes(dir) || !code.includes("$")) return null;
+      if (!dirs.some(d => file.replaceAll("/", sep).includes(d)) || !code.includes("$")) return null;
       if (file.endsWith(".json")) return { code: JSON.stringify(convertDeep(JSON.parse(code))), map: null };
       if (file.endsWith(".ts")) return { code: convertTs(code, file), map: null };
       return null;

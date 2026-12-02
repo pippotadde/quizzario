@@ -3,7 +3,7 @@
 import type { Deck, Exercise, ExPart } from "../../shared/content-types";
 import type { ExResult } from "../../shared/state";
 import { checkNum } from "../../shared/exercise";
-import { EX_LIST } from "../../content/fisica2/esercizi";
+import { EX_LIST } from "@content/fisica2/esercizi";
 import { EXERCISES } from "./data";
 import { exMark, markExercise } from "./store";
 import { $, esc, rich } from "./dom";

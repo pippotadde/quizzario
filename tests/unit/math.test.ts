@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import mathPlugin, { texToMathml } from "../../dev/vite-math.mjs";
 
 // every Fisica 2 content file, as source text (the ?raw query skips the plugin), keyed by path from the project root
-const SOURCES = import.meta.glob<string>("/content/fisica2/**/*.{json,ts}", { query: "?raw", import: "default", eager: true });
+const SOURCES = import.meta.glob<string>("@content/fisica2/**/*.{json,ts}", { query: "?raw", import: "default", eager: true });
 const FISICA2 = "/root-of-test/content/fisica2";
 
 describe("texToMathml", () => {
@@ -50,6 +50,7 @@ describe("mathPlugin", () => {
     expect(ts!.code).toContain("// l'idea");
     expect(plugin.transform('export const A = "$x$";', "/root-of-test/content/reti/topics.ts")).toBeNull();
     expect(plugin.transform('export default "$x$";', FISICA2 + "/topics.ts?raw")).toBeNull();
+    expect(plugin.transform('export const A = "$x$";', "/root-of-test/content-sample/fisica2/x.ts")!.code).toContain("<math");
   });
 
   test("every string in content/fisica2/** converts", () => {
