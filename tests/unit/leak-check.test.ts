@@ -10,6 +10,7 @@ import { normalize, phrasesFrom, scanRepo } from "../../dev/leak-check.mjs";
 const CLI = fileURLToPath(new URL("../../dev/leak-check.mjs", import.meta.url));
 const SENTENCE = "Il router inoltra il pacchetto verso la sua destinazione finale seguendo la tabella";
 const TEMPLATE_PIECE = "la finestra di congestione raddoppia a ogni round trip durante lo slow start";
+const ACCENTED = "la velocità della luce nel vuoto è una costante perché non dipende dall'osservatore";
 
 const dirs: string[] = [];
 const tmp = (prefix: string) => {
@@ -45,7 +46,7 @@ let content: string;
 let phrases: Map<string, string>;
 beforeAll(() => {
   content = tmp("leak-content-");
-  write(content, "reti/quiz.json", JSON.stringify([{ q: SENTENCE, answers: ["breve"], "una chiave lunga che non conta come testo del contenuto": 1 }]));
+  write(content, "reti/quiz.json", JSON.stringify([{ q: SENTENCE, answers: ["breve", ACCENTED], "una chiave lunga che non conta come testo del contenuto": 1 }]));
   write(content, "reti/course/c01.ts", `export const c = [\`${TEMPLATE_PIECE} \${x} fine\`, "corta"];\n`);
   phrases = phrasesFrom([content]);
 });
@@ -103,6 +104,55 @@ describe("scanRepo", () => {
     expect(allowed).toEqual([{ path: "src/mappa/mappa.html", commit: sha, phrase: normalize(TEMPLATE_PIECE).join(" "), source: join(content, "reti/course/c01.ts") }]);
   });
 
+  test("the same blob under an allowed and a disallowed path: the disallowed path is blocked", () => {
+    const repo = newRepo();
+    write(repo, "zz/leak.txt", SENTENCE);
+    write(repo, "src/ui/figures/a.txt", SENTENCE);
+    const sha = commit(repo, "add copies");
+    const phrase = normalize(SENTENCE).join(" ");
+    const source = join(content, "reti/quiz.json");
+    expect(scanRepo(repo, phrases, ["src/ui/figures/"])).toEqual({
+      blocked: [{ path: "zz/leak.txt", commit: sha, phrase, source }],
+      allowed: [{ path: "src/ui/figures/a.txt", commit: sha, phrase, source }],
+    });
+  });
+
+  test("replace refs do not hide the original objects", () => {
+    const repo = newRepo();
+    write(repo, "a.txt", SENTENCE);
+    const leaky = commit(repo, "add a");
+    const parent = git(repo, "rev-parse", "HEAD~1");
+    const clean = git(repo, "commit-tree", git(repo, "rev-parse", "HEAD~1^{tree}"), "-p", parent, "-m", "add a");
+    git(repo, "replace", leaky, clean);
+    const { blocked } = scanRepo(repo, phrases, []);
+    expect(blocked.map(m => `${m.path}@${m.commit}`)).toEqual([`a.txt@${leaky}`]);
+  });
+
+  test("\\uXXXX escapes and HTML entities in a blob are decoded before matching", () => {
+    const repo = newRepo();
+    const ascii = JSON.stringify({ q: ACCENTED }).replace(/[\u0080-\uffff]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+    expect(ascii).toContain("\\u00e0");
+    write(repo, "data/escaped.json", ascii);
+    write(repo, "page.html", `<p>${ACCENTED.replace("à", "&agrave;").replace("è", "&#232;").replace("é", "&#xe9;")}</p>`);
+    commit(repo, "add escaped copies");
+    const { blocked } = scanRepo(repo, phrases, []);
+    expect(blocked.map(m => [m.path, m.phrase])).toEqual([
+      ["data/escaped.json", normalize(ACCENTED).join(" ")],
+      ["page.html", normalize(ACCENTED).join(" ")],
+    ]);
+  });
+
+  test("--allow-path matches whole directories, not name prefixes", () => {
+    const repo = newRepo();
+    write(repo, "src/ui/figures-x/a.txt", SENTENCE);
+    commit(repo, "add a");
+    for (const allow of ["src/ui/figures", "src/ui/figures/"]) {
+      const { blocked, allowed } = scanRepo(repo, phrases, [allow]);
+      expect(blocked.map(m => m.path)).toEqual(["src/ui/figures-x/a.txt"]);
+      expect(allowed).toEqual([]);
+    }
+  });
+
   test("a 7-word overlap is not a match", () => {
     const repo = newRepo();
     write(repo, "src/x.ts", "// il router inoltra il pacchetto verso la nostra altra strada\n");
@@ -129,5 +179,5 @@ describe("CLI", () => {
     expect(run("--content", content).status).toBe(2);
     expect(run("--repo", clean).status).toBe(2);
     expect(run("--content", content, "--repo", clean, "--bogus").status).toBe(2);
-  });
+  }, 30_000); // six node processes, each loading the TypeScript compiler
 });

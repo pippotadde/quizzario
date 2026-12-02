@@ -8,9 +8,13 @@
 //
 // Exit 0: no disallowed match; 1: at least one; 2: usage error (or no phrases, unreadable content/repo).
 // A match is reported once per (blob path, phrase) — per (commit, phrase) for commit messages; runs of
-// overlapping matching windows are merged into one phrase. A blob's path is the one `git rev-list
-// --objects --all` gives; its commit is the oldest commit (in `git log --all --reverse` order) whose
-// diff (against each parent, roots included) introduces that blob.
+// overlapping matching windows are merged into one phrase. A blob is reported under EVERY path it has
+// in any reachable commit, each with the oldest commit (in `git log --all --reverse` order) whose diff
+// (against each parent, roots included) puts it at that path; a blob no commit tree holds (e.g. only
+// tagged) falls back to its `git rev-list --objects --all` path and commit "unknown". A path is allowed
+// when it is an --allow-path directory or lies under one (whole path segments). Each blob is also
+// scanned after decoding \uXXXX escapes and HTML character references. Replace refs are ignored:
+// the objects scanned are the ones a push sends.
 import ts from "typescript";
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -89,26 +93,55 @@ export function phrasesFrom(dirs) {
   return phrases;
 }
 
+// git sees the repository as stored: no replace refs, no inherited repository location from the environment
+const GIT_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) =>
+  !["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_COMMON_DIR", "GIT_NAMESPACE", "GIT_REPLACE_REF_BASE"].includes(k)));
+GIT_ENV.GIT_NO_REPLACE_OBJECTS = "1";
+
 function git(repo, args, input, maxBuffer = 1 << 30) {
-  const r = spawnSync("git", ["-C", repo, ...args], { input, maxBuffer });
+  const r = spawnSync("git", ["--no-replace-objects", "-C", repo, ...args], { input, maxBuffer, env: GIT_ENV });
   if (r.error) throw r.error;
   if (r.status !== 0) throw new Error(`git ${args.join(" ")} failed in ${repo}: ${r.stderr.toString().trim()}`);
   return r.stdout;
 }
 
-/** blob sha → oldest commit whose diff introduces it. */
-function blobCommits(repo) {
-  const out = git(repo, ["log", "--all", "--reverse", "--root", "-m", "--raw", "--no-abbrev", "--no-renames", "--format=%x01%H"]).toString("utf8");
-  const first = new Map();
+/** blob sha → (path → oldest commit whose diff puts that blob at that path), for every path. */
+function blobPlaces(repo) {
+  const out = git(repo, ["log", "--all", "--reverse", "--root", "-m", "--raw", "-z", "--no-abbrev", "--no-renames", "--format=%x01%H"]).toString("utf8");
+  const places = new Map();
   let commit = "";
-  for (const line of out.split("\n")) {
-    if (line.startsWith("\x01")) commit = line.slice(1);
-    else if (line.startsWith(":")) {
-      const sha = line.slice(0, line.indexOf("\t")).split(" ")[3];
-      if (!/^0+$/.test(sha) && !first.has(sha)) first.set(sha, commit);
+  const tokens = out.split("\0");
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i].replace(/^\n+/, "");
+    if (t.startsWith("\x01")) commit = t.slice(1);
+    else if (t.startsWith(":")) {
+      const sha = t.split(" ")[3];
+      const path = tokens[++i];
+      if (/^0+$/.test(sha)) continue;
+      if (!places.has(sha)) places.set(sha, new Map());
+      const paths = places.get(sha);
+      if (!paths.has(path)) paths.set(path, commit);
     }
   }
-  return first;
+  return places;
+}
+
+const ACCENTS = { grave: "\u0300", acute: "\u0301", circ: "\u0302", tilde: "\u0303", uml: "\u0308" };
+const ENTITIES = {
+  nbsp: " ", amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", laquo: "«", raquo: "»", lsquo: "‘", rsquo: "’",
+  ldquo: "“", rdquo: "”", hellip: "…", ndash: "–", mdash: "—", deg: "°", middot: "·", times: "×", ccedil: "ç", Ccedil: "Ç",
+};
+for (const l of "aeiouAEIOUnN") for (const [name, mark] of Object.entries(ACCENTS)) ENTITIES[l + name] = (l + mark).normalize("NFC");
+
+/** Decodes \uXXXX escapes (surrogate pairs included) and HTML character references. */
+function decodeEscapes(text) {
+  return text
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/&#(x[0-9a-fA-F]+|[0-9]+);/g, (m, n) => {
+      const cp = n[0] === "x" ? parseInt(n.slice(1), 16) : Number(n);
+      return cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+    })
+    .replace(/&([a-zA-Z]+);/g, (m, name) => ENTITIES[name] ?? m);
 }
 
 /** Yields [sha, type, content Buffer] for the given objects via git cat-file --batch, in chunks. */
@@ -136,14 +169,20 @@ function* readObjects(repo, objects) {
 /** Merged runs of matching 8-word windows of text: [phrase, source] pairs. */
 function findPhrases(text, phrases) {
   const w = normalize(text);
+  if (w.length < N) return [];
+  // windows are substrings of the joined words (no per-window array and join)
+  const all = w.join(" ");
+  const start = new Uint32Array(w.length + 1);
+  for (let k = 0, pos = 0; k <= w.length; k++) { start[k] = pos; if (k < w.length) pos += w[k].length + 1; }
+  const span = (a, b) => all.substring(start[a], start[b] - 1); // words a..b-1
   const found = [];
   let i = 0;
   while (i + N <= w.length) {
-    const source = phrases.get(w.slice(i, i + N).join(" "));
+    const source = phrases.get(span(i, i + N));
     if (source === undefined) { i++; continue; }
     let j = i;
-    while (j + 1 + N <= w.length && phrases.has(w.slice(j + 1, j + 1 + N).join(" "))) j++;
-    found.push([w.slice(i, j + N).join(" "), source]);
+    while (j + 1 + N <= w.length && phrases.has(span(j + 1, j + 1 + N))) j++;
+    found.push([span(i, j + N), source]);
     i = j + 1;
   }
   return found;
@@ -162,18 +201,20 @@ export function scanRepo(repo, phrases, allow) {
   const kinds = shas.length === 0 ? [] : git(repo, ["cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)"], shas.join("\n") + "\n")
     .toString("utf8").split("\n").filter(Boolean).map(l => l.split(" "));
   const wanted = kinds.filter(([, type]) => type === "blob" || type === "commit").map(([sha, , size]) => ({ sha, size: Number(size) }));
-  const commitOf = blobCommits(repo);
+  const placesOf = blobPlaces(repo);
 
   const blocked = [];
   const allowed = [];
   const seen = new Set();
+  const dirs = allow.map(a => a.replace(/\/+$/, "")).filter(Boolean);
+  const isAllowed = path => dirs.some(d => path === d || path.startsWith(d + "/"));
   const report = (path, commit, found) => {
     for (const [phrase, source] of found) {
       const key = path === MESSAGE ? `${path}\0${commit}\0${phrase}` : `${path}\0${phrase}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const m = { path, commit, phrase, source };
-      (path !== MESSAGE && allow.some(a => path.startsWith(a)) ? allowed : blocked).push(m);
+      (path !== MESSAGE && isAllowed(path) ? allowed : blocked).push(m);
     }
   };
   for (const [sha, type, data] of readObjects(repo, wanted)) {
@@ -182,8 +223,12 @@ export function scanRepo(repo, phrases, allow) {
       const body = text.indexOf("\n\n");
       if (body >= 0) report(MESSAGE, sha, findPhrases(text.slice(body + 2), phrases));
     } else if (!data.includes(0)) {
-      const found = findPhrases(data.toString("utf8"), phrases);
-      if (found.length) report(pathOf.get(sha) ?? "", commitOf.get(sha) ?? "unknown", found);
+      const text = data.toString("utf8");
+      const decoded = decodeEscapes(text);
+      const found = decoded === text ? findPhrases(text, phrases) : findPhrases(text, phrases).concat(findPhrases(decoded, phrases));
+      if (!found.length) continue;
+      const places = placesOf.get(sha) ?? new Map([[pathOf.get(sha) ?? "", "unknown"]]);
+      for (const [path, commit] of places) report(path, commit, found);
     }
   }
   const order = (a, b) => a.path.localeCompare(b.path) || a.commit.localeCompare(b.commit) || a.phrase.localeCompare(b.phrase);
