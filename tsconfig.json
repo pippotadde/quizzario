@@ -12,5 +12,5 @@
     "types": ["vite/client"],
     "paths": { "@content/*": ["./content/*", "./content-sample/*"] }
   },
-  "include": ["content", "shared", "src", "tests/unit"]
+  "include": ["content", "content-sample", "shared", "src", "tests/unit"]
 }
