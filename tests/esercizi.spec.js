@@ -135,6 +135,7 @@ test("step by step reveals one step at a time, then all", async ({ page }) => {
   await expect(stepBtn).toHaveText(`Passo successivo (3 di ${n})`);
   await page.locator("#exBody .ex-help button", { hasText: "Mostra tutta la soluzione" }).click();
   await expect(page.locator("#exBody .ex-step")).toHaveCount(n);
+  // the source line appears with the full solution (its text is private content: only its shape is checked)
   await expect(page.locator("#exBody .ex-src")).toHaveText(/^Fonte slide \d+\.\d+ p\. \d+, MNV prob\. \d+\.\d+ /);
   // «Perché?» opens a list of reasons
   await page.locator("#exBody .ex-step summary").first().click();

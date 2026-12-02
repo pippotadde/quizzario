@@ -245,17 +245,23 @@ describe("fisica2", () => {
     };
     const inner = (tex: string) => texToMathml(`$${tex}$`).replace(/^<math[^>]*><mrow>/, "").replace(/<\/mrow><\/math>$/, "");
     const missing = (tag: string, texs: string[]) => { const s = section(tag); return texs.filter((t) => !s.includes(inner(t))); };
+    // Results the public repo can't quote (the leak checker finds them in the private content): how many times
+    // the left side is followed by «=» in the section.
+    const results = (tag: string, lhs: string) => section(tag).split(inner(lhs) + "<mo>=</mo>").length - 1;
     // example 1 (div 7, curl 0, laplacian 0) and example 2
     expect(missing("f02-nabla", [
       "\\nabla\\cdot\\mathbf h=7", "\\nabla\\times\\mathbf h=(0,\\ 0,\\ 0)", "\\nabla^2\\mathbf h=(0,\\ 0,\\ 0)",
       "\\nabla\\cdot\\mathbf h=6x+4",
       "\\nabla^2\\mathbf h=(6,\\ 0,\\ 2)",
     ])).toEqual([]);
-    // the four fields of the paddle wheel, with the circulation 2π around the axis
+    expect(results("f02-nabla", "\\nabla\\times\\mathbf h")).toBeGreaterThanOrEqual(2);
+    // the four fields of the paddle wheel, with the circulation around the axis
     expect(missing("f02-macro-micro", [
       "\\nabla\\times\\mathbf C=(0,\\ 0,\\ 2)",
       "\\nabla\\times\\mathbf C=\\mathbf 0", "\\nabla\\times\\mathbf C=(0,\\ 0,\\ -1)",
     ])).toEqual([]);
+    expect(results("f02-macro-micro", "\\nabla\\times\\mathbf C")).toBeGreaterThanOrEqual(4);
+    expect(results("f02-macro-micro", "\\oint\\mathbf C\\cdot d\\mathbf s")).toBeGreaterThanOrEqual(1);
   });
 
   test("a checked quiz has an explanation that names its source", () => {
