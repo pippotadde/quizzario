@@ -1,7 +1,7 @@
 const { defineConfig } = require("@playwright/test");
 module.exports = defineConfig({
   testDir: "tests",
-  testIgnore: "unit/**", // Vitest
+  testIgnore: ["unit/**", "smoke/**"], // Vitest; the sample smoke suite has its own config
   timeout: 120000,
   fullyParallel: true,
   reporter: [["list"]],
