@@ -77,7 +77,7 @@ test("logout empties the content cache and an offline start shows the network er
   expect((await cacheKeys(page, "qz-content")).length).toBeGreaterThan(0);
   const out = page.waitForResponse(r => new URL(r.url()).pathname === "/api/logout");
   await Promise.all([page.waitForEvent("load"), page.locator("#accOut").click()]);
-  expect((await out).headers()["clear-site-data"]).toBe('"cache"');
+  expect((await (await out).allHeaders())["clear-site-data"]).toBe('"cache"');
   await expect(page.locator("#gate")).toBeVisible();
   expect(await cacheKeys(page, "qz-content")).toEqual([]);
   await context.setOffline(true);
