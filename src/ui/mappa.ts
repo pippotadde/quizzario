@@ -34,7 +34,7 @@ export function openMappa(id: string | null): void {
   else mapPending = id || mapPending;
 }
 
-/** Wiring done once at start-up, in the original order (called by main-claude.ts). */
+/** Wiring done once at start-up, in the original order (called by boot.ts). */
 export function initMappa() {
   window.addEventListener("message", e => {
     if (!mapFrame || e.source !== mapFrame.contentWindow) return;

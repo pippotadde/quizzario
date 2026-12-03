@@ -22,7 +22,7 @@ function sheetOpen(on: boolean): void {
   if (on) $("subjList").querySelector<HTMLElement>('[aria-current="true"]')?.focus(); else $("subjBtn").focus();
 }
 
-/** Wiring done once at start-up (called by main-claude.ts): subject name in title and header, switcher. */
+/** Wiring done once at start-up (called by boot.ts): subject name in title and header, switcher. */
 export function initSubject() {
   const title = "Quizzario " + SUBJECT.name;
   document.title = title;

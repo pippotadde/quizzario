@@ -12,13 +12,16 @@ export interface LogoutDeps {
 
 export async function logout(d: LogoutDeps): Promise<"done" | "cancelled" | ApiError> {
   if (d.storage) {
+    let unsent = false;
     for (const id of Object.keys(SUBJECTS) as SubjectId[]) {
       const raw = d.storage.getItem(`quizWeb.${id}.v1`);
       if (raw === null) continue;
       let sent: boolean;
       try { sent = await d.putProgress(id, JSON.parse(raw)); } catch { sent = false; }
-      if (!sent && !(await d.confirmUnsent())) return "cancelled";
+      if (!sent) unsent = true;
     }
+    // One question for all the subjects that failed.
+    if (unsent && !(await d.confirmUnsent())) return "cancelled";
   }
   const r = await d.logoutRequest();
   if (!r.ok) return r.error;

@@ -56,7 +56,7 @@ export const resetAll = (): void => store.resetAll();
 export const markSeen = (set: "cs" | "ms", id: string): void => store.markSeen(set, id);
 export const mergeIn = (other: unknown): void => store.mergeIn(other);
 
-/** Wiring done once at start-up, in the original order (called by main-claude.ts). */
+/** Wiring done once at start-up, in the original order (called by boot.ts). */
 export function initStore() {
   store.load();
   store.attach(document, window);

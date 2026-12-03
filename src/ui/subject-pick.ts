@@ -21,8 +21,8 @@ export function saveChoice(id: SubjectId): void {
 /** One button per subject, for the start screen and the sheet in Oggi. The quiz count only where the content is available. */
 export function subjectButtons(cur: SubjectId | null): string {
   return (Object.values(SUBJECTS) as Subject[]).map(s => {
-    const n = contentFor(s.id).quiz.length;
-    const count = hasContent(s.id) ? (n ? n + " quiz" : "quiz in preparazione") : "";
+    const n = hasContent(s.id) ? contentFor(s.id).quiz.length : -1;
+    const count = n < 0 ? "" : n ? n + " quiz" : "quiz in preparazione";
     return `<button type="button" data-subj="${s.id}" aria-current="${s.id === cur}"><b>${esc(s.name)}</b><small>${count}${s.id === cur ? " · quella aperta ora" : ""}</small></button>`;
   }).join("");
 }

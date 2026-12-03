@@ -121,6 +121,14 @@ describe("logout", () => {
     expect(r).toBe("done");
     expect([...s.m.keys()]).toEqual(["quizApp.subject"]);
   });
+  test("two failing subjects ask once", async () => {
+    const s = mem({ "quizWeb.reti.v1": "{}", "quizWeb.fisica2.v1": "{}", "quizWeb.owner": "1" });
+    const confirm = vi.fn(async () => true);
+    const put = vi.fn(async () => false);
+    expect(await logout({ storage: s, putProgress: put, logoutRequest: async () => ok, confirmUnsent: confirm })).toBe("done");
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(confirm).toHaveBeenCalledTimes(1);
+  });
   test("unparsable stored value counts as failed send", async () => {
     const s = mem({ "quizWeb.reti.v1": "{oops" });
     const confirm = vi.fn(async () => false);
