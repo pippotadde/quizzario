@@ -1,0 +1,27 @@
+// Logout: upload unsent progress, end the session, then (only on success) clear the local data.
+import { SUBJECTS, type SubjectId } from "../../shared/subjects";
+import type { ApiError, ApiResult } from "./api";
+import { OWNER_KEY, WEB_KEYS, type KV } from "./owner";
+
+export interface LogoutDeps {
+  storage: KV | null;
+  putProgress: (subject: SubjectId, data: unknown) => Promise<boolean>;
+  logoutRequest: () => Promise<ApiResult<null>>;
+  confirmUnsent: () => Promise<boolean>;
+}
+
+export async function logout(d: LogoutDeps): Promise<"done" | "cancelled" | ApiError> {
+  if (d.storage) {
+    for (const id of Object.keys(SUBJECTS) as SubjectId[]) {
+      const raw = d.storage.getItem(`quizWeb.${id}.v1`);
+      if (raw === null) continue;
+      let sent: boolean;
+      try { sent = await d.putProgress(id, JSON.parse(raw)); } catch { sent = false; }
+      if (!sent && !(await d.confirmUnsent())) return "cancelled";
+    }
+  }
+  const r = await d.logoutRequest();
+  if (!r.ok) return r.error;
+  if (d.storage) for (const k of [...WEB_KEYS, OWNER_KEY]) d.storage.removeItem(k);
+  return "done";
+}

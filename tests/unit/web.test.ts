@@ -1,0 +1,130 @@
+import { describe, expect, test, vi } from "vitest";
+import { login, logoutRequest, me, putProgress, register, ERROR_TEXT } from "../../src/web/api";
+import { takeInvite } from "../../src/web/invite";
+import { checkOwner, WEB_KEYS, type KV } from "../../src/web/owner";
+import { logout } from "../../src/web/logout";
+
+const reply = (status: number, body?: unknown) => (async () => new Response(body === undefined ? null : JSON.stringify(body), { status })) as unknown as typeof fetch;
+const mem = (init: Record<string, string> = {}): KV & { m: Map<string, string> } => {
+  const m = new Map(Object.entries(init));
+  return { m, getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };
+};
+
+describe("takeInvite", () => {
+  test("takeInvite reads and strips the fragment", () => {
+    const replaceState = vi.fn();
+    const code = takeInvite({ hash: "#invito=abc%2Bdef", pathname: "/", search: "?x=1" }, { replaceState, state: { s: 1 } });
+    expect(code).toBe("abc+def");
+    expect(replaceState).toHaveBeenCalledWith({ s: 1 }, "", "/?x=1");
+    const other = vi.fn();
+    expect(takeInvite({ hash: "#c01", pathname: "/", search: "" }, { replaceState: other, state: null })).toBeNull();
+    expect(other).not.toHaveBeenCalled();
+  });
+});
+
+describe("api", () => {
+  test("login maps 401 and 400 to invalid_code", async () => {
+    expect(await login("x", reply(204))).toEqual({ ok: true, value: null });
+    expect(await login("x", reply(401, { error: "invalid_code" }))).toEqual({ ok: false, error: "invalid_code" });
+    expect(await login("x", reply(400, { error: "bad_request" }))).toEqual({ ok: false, error: "invalid_code" });
+  });
+  test("register maps 403/409/429", async () => {
+    expect(await register("i", reply(201, { code: "ABC" }))).toEqual({ ok: true, value: { code: "ABC" } });
+    expect(await register("i", reply(403, { error: "invite_invalid" }))).toEqual({ ok: false, error: "invite_invalid" });
+    expect(await register("i", reply(409, { error: "full" }))).toEqual({ ok: false, error: "full" });
+    expect(await register("i", reply(429, { error: "rate_limited" }))).toEqual({ ok: false, error: "rate_limited" });
+  });
+  test("503 daily_limit, fetch throwing is network, 500 is server", async () => {
+    expect(await login("x", reply(503, { error: "daily_limit" }))).toEqual({ ok: false, error: "daily_limit" });
+    expect(await login("x", (async () => { throw new TypeError("x"); }) as unknown as typeof fetch)).toEqual({ ok: false, error: "network" });
+    expect(await login("x", reply(500))).toEqual({ ok: false, error: "server" });
+    expect(await putProgress("reti", {}, reply(503, { error: "busy" }))).toBe(false);
+  });
+  test("me returns null on 401 and createdAt otherwise", async () => {
+    expect(await me(reply(401))).toEqual({ ok: true, value: null });
+    expect(await me(reply(200, { subjects: [], createdAt: 5 }))).toEqual({ ok: true, value: { createdAt: 5 } });
+  });
+  test("logoutRequest sends JSON", async () => {
+    const f = vi.fn(reply(204));
+    expect(await logoutRequest(f as unknown as typeof fetch)).toEqual({ ok: true, value: null });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/logout");
+    expect(init.method).toBe("POST");
+    expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
+    expect(init.body).toBe("{}");
+  });
+  test("putProgress sends {data} as JSON", async () => {
+    const f = vi.fn(reply(204));
+    expect(await putProgress("fisica2", { a: 1 }, f as unknown as typeof fetch)).toBe(true);
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/progress/fisica2");
+    expect(init.method).toBe("PUT");
+    expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
+    expect(init.body).toBe(JSON.stringify({ data: { a: 1 } }));
+  });
+  test("error texts are in place", () => {
+    expect(ERROR_TEXT.full).toBe("La classe è al completo: non si possono creare altri account.");
+  });
+});
+
+describe("checkOwner", () => {
+  test("checkOwner clears another user's data", () => {
+    const s = mem({ "quizWeb.owner": "1", "quizWeb.reti.v1": "{}", "quizWeb.code": "c", "quizApp.subject": "reti" });
+    checkOwner(s, 2);
+    for (const k of WEB_KEYS) expect(s.m.has(k)).toBe(false);
+    expect(s.m.get("quizWeb.owner")).toBe("2");
+    expect(s.m.has("quizApp.subject")).toBe(true);
+  });
+  test("keeps the same user's data", () => {
+    const s = mem({ "quizWeb.owner": "2", "quizWeb.reti.v1": "{}" });
+    checkOwner(s, 2);
+    expect(s.m.get("quizWeb.reti.v1")).toBe("{}");
+    const t = mem({ "quizWeb.reti.v1": "{}" });
+    checkOwner(t, 3);
+    expect(t.m.get("quizWeb.reti.v1")).toBe("{}");
+    expect(t.m.get("quizWeb.owner")).toBe("3");
+    checkOwner(null, 3);
+  });
+});
+
+describe("logout", () => {
+  const ok = { ok: true, value: null } as const;
+  test("logout sends unsent progress first", async () => {
+    const s = mem({ "quizWeb.reti.v1": '{"a":1}' });
+    const order: string[] = [];
+    const r = await logout({
+      storage: s,
+      putProgress: async (id, data) => { order.push("put:" + id + JSON.stringify(data)); return true; },
+      logoutRequest: async () => { order.push("logout"); return ok; },
+      confirmUnsent: async () => true,
+    });
+    expect(r).toBe("done");
+    expect(order).toEqual(['put:reti{"a":1}', "logout"]);
+  });
+  test("logout cancelled keeps everything", async () => {
+    const s = mem({ "quizWeb.reti.v1": "{}", "quizWeb.owner": "1" });
+    const lr = vi.fn(async () => ok);
+    const r = await logout({ storage: s, putProgress: async () => false, logoutRequest: lr, confirmUnsent: async () => false });
+    expect(r).toBe("cancelled");
+    expect(lr).not.toHaveBeenCalled();
+    expect(s.m.size).toBe(2);
+  });
+  test("logout server failure keeps local data", async () => {
+    const s = mem({ "quizWeb.reti.v1": "{}", "quizWeb.owner": "1" });
+    const r = await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ({ ok: false, error: "network" }), confirmUnsent: async () => true });
+    expect(r).toBe("network");
+    expect(s.m.size).toBe(2);
+  });
+  test("logout done clears the keys", async () => {
+    const s = mem({ "quizWeb.reti.v1": "{}", "quizWeb.code": "c", "quizWeb.owner": "1", "quizApp.subject": "reti" });
+    const r = await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ok, confirmUnsent: async () => true });
+    expect(r).toBe("done");
+    expect([...s.m.keys()]).toEqual(["quizApp.subject"]);
+  });
+  test("unparsable stored value counts as failed send", async () => {
+    const s = mem({ "quizWeb.reti.v1": "{oops" });
+    const confirm = vi.fn(async () => false);
+    expect(await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ok, confirmUnsent: confirm })).toBe("cancelled");
+    expect(confirm).toHaveBeenCalled();
+  });
+});
