@@ -2,7 +2,7 @@
   "name": "quizzario",
   "private": true,
   "version": "0.0.0",
-  "description": "Quizzario Reti: study site for the Computer Networks exam",
+  "description": "Quizzario: study app for university exams (Computer Networks, Physics 2)",
   "scripts": {
     "build": "vite build",
     "build:sample": "QZ_CONTENT=sample vite build --outDir dist/sample",

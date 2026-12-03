@@ -3,7 +3,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/", "probe/", "node_modules/", "test-results/", "playwright-report/", "materiale/", "design/", "src/mappa/", "dev/", "content/tools/", "tests/*.js", "tests/smoke/", "playwright.config.js", "playwright.smoke.config.js"] },
+  { ignores: ["dist/", "node_modules/", "test-results/", "playwright-report/", "design/", "src/mappa/", "dev/", "content/tools/", "tests/*.js", "tests/smoke/", "playwright.config.js", "playwright.smoke.config.js"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -15,7 +15,7 @@ export default tseslint.config(
   },
   {
     // build configs run in Node (Vite provides __dirname in config files)
-    files: ["*.config.mjs", "probe/*.mjs"],
+    files: ["*.config.mjs"],
     languageOptions: { globals: { __dirname: "readonly", process: "readonly" } },
   },
 );
