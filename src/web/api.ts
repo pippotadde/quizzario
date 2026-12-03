@@ -33,8 +33,19 @@ function errorOf(r: { status: number; body: unknown }): ApiError {
   return typeof e === "string" && KNOWN.includes(e) ? (e as ApiError) : "server";
 }
 
-export async function me(f: typeof fetch = defaultFetch): Promise<ApiResult<{ createdAt: number } | null>> {
-  const r = await call(f, "/api/me");
+/** `call` that gives up after `ms` (request aborted, result "network"). */
+async function callWithin(f: typeof fetch, url: string, ms: number): Promise<Raw> {
+  const ctl = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<Raw>((resolve) => {
+    timer = setTimeout(() => { ctl.abort(); resolve("network"); }, ms);
+  });
+  try { return await Promise.race([call(f, url, { signal: ctl.signal }), expired]); } finally { clearTimeout(timer); }
+}
+
+/** `limitMs`: give up after that long and answer "network" (no limit when undefined). */
+export async function me(f: typeof fetch = defaultFetch, limitMs?: number): Promise<ApiResult<{ createdAt: number } | null>> {
+  const r = await (limitMs === undefined ? call(f, "/api/me") : callWithin(f, "/api/me", limitMs));
   if (r === "network") return { ok: false, error: "network" };
   if (r.status === 401) return { ok: true, value: null };
   const createdAt = (r.body as { createdAt?: unknown } | null)?.createdAt;

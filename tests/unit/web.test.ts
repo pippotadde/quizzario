@@ -1,7 +1,8 @@
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { login, logoutRequest, me, putProgress, register, ERROR_TEXT } from "../../src/web/api";
 import { takeInvite } from "../../src/web/invite";
-import { checkOwner, offlineOwner, WEB_KEYS, type KV } from "../../src/web/owner";
+import { checkOwner, meLimit, offlineOwner, WEB_KEYS, type KV } from "../../src/web/owner";
+import { NAV_TIMEOUT_MS } from "../../src/sw/policy";
 import { clearContentCache } from "../../src/web/content-cache";
 import { SUBJECTS } from "../../shared/subjects";
 import { logout } from "../../src/web/logout";
@@ -47,6 +48,44 @@ describe("api", () => {
     expect(await me(reply(401))).toEqual({ ok: true, value: null });
     expect(await me(reply(200, { subjects: [], createdAt: 5 }))).toEqual({ ok: true, value: { createdAt: 5 } });
   });
+  describe("me with a time limit", () => {
+    afterEach(() => { vi.useRealTimers(); });
+    const never = (() => new Promise<Response>(() => {})) as unknown as typeof fetch;
+
+    test("a /api/me slower than the limit is a network error, and its request is aborted", async () => {
+      vi.useFakeTimers();
+      let signal: AbortSignal | undefined;
+      const f = ((_u: string, init?: RequestInit) => { signal = init?.signal ?? undefined; return new Promise<Response>(() => {}); }) as unknown as typeof fetch;
+      let settled: unknown;
+      void me(f, NAV_TIMEOUT_MS).then((r) => { settled = r; });
+      await vi.advanceTimersByTimeAsync(NAV_TIMEOUT_MS - 1);
+      expect(settled).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toEqual({ ok: false, error: "network" });
+      expect(signal?.aborted).toBe(true);
+    });
+
+    test("an answer within the limit is used as usual", async () => {
+      vi.useFakeTimers();
+      expect(await me(reply(200, { createdAt: 7 }), NAV_TIMEOUT_MS)).toEqual({ ok: true, value: { createdAt: 7 } });
+      expect(await me(reply(401), NAV_TIMEOUT_MS)).toEqual({ ok: true, value: null });
+    });
+
+    test("without a limit /api/me waits as long as it takes", async () => {
+      vi.useFakeTimers();
+      let settled: unknown;
+      void me(never).then((r) => { settled = r; });
+      await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(settled).toBeUndefined();
+    });
+
+    test("the limit applies only when this browser has an offline owner", () => {
+      expect(meLimit(null)).toBeUndefined();
+      expect(meLimit(mem())).toBeUndefined();
+      expect(meLimit(mem({ "quizWeb.owner": "123" }))).toBe(NAV_TIMEOUT_MS);
+    });
+  });
+
   test("logoutRequest sends JSON", async () => {
     const f = vi.fn(reply(204));
     expect(await logoutRequest(f as unknown as typeof fetch)).toEqual({ ok: true, value: null });

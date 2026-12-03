@@ -12,7 +12,7 @@ import { setContent } from "./content/index-web";
 import { pickSubject } from "./ui/subject-pick";
 import { ERROR_TEXT, me } from "./web/api";
 import { takeInvite } from "./web/invite";
-import { checkOwner, offlineOwner } from "./web/owner";
+import { checkOwner, meLimit, offlineOwner } from "./web/owner";
 import { saveCode, showGate, showLoadError } from "./web/gate";
 import { initWebSettings } from "./web/settings";
 import { registerSw } from "./web/sw-register";
@@ -27,7 +27,8 @@ const halt = () => new Promise<never>(() => {});
 async function session(invite: string | null): Promise<{ createdAt: number; code: string | null }> {
   let code: string | null = null;
   for (;;) {
-    const r = await me();
+    // With an owner, a /api/me slower than the service worker's navigation timeout counts as no network.
+    const r = await me(undefined, meLimit(safeStorage()));
     // No network but this browser already has an owner: start as if the session were there; a 401 later
     // brings the sign-in screen as usual.
     if (!r.ok && r.error === "network") {

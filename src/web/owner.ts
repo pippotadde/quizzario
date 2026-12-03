@@ -1,5 +1,6 @@
 // Owner of the local data: another account on the same browser must not see (or upload) them.
 import { SUBJECTS } from "../../shared/subjects";
+import { NAV_TIMEOUT_MS } from "../sw/policy";
 
 export type KV = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -21,4 +22,10 @@ export function checkOwner(storage: KV | null, createdAt: number): void {
 export function offlineOwner(storage: KV | null): number | null {
   const v = storage?.getItem(OWNER_KEY) ?? null;
   return v !== null && /^[1-9][0-9]*$/.test(v) ? Number(v) : null;
+}
+
+/** Time limit of /api/me at start: with an offline owner a slow network starts offline, as the service
+ *  worker does with the page after NAV_TIMEOUT_MS; without one there is no limit (nothing to start). */
+export function meLimit(storage: KV | null): number | undefined {
+  return offlineOwner(storage) === null ? undefined : NAV_TIMEOUT_MS;
 }
