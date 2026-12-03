@@ -42,7 +42,12 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
     out.disabled = true;
     // Before logout clears the keys: a push answering late must not write the progress back.
     store.suspend();
-    const r = await logout({ storage: safeStorage(), putProgress: (s, d) => putProgress(s, d), logoutRequest: () => logoutRequest(), confirmUnsent });
+    let r: Awaited<ReturnType<typeof logout>>;
+    try {
+      r = await logout({ storage: safeStorage(), putProgress: (s, d) => putProgress(s, d), logoutRequest: () => logoutRequest(), confirmUnsent });
+    } catch (e) {
+      r = "server"; // unexpected: keep the app usable
+    }
     if (r === "done") { location.replace("/"); return; }
     store.resume();
     out.disabled = false;
