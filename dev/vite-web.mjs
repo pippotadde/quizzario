@@ -2,11 +2,12 @@
 // build with the web entry and no Google Fonts, content as hashed JSON downloaded after sign-in,
 // self-hosted fonts, the Mappa as its own page, and the security headers (_headers).
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { createServer } from "vite";
 import { buildContentJson } from "./content-json.mjs";
 import { contentDir } from "./content-dir.mjs";
+import { buildSwCode, swConfig, swSource } from "./sw-build.mjs";
 import { webFonts } from "./web-fonts.mjs";
 
 const CONTENT_ID = "virtual:qz-content";
@@ -74,6 +75,9 @@ export function headersFile(mappaScriptHash) {
     // The Mappa runs in a sandboxed iframe (opaque origin): its font requests are cross-origin.
     "/fonts/*",
     "  Access-Control-Allow-Origin: *",
+    // The browser checks for a new service worker on every start: never a stale copy from the HTTP cache.
+    "/sw.js",
+    "  Cache-Control: no-cache",
     "",
   ].join("\n");
 }
@@ -90,11 +94,15 @@ export function webPlugin(root) {
   let content = [];
   /** @type {{css: string, files: {name: string, path: string}[]}} */
   let fonts = { css: "", files: [] };
+  let outDir = "";
 
   return {
     name: "qz-web",
     // Before Vite's own resolver, which would otherwise resolve ../content to index.ts first.
     enforce: "pre",
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
     async buildStart() {
       [content, exList] = await Promise.all([buildContentJson(root), loadExList(exercisesTs)]);
       fonts = webFonts(root);
@@ -141,6 +149,11 @@ export function webPlugin(root) {
       const { page, hash } = mappaPage(readFileSync(join(root, "src/mappa/mappa.html"), "utf8"), fonts.css);
       this.emitFile({ type: "asset", fileName: "mappa.html", source: page });
       this.emitFile({ type: "asset", fileName: "_headers", source: headersFile(hash) });
+    },
+    // After every file is written: sw.js lists the shell and content files of this build.
+    async closeBundle() {
+      if (!existsSync(join(outDir, "index.html"))) throw new Error(`vite-web: ${outDir}/index.html not found, cannot write sw.js`);
+      writeFileSync(join(outDir, "sw.js"), swSource(swConfig(outDir), await buildSwCode(root)));
     },
   };
 }

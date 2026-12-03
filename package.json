@@ -7,7 +7,7 @@
     "build": "vite build",
     "build:web": "vite build -c vite.web.config.mjs",
     "build:sample": "QZ_CONTENT=sample vite build --outDir dist/sample",
-    "typecheck": "tsc -p .",
+    "typecheck": "tsc -p . && tsc -p src/sw",
     "lint": "eslint .",
     "test:unit": "vitest run",
     "test:unit:sample": "QZ_CONTENT=sample vitest run",

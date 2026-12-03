@@ -1,0 +1,56 @@
+/// <reference lib="webworker" />
+// Service worker of the web app, built on its own by dev/sw-build.mjs (IIFE, no imports at run
+// time) with the config (version, shell, content) prepended as self.__QZ_SW__. The decisions are
+// in policy.ts; this file only wires them to the Cache API.
+import { CONTENT_CACHE, NAV_TIMEOUT_MS, raceNetwork, routeOf, SHELL_PREFIX, staleContent, staleShellCaches, type SwConfig } from "./policy";
+
+declare const self: ServiceWorkerGlobalScope & { __QZ_SW__: SwConfig };
+
+const cfg = self.__QZ_SW__;
+const SHELL_CACHE = SHELL_PREFIX + cfg.version;
+
+// No skipWaiting(): a new version takes over at the next start of the app.
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(cfg.shell)));
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      await Promise.all(staleShellCaches(await caches.keys(), cfg.version).map((k) => caches.delete(k)));
+      const content = await caches.open(CONTENT_CACHE);
+      const urls = (await content.keys()).map((r) => r.url);
+      await Promise.all(staleContent(urls, cfg).map((u) => content.delete(u)));
+      await self.clients.claim();
+    })(),
+  );
+});
+
+async function fromShell(request: Request): Promise<Response> {
+  const hit = await (await caches.open(SHELL_CACHE)).match(request);
+  return hit ?? fetch(request);
+}
+
+async function fromContent(request: Request): Promise<Response> {
+  const cache = await caches.open(CONTENT_CACHE);
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.status === 200) await cache.put(request, res.clone());
+  return res;
+}
+
+// Navigations never write to the cache: "/" and "/mappa" come only from this version's precache.
+async function navigate(request: Request): Promise<Response> {
+  const shell = await caches.open(SHELL_CACHE);
+  return raceNetwork(fetch(request), () => shell.match(request, { ignoreSearch: true }), NAV_TIMEOUT_MS);
+}
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const route = routeOf(request, self.location.origin, cfg);
+  if (route === "pass") return;
+  if (route === "shell") event.respondWith(fromShell(request));
+  else if (route === "content") event.respondWith(fromContent(request));
+  else event.respondWith(navigate(request));
+});

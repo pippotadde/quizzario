@@ -4,6 +4,7 @@ import { takeInvite } from "../../src/web/invite";
 import { checkOwner, WEB_KEYS, type KV } from "../../src/web/owner";
 import { SUBJECTS } from "../../shared/subjects";
 import { logout } from "../../src/web/logout";
+import { headersFile } from "../../dev/vite-web.mjs";
 
 const reply = (status: number, body?: unknown) => (async () => new Response(body === undefined ? null : JSON.stringify(body), { status })) as unknown as typeof fetch;
 const mem = (init: Record<string, string> = {}): KV & { m: Map<string, string> } => {
@@ -139,5 +140,18 @@ describe("logout", () => {
     const confirm = vi.fn(async () => false);
     expect(await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ok, confirmUnsent: confirm })).toBe("cancelled");
     expect(confirm).toHaveBeenCalled();
+  });
+});
+
+describe("headersFile", () => {
+  test("the service worker is always revalidated", () => {
+    const lines = headersFile("H").split("\n");
+    const i = lines.indexOf("/sw.js");
+    expect(i).toBeGreaterThan(-1);
+    expect(lines[i + 1]).toBe("  Cache-Control: no-cache");
+  });
+
+  test("the Mappa CSP carries the script hash", () => {
+    expect(headersFile("H")).toContain("script-src 'sha256-H'");
   });
 });
