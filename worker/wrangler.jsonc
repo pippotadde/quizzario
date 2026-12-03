@@ -14,7 +14,15 @@
       "migrations_dir": "migrations"
     }
   ],
-  "assets": { "directory": "../dist/web", "binding": "ASSETS", "run_worker_first": ["/api/*", "/content/*"] },
+  // Unknown paths get a 404 straight from the static assets, without reaching the Worker or its rate limits.
+  // auto-trailing-slash serves mappa.html at /mappa (the path its CSP in dist/web/_headers is written for).
+  "assets": {
+    "directory": "../dist/web",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/content/*"],
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
   "ratelimits": [
     { "name": "LOGIN_CODE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
     { "name": "LOGIN_IP_LIMITER", "namespace_id": "1002", "simple": { "limit": 300, "period": 60 } },

@@ -1,0 +1,46 @@
+// Account panel in Oggi (web build only): the personal code and logout.
+import { ERROR_TEXT, logoutRequest, putProgress } from "./api";
+import { logout } from "./logout";
+import { copyCode, downloadCode, storedCode } from "./gate";
+import { $, esc, toast } from "../ui/dom";
+
+function safeStorage(): Storage | null { try { return window.localStorage; } catch (e) { return null; } }
+
+export function initWebSettings(): void {
+  const opts = document.querySelector("#home .panel.opts");
+  if (!opts) throw new Error("web settings: .panel.opts not found");
+  const code = storedCode();
+  opts.insertAdjacentHTML("afterend",
+    `<h2>Account</h2>
+    <div class="panel account" id="account">
+      <div>Il tuo codice personale</div>
+      ${code ? `<p class="mono acc-code" id="accCode">${esc(code)}</p>` : `<p class="note acc-none">Non salvato su questo dispositivo</p>`}
+      <div class="row">
+        ${code ? `<button class="btn" type="button" id="accCopy">Copia</button><button class="btn" type="button" id="accDl">Scarica come file</button>` : ""}
+        <button class="btn" type="button" id="accOut">Esci</button>
+      </div>
+      <div id="logoutConfirm" hidden class="panel" style="margin-top:10px">
+        <div style="font-size:14.5px">Alcuni progressi non sono ancora arrivati al server: se esci adesso, su questo dispositivo si perdono. Esci lo stesso?</div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="logoutYes" type="button" style="border-color:var(--ko);color:var(--ko)">Esci lo stesso</button><button class="btn" id="logoutNo" type="button">Annulla</button></div>
+      </div>
+    </div>`);
+  if (code) {
+    $("accCopy").onclick = () => { void copyCode(code, $("accCode")); };
+    $("accDl").onclick = () => downloadCode(code);
+  }
+  const out = $<HTMLButtonElement>("accOut");
+  const confirmUnsent = () => new Promise<boolean>(resolve => {
+    const box = $("logoutConfirm");
+    box.hidden = false;
+    const answer = (yes: boolean) => { box.hidden = true; resolve(yes); };
+    $("logoutYes").onclick = () => answer(true);
+    $("logoutNo").onclick = () => answer(false);
+  });
+  out.onclick = async () => {
+    out.disabled = true;
+    const r = await logout({ storage: safeStorage(), putProgress: (s, d) => putProgress(s, d), logoutRequest: () => logoutRequest(), confirmUnsent });
+    out.disabled = false;
+    if (r === "done") location.replace("/");
+    else if (r !== "cancelled") toast(ERROR_TEXT[r]);
+  };
+}

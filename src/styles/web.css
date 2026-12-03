@@ -1,0 +1,21 @@
+/* Web build only: self-hosted math font, sign-in screen, Account panel. */
+math { font-family: "STIX Two Math", math, serif; }
+
+.gate-expired { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 12px; margin: 0 0 18px; font-size: 14.5px; }
+.gate-form { display: grid; gap: 8px; margin-top: 22px; }
+.gate-form label { font-weight: 600; }
+.gate-form input { font-size: 17px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: inherit; min-height: 44px; box-sizing: border-box; }
+.gate-form .btn, .gate-go { min-height: 44px; }
+.gate-err { color: var(--ko); margin: 0; min-height: 1.3em; font-size: 14px; }
+.gate-err:empty { min-height: 0; }
+.gate-invite { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--border); }
+.gate-invite p { margin: 0 0 8px; }
+.gate-code { font-size: 22px; font-weight: 600; margin: 14px 0 0; word-break: break-all; user-select: all; }
+.gate-row { margin-top: 14px; }
+.gate-row .btn { min-height: 44px; }
+.gate-go { display: block; width: 100%; margin-top: 18px; }
+.gate-links { margin-top: 28px; font-size: 13px; color: var(--muted); }
+.gate-links a { color: inherit; }
+
+.account .acc-code { font-size: 17px; font-weight: 600; margin: 6px 0 12px; word-break: break-all; user-select: all; }
+.account .acc-none { margin: 6px 0 12px; }

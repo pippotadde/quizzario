@@ -5,6 +5,7 @@
   "description": "Quizzario: study app for university exams (Computer Networks, Physics 2)",
   "scripts": {
     "build": "vite build",
+    "build:web": "vite build -c vite.web.config.mjs",
     "build:sample": "QZ_CONTENT=sample vite build --outDir dist/sample",
     "typecheck": "tsc -p .",
     "lint": "eslint .",

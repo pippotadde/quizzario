@@ -1,0 +1,146 @@
+// Vite plugin of the web build (dist/web, served by the Worker): same index.html as the claude.ai
+// build with the web entry and no Google Fonts, content as hashed JSON downloaded after sign-in,
+// self-hosted fonts, the Mappa as its own page, and the security headers (_headers).
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
+import { createServer } from "vite";
+import { buildContentJson } from "./content-json.mjs";
+import { contentDir } from "./content-dir.mjs";
+import { webFonts } from "./web-fonts.mjs";
+
+const CONTENT_ID = "virtual:qz-content";
+const FONTS_ID = "virtual:qz-fonts.css";
+const EX_LIST_ID = "virtual:qz-ex-list";
+
+/** EX_LIST (exercise ids per deck) of the Fisica 2 exercises module, without the exercises themselves. */
+async function loadExList(file) {
+  const server = await createServer({ configFile: false, server: { middlewareMode: true }, appType: "custom", logLevel: "silent" });
+  try {
+    const { EX_LIST } = await server.ssrLoadModule(file);
+    if (!EX_LIST || typeof EX_LIST !== "object") throw new Error("vite-web: EX_LIST not found in " + file);
+    return EX_LIST;
+  } finally {
+    await server.close();
+  }
+}
+
+/** Content Security Policy of the app (index.html). */
+export const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+/** Replaces `from` with `to` in `text`; throws if `from` is not there (the source changed under us). */
+function replaceOrThrow(text, from, to, what) {
+  if (!text.includes(from)) throw new Error(`vite-web: ${what} not found`);
+  return text.replace(from, to);
+}
+
+/** Removes the Google Fonts <link> elements (preconnect and stylesheet); throws if a kind is missing. */
+function dropGoogleFonts(html, what, preconnect) {
+  let out = html;
+  if (preconnect) {
+    const before = out;
+    out = out.replace(/<link rel="preconnect" href="https:\/\/fonts\.googleapis\.com">\n?/, "");
+    if (out === before) throw new Error(`vite-web: Google Fonts preconnect not found in ${what}`);
+  }
+  const before = out;
+  out = out.replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/[^"]*">\n?/, "");
+  if (out === before) throw new Error(`vite-web: Google Fonts stylesheet not found in ${what}`);
+  if (out.includes("fonts.googleapis")) throw new Error(`vite-web: leftover Google Fonts reference in ${what}`);
+  return out;
+}
+
+/** The Mappa page for the web build and the hash of its only inline script (for its CSP). */
+export function mappaPage(html, fontsCss) {
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  if (scripts.length !== 1 || (html.match(/<script\b/g) ?? []).length !== 1) throw new Error("vite-web: mappa.html must have exactly one inline <script>");
+  const hash = createHash("sha256").update(scripts[0][1], "utf8").digest("base64");
+  const page = replaceOrThrow(dropGoogleFonts(html, "mappa.html", false), "</head>", `<style>\n${fontsCss}</style></head>`, "</head> in mappa.html");
+  return { page, hash };
+}
+
+/** The _headers file of Cloudflare static assets. */
+export function headersFile(mappaScriptHash) {
+  return [
+    "/*",
+    "  X-Content-Type-Options: nosniff",
+    "  Referrer-Policy: no-referrer",
+    "  Strict-Transport-Security: max-age=63072000; includeSubDomains",
+    "  Cross-Origin-Opener-Policy: same-origin",
+    "  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()",
+    "/",
+    `  Content-Security-Policy: ${APP_CSP}`,
+    "/mappa",
+    `  Content-Security-Policy: default-src 'none'; script-src 'sha256-${mappaScriptHash}'; style-src 'unsafe-inline'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`,
+    // The Mappa runs in a sandboxed iframe (opaque origin): its font requests are cross-origin.
+    "/fonts/*",
+    "  Access-Control-Allow-Origin: *",
+    "",
+  ].join("\n");
+}
+
+/** @returns {import("vite").Plugin} */
+export function webPlugin(root) {
+  const indexTs = resolve(root, "src/content/index.ts");
+  const indexWebTs = resolve(root, "src/content/index-web.ts");
+  // src/ui/esercizi.ts imports EX_LIST from here; the module also holds every exercise, which must
+  // not enter the bundle (they arrive with the content JSON): the import gets a module with EX_LIST only.
+  const exercisesTs = join(contentDir(root), "fisica2", "esercizi", "index.ts");
+  let exList = null;
+  /** @type {{id: string, file: string, json: string}[]} */
+  let content = [];
+  /** @type {{css: string, files: {name: string, path: string}[]}} */
+  let fonts = { css: "", files: [] };
+
+  return {
+    name: "qz-web",
+    // Before Vite's own resolver, which would otherwise resolve ../content to index.ts first.
+    enforce: "pre",
+    async buildStart() {
+      [content, exList] = await Promise.all([buildContentJson(root), loadExList(exercisesTs)]);
+      fonts = webFonts(root);
+    },
+    transformIndexHtml: {
+      order: "pre",
+      handler(html) {
+        const out = dropGoogleFonts(html, "index.html", true);
+        return replaceOrThrow(out, '<script type="module" src="./src/main-claude.ts">', '<script type="module" src="./src/main-web.ts">', "main-claude.ts script in index.html");
+      },
+    },
+    async resolveId(source, importer, options) {
+      if (source === CONTENT_ID || source === FONTS_ID) return "\0" + source;
+      // The web build gets the content at run time: src/content/index.ts becomes index-web.ts.
+      if (!importer || !/(^|\/)(content|esercizi)(\/index(\.ts)?)?$/.test(source)) return null;
+      const r = await this.resolve(source, importer, { ...options, skipSelf: true });
+      if (r && r.id === indexTs) return indexWebTs;
+      if (r && r.id === exercisesTs) return "\0" + EX_LIST_ID;
+      return null;
+    },
+    load(id) {
+      if (id === "\0" + CONTENT_ID) {
+        if (!content.length) throw new Error("vite-web: content JSON not built");
+        return `export default ${JSON.stringify(Object.fromEntries(content.map(c => [c.id, "/content/" + c.file])))};`;
+      }
+      if (id === "\0" + FONTS_ID) return fonts.css;
+      if (id === "\0" + EX_LIST_ID) {
+        if (!exList) throw new Error("vite-web: EX_LIST not loaded");
+        return `export const EX_LIST = ${JSON.stringify(exList)};`;
+      }
+      return null;
+    },
+    generateBundle(_, bundle) {
+      // No content in the bundle: it arrives only as the JSON under /content, after sign-in.
+      const banned = [indexTs, resolve(root, "src/content/reti.ts"), resolve(root, "src/content/fisica2.ts")];
+      const contentRoot = contentDir(root) + sep;
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== "chunk") continue;
+        const bad = chunk.moduleIds.find(m => banned.includes(m) || m.startsWith(contentRoot));
+        if (bad) throw new Error(`vite-web: content module ${bad} is in ${chunk.fileName}`);
+      }
+      for (const c of content) this.emitFile({ type: "asset", fileName: "content/" + c.file, source: c.json });
+      for (const f of fonts.files) this.emitFile({ type: "asset", fileName: "fonts/" + f.name, source: readFileSync(f.path) });
+      const { page, hash } = mappaPage(readFileSync(join(root, "src/mappa/mappa.html"), "utf8"), fonts.css);
+      this.emitFile({ type: "asset", fileName: "mappa.html", source: page });
+      this.emitFile({ type: "asset", fileName: "_headers", source: headersFile(hash) });
+    },
+  };
+}
