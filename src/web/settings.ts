@@ -34,7 +34,10 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
   const confirmUnsent = () => new Promise<boolean>(resolve => {
     const box = $("logoutConfirm");
     box.hidden = false;
-    const answer = (yes: boolean) => { box.hidden = true; resolve(yes); };
+    // The question is not modal: answers given meanwhile are saved as usual; held still again on
+    // «Esci lo stesso», before the logout request clears the keys.
+    store.resume();
+    const answer = (yes: boolean) => { if (yes) store.suspend(); box.hidden = true; resolve(yes); };
     $("logoutYes").onclick = () => answer(true);
     $("logoutNo").onclick = () => answer(false);
   });

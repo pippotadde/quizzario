@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { login, logoutRequest, me, putProgress, register, ERROR_TEXT } from "../../src/web/api";
 import { takeInvite } from "../../src/web/invite";
 import { checkOwner, WEB_KEYS, type KV } from "../../src/web/owner";
+import { SUBJECTS } from "../../shared/subjects";
 import { logout } from "../../src/web/logout";
 
 const reply = (status: number, body?: unknown) => (async () => new Response(body === undefined ? null : JSON.stringify(body), { status })) as unknown as typeof fetch;
@@ -68,6 +69,10 @@ describe("api", () => {
 });
 
 describe("checkOwner", () => {
+  test("WEB_KEYS holds every subject's progress and the code", () => {
+    for (const id of Object.keys(SUBJECTS)) expect(WEB_KEYS).toContain(`quizWeb.${id}.v1`);
+    expect(WEB_KEYS).toContain("quizWeb.code");
+  });
   test("checkOwner clears another user's data", () => {
     const s = mem({ "quizWeb.owner": "1", "quizWeb.reti.v1": "{}", "quizWeb.code": "c", "quizApp.subject": "reti" });
     checkOwner(s, 2);

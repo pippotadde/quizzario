@@ -234,7 +234,7 @@ function initSections(): void {
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("coSecList").hidden) secMenu(false); });
 }
 
-/** Wiring done once at start-up, in the original order (called by main-claude.ts). */
+/** Wiring done once at start-up, in the original order (called by boot.ts). */
 export function initCorso() {
   $("coOpen").onclick = () => openCorso(null);
   initSections();

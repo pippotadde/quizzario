@@ -10,7 +10,7 @@ import { setPlatform } from "./platform";
 import { webPlatform } from "./platform-web";
 import { setContent } from "./content/index-web";
 import { pickSubject } from "./ui/subject-pick";
-import { me } from "./web/api";
+import { ERROR_TEXT, me } from "./web/api";
 import { takeInvite } from "./web/invite";
 import { checkOwner } from "./web/owner";
 import { saveCode, showGate, showLoadError } from "./web/gate";
@@ -27,7 +27,7 @@ async function session(invite: string | null): Promise<{ createdAt: number; code
   let code: string | null = null;
   for (;;) {
     const r = await me();
-    if (!r.ok) { await showLoadError(); continue; }
+    if (!r.ok) { await showLoadError(r.error === "network" ? undefined : ERROR_TEXT[r.error]); continue; }
     if (r.value) return { createdAt: r.value.createdAt, code };
     code = await showGate({ invite });
   }

@@ -149,7 +149,7 @@ export async function exportProgress(): Promise<void> {
   toast("File dei progressi scaricato");
 }
 
-/** Wiring done once at start-up, in the original order (called by main-claude.ts). */
+/** Wiring done once at start-up, in the original order (called by boot.ts). */
 export function initHome() {
   $("optVer").onchange = e => { setPref({ onlyVer: (e.target as HTMLInputElement).checked }); renderHome(); };
   $("optSim").onchange = e => { setPref({ keepSim: (e.target as HTMLInputElement).checked }); renderHome(); };

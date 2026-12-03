@@ -1,7 +1,13 @@
 // Owner of the local data: another account on the same browser must not see (or upload) them.
+import { SUBJECTS } from "../../shared/subjects";
+
 export type KV = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-export const WEB_KEYS = ["quizWeb.reti.v1", "quizWeb.fisica2.v1", "quizWeb.code"];
+/** localStorage key of a subject's progress in the web build. */
+export const webKey = (id: string): string => `quizWeb.${id}.v1`;
+
+/** Every subject's progress and the personal code. */
+export const WEB_KEYS = [...Object.keys(SUBJECTS).map(webKey), "quizWeb.code"];
 export const OWNER_KEY = "quizWeb.owner";
 
 export function checkOwner(storage: KV | null, createdAt: number): void {

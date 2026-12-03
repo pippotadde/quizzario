@@ -21,7 +21,7 @@ declare global {
       use(name: "user"): Promise<ClaudeUser | null>;
       use(name: "downloads"): Promise<ClaudeDownloads | null>;
     };
-    /** Test hook set by main-claude.ts (read by the Playwright tests). */
+    /** Test hook set by boot.ts (read by the Playwright tests). */
     __qz?: object;
   }
 }

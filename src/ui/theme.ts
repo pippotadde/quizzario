@@ -5,7 +5,7 @@ import { $ } from "./dom";
 import { mapSend } from "./mappa";
 
 
-/** Wiring done once at start-up, in the original order (called by main-claude.ts). */
+/** Wiring done once at start-up, in the original order (called by boot.ts). */
 export function initTheme() {
   /* ---------- theme ---------- */
   (function () {

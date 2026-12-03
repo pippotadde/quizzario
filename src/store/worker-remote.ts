@@ -77,6 +77,8 @@ export function workerRemote(o: WorkerRemoteOptions): Remote {
       const text = JSON.stringify({ data: s });
       if (new TextEncoder().encode(text).length <= KEEPALIVE_MAX) { put(text, false, true).catch(() => {}); return; }
       if (!canGzip) { put(text, false, false).catch(() => {}); return; }
+      // Over 60 KB: the request waits for gzip, and during pagehide the page may be gone before it
+      // leaves. Nothing is lost: the data stay in localStorage and go out at the next start.
       gzip(text).then(b => put(b, true, b.length <= KEEPALIVE_MAX)).catch(() => {});
     },
   };

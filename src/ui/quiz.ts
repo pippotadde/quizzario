@@ -232,7 +232,7 @@ function examResult(ex: ExamRules, list: Quiz[], ans: QuizRun["ans"]): string {
     (topics.length ? `Punti persi per argomento: ${topics.join(" · ")}.` : "Nessun punto perso.");
 }
 
-/** Wiring done once at start-up, in the original order (called by main-claude.ts). */
+/** Wiring done once at start-up, in the original order (called by boot.ts). */
 export function initQuiz() {
   initReport();
   $("skip").onclick = () => {

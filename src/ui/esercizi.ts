@@ -155,7 +155,7 @@ function renderExercise(e: Exercise): void {
   });
 }
 
-/** Wiring done once at start-up (called by main-claude.ts). */
+/** Wiring done once at start-up (called by boot.ts). */
 export function initEsercizi() {
   $("exOpen").hidden = !SUBJECT.hasExercises;
   $("exOpen").onclick = () => openEsercizi(null, { filter: "all" });

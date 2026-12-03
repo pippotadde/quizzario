@@ -103,7 +103,7 @@ export function figDock(): void {
 }
 export const figInChapter = (): boolean => !$("corso").hidden && !!document.querySelector<HTMLElement>(".c-scene.on .figin");
 
-/** Wiring done once at start-up (called by main-claude.ts). */
+/** Wiring done once at start-up (called by boot.ts). */
 export function initFiguresEngine(): void {
   $("figBack").onclick = figClose;
   $("figPrev").onclick = () => figGo(cur().i - 1);

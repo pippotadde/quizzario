@@ -76,7 +76,7 @@ export function route(h: string): void {
   navSync();
 }
 
-/** Wiring done once at start-up, in the original order (called by main-claude.ts). */
+/** Wiring done once at start-up, in the original order (called by boot.ts). */
 export function initNav() {
   $("tabHome").onclick = () => { show("home"); renderHome(); };
   $("tabQuiz").onclick = () => { show("allena"); renderHome(); };

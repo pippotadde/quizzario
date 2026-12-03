@@ -2,10 +2,11 @@
 // the Mappa as its own page (/mappa) in a sandboxed frame.
 import type { Platform } from "./platform";
 import { workerRemote } from "./store/worker-remote";
+import { webKey } from "./web/owner";
 
 export function webPlatform(onExpired: () => void): Platform {
   return {
-    storageKey: s => `quizWeb.${s.id}.v1`,
+    storageKey: s => webKey(s.id),
     remote: s => workerRemote({ subject: s.id, onExpired }),
     mappaFrame: f => { f.setAttribute("sandbox", "allow-scripts"); f.src = "/mappa"; },
   };

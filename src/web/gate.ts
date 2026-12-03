@@ -64,6 +64,8 @@ export function showGate(o: { invite: string | null; expired?: boolean }): Promi
     (o.invite ? `<div class="gate-invite"><p>Hai un invito?</p><button class="btn" type="button" id="gateReg">Registrati</button></div>` : "") +
     LINKS);
   sec.setAttribute("aria-labelledby", "gateT");
+  // Over the running app: the keyboard must not reach the controls under it (a reload follows).
+  if (o.expired) for (const el of document.body.children) if (el !== sec) (el as HTMLElement).inert = true;
   const q = <T extends HTMLElement>(sel: string) => sec.querySelector<T>(sel)!;
   const err = q<HTMLElement>("#gateErr");
   const buttons = () => [...sec.querySelectorAll<HTMLButtonElement>("button")];
@@ -115,11 +117,14 @@ function showNewCode(sec: HTMLElement, code: string, done: () => void): void {
   q("gateGo").focus();
 }
 
-/** The content (or the session check) did not arrive: resolves when "Riprova" is tapped. */
-export function showLoadError(): Promise<void> {
+const LOAD_ERROR = "Non riesco a scaricare i contenuti. Controlla la connessione e riprova.";
+
+/** The content (or the session check) did not arrive: resolves when "Riprova" is tapped.
+ *  `text`: what went wrong, when it is not the connection. */
+export function showLoadError(text: string = LOAD_ERROR): Promise<void> {
   const sec = screen("loadErr",
     `<h1>Quizzario</h1>
-    <p class="sub" role="alert">Non riesco a scaricare i contenuti. Controlla la connessione e riprova.</p>
+    <p class="sub" role="alert">${esc(text)}</p>
     <button class="btn primary gate-go" type="button" id="loadRetry">Riprova</button>`);
   return new Promise(resolve => {
     sec.querySelector<HTMLElement>("#loadRetry")!.onclick = () => { sec.remove(); resolve(); };
