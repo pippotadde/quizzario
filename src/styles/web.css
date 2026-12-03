@@ -1,5 +1,6 @@
 /* Web build only: self-hosted math font, sign-in screen, Account panel. */
-math { font-family: "STIX Two Math", math, serif; }
+/* :root raises the specificity: math.css (imported by boot.ts too) arrives later in its own chunk. */
+:root math { font-family: "STIX Two Math", math, serif; }
 
 .gate-expired { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 12px; margin: 0 0 18px; font-size: 14.5px; }
 .gate-form { display: grid; gap: 8px; margin-top: 22px; }
