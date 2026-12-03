@@ -1,6 +1,7 @@
 // Account panel in Oggi (web build only): the personal code and logout.
 import { ERROR_TEXT, logoutRequest, putProgress } from "./api";
 import { logout } from "./logout";
+import { clearContentCache } from "./content-cache";
 import { copyCode, downloadCode, storedCode } from "./gate";
 import { $, esc, toast } from "../ui/dom";
 import type { Store } from "../store/store";
@@ -47,7 +48,7 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
     store.suspend();
     let r: Awaited<ReturnType<typeof logout>>;
     try {
-      r = await logout({ storage: safeStorage(), putProgress: (s, d) => putProgress(s, d), logoutRequest: () => logoutRequest(), confirmUnsent });
+      r = await logout({ storage: safeStorage(), putProgress: (s, d) => putProgress(s, d), logoutRequest: () => logoutRequest(), confirmUnsent, clearCache: () => clearContentCache() });
     } catch (e) {
       r = "server"; // unexpected: keep the app usable
     }

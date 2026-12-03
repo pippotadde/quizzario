@@ -1,7 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { login, logoutRequest, me, putProgress, register, ERROR_TEXT } from "../../src/web/api";
 import { takeInvite } from "../../src/web/invite";
-import { checkOwner, WEB_KEYS, type KV } from "../../src/web/owner";
+import { checkOwner, offlineOwner, WEB_KEYS, type KV } from "../../src/web/owner";
+import { clearContentCache } from "../../src/web/content-cache";
 import { SUBJECTS } from "../../shared/subjects";
 import { logout } from "../../src/web/logout";
 import { headersFile } from "../../dev/vite-web.mjs";
@@ -103,6 +104,7 @@ describe("logout", () => {
       putProgress: async (id, data) => { order.push("put:" + id + JSON.stringify(data)); return true; },
       logoutRequest: async () => { order.push("logout"); return ok; },
       confirmUnsent: async () => true,
+      clearCache: async () => {},
     });
     expect(r).toBe("done");
     expect(order).toEqual(['put:reti{"a":1}', "logout"]);
@@ -110,20 +112,20 @@ describe("logout", () => {
   test("logout cancelled keeps everything", async () => {
     const s = mem({ "quizWeb.reti.v1": "{}", "quizWeb.owner": "1" });
     const lr = vi.fn(async () => ok);
-    const r = await logout({ storage: s, putProgress: async () => false, logoutRequest: lr, confirmUnsent: async () => false });
+    const r = await logout({ storage: s, putProgress: async () => false, logoutRequest: lr, confirmUnsent: async () => false, clearCache: async () => {} });
     expect(r).toBe("cancelled");
     expect(lr).not.toHaveBeenCalled();
     expect(s.m.size).toBe(2);
   });
   test("logout server failure keeps local data", async () => {
     const s = mem({ "quizWeb.reti.v1": "{}", "quizWeb.owner": "1" });
-    const r = await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ({ ok: false, error: "network" }), confirmUnsent: async () => true });
+    const r = await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ({ ok: false, error: "network" }), confirmUnsent: async () => true, clearCache: async () => {} });
     expect(r).toBe("network");
     expect(s.m.size).toBe(2);
   });
   test("logout done clears the keys", async () => {
     const s = mem({ "quizWeb.reti.v1": "{}", "quizWeb.code": "c", "quizWeb.owner": "1", "quizApp.subject": "reti" });
-    const r = await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ok, confirmUnsent: async () => true });
+    const r = await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ok, confirmUnsent: async () => true, clearCache: async () => {} });
     expect(r).toBe("done");
     expect([...s.m.keys()]).toEqual(["quizApp.subject"]);
   });
@@ -131,14 +133,14 @@ describe("logout", () => {
     const s = mem({ "quizWeb.reti.v1": "{}", "quizWeb.fisica2.v1": "{}", "quizWeb.owner": "1" });
     const confirm = vi.fn(async () => true);
     const put = vi.fn(async () => false);
-    expect(await logout({ storage: s, putProgress: put, logoutRequest: async () => ok, confirmUnsent: confirm })).toBe("done");
+    expect(await logout({ storage: s, putProgress: put, logoutRequest: async () => ok, confirmUnsent: confirm, clearCache: async () => {} })).toBe("done");
     expect(put).toHaveBeenCalledTimes(2);
     expect(confirm).toHaveBeenCalledTimes(1);
   });
   test("unparsable stored value counts as failed send", async () => {
     const s = mem({ "quizWeb.reti.v1": "{oops" });
     const confirm = vi.fn(async () => false);
-    expect(await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ok, confirmUnsent: confirm })).toBe("cancelled");
+    expect(await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ok, confirmUnsent: confirm, clearCache: async () => {} })).toBe("cancelled");
     expect(confirm).toHaveBeenCalled();
   });
 });
@@ -153,5 +155,55 @@ describe("headersFile", () => {
 
   test("the Mappa CSP carries the script hash", () => {
     expect(headersFile("H")).toContain("script-src 'sha256-H'");
+  });
+});
+
+describe("offlineOwner", () => {
+  test("null storage or missing key gives null", () => {
+    expect(offlineOwner(null)).toBeNull();
+    expect(offlineOwner(mem())).toBeNull();
+  });
+  test("a positive integer is returned as a number", () => {
+    expect(offlineOwner(mem({ "quizWeb.owner": "1733220000000" }))).toBe(1733220000000);
+  });
+  test.each(["abc", "0", "-5", "1.5", ""])("%j gives null", v => {
+    expect(offlineOwner(mem({ "quizWeb.owner": v }))).toBeNull();
+  });
+});
+
+describe("logout clears the content cache", () => {
+  const ok = { ok: true, value: null } as const;
+  test("once, after the keys are removed, on success", async () => {
+    const s = mem({ "quizWeb.owner": "1", "quizWeb.code": "x" });
+    const seen: boolean[] = [];
+    const clearCache = vi.fn(async () => { seen.push(s.m.size === 0); });
+    expect(await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ok, confirmUnsent: async () => true, clearCache })).toBe("done");
+    expect(clearCache).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual([true]);
+  });
+  test("not called when the request fails or the user cancels", async () => {
+    const clearCache = vi.fn(async () => {});
+    const s = mem({ "quizWeb.reti.v1": "{}" });
+    await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ({ ok: false, error: "network" }), confirmUnsent: async () => true, clearCache });
+    await logout({ storage: s, putProgress: async () => false, logoutRequest: async () => ok, confirmUnsent: async () => false, clearCache });
+    expect(clearCache).not.toHaveBeenCalled();
+  });
+  test("a rejecting clearCache still gives done", async () => {
+    const r = await logout({ storage: mem(), putProgress: async () => true, logoutRequest: async () => ok, confirmUnsent: async () => true, clearCache: async () => { throw new Error("x"); } });
+    expect(r).toBe("done");
+  });
+});
+
+describe("clearContentCache", () => {
+  test("deletes the content cache by name", async () => {
+    const spy = vi.fn(async () => true);
+    await clearContentCache({ delete: spy });
+    expect(spy).toHaveBeenCalledWith("qz-content");
+  });
+  test("resolves when delete rejects", async () => {
+    await expect(clearContentCache({ delete: async () => { throw new Error("x"); } })).resolves.toBeUndefined();
+  });
+  test("resolves with no argument and no global caches", async () => {
+    await expect(clearContentCache()).resolves.toBeUndefined();
   });
 });

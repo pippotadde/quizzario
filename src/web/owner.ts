@@ -16,3 +16,9 @@ export function checkOwner(storage: KV | null, createdAt: number): void {
   if (owner !== null && owner !== String(createdAt)) for (const k of WEB_KEYS) storage.removeItem(k);
   storage.setItem(OWNER_KEY, String(createdAt));
 }
+
+/** The owner's creation time saved by a previous sign-in, or null (no storage, no key, not a positive integer). */
+export function offlineOwner(storage: KV | null): number | null {
+  const v = storage?.getItem(OWNER_KEY) ?? null;
+  return v !== null && /^[1-9][0-9]*$/.test(v) ? Number(v) : null;
+}

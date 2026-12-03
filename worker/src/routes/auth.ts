@@ -71,6 +71,8 @@ auth.post("/login", async (c) => {
 
 auth.post("/logout", async (c) => {
   await endSession(c);
+  // Also drops the HTTP cache, where the content JSON sits with a one-year max-age.
+  c.header("Clear-Site-Data", '"cache"');
   return c.body(null, 204);
 });
 
