@@ -39,6 +39,13 @@ describe("webFonts", () => {
     expect(css).toMatch(/ibm-plex-sans-latin-ext-400-normal/);
   });
 
+  it("STIX Two Math has no unicode-range", () => {
+    const stix = css.split("@font-face").filter((b) => b.includes("STIX Two Math"));
+    expect(stix.length).toBeGreaterThan(0);
+    for (const b of stix) expect(b).not.toContain("unicode-range");
+    expect(css).toContain("unicode-range");
+  });
+
   it("files exist", () => {
     for (const f of files) expect(existsSync(f.path)).toBe(true);
     const names = new Set(files.map((f: { name: string }) => f.name));

@@ -21,11 +21,14 @@ export function webFonts(root, base = "/fonts/") {
     const text = readFileSync(join(dir, css), "utf8");
     for (const [block] of text.matchAll(/@font-face\s*\{[^}]*\}/g)) {
       const name = /url\(\.\/files\/([^)]+\.woff2)\)/.exec(block)?.[1];
-      if (!name) continue;
+      if (!name) throw new Error(`web-fonts: no woff2 url in an @font-face block of ${pkg}/${css}`);
       if (pkg !== "stix-two-math" && !/-latin(-ext)?-\d+-(normal|italic)\.woff2$/.test(name)) continue;
       files.set(name, join(dir, "files", name));
       const src = `src: url(${base}${name}) format('woff2');`;
-      blocks.push(block.replace(/src:[^;]*;/, src));
+      let out = block.replace(/src:[^;]*;/, src);
+      // STIX Two Math is used for glyphs far outside Latin-1 (Greek, operators, math italic): no unicode-range.
+      if (pkg === "stix-two-math") out = out.replace(/\s*unicode-range:[^;]*;/, "");
+      blocks.push(out);
     }
   }
   return { css: blocks.join("\n") + "\n", files: [...files].map(([name, path]) => ({ name, path })) };
