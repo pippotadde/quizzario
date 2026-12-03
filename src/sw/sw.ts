@@ -53,12 +53,14 @@ async function fromShell(request: Request): Promise<Response> {
   return hit ?? fetch(request);
 }
 
-async function fromContent(request: Request): Promise<Response> {
+// The answer does not wait for the write: a failed put (quota, private mode) must not turn a 200 into an error.
+async function fromContent(event: FetchEvent): Promise<Response> {
+  const { request } = event;
   const cache = await caches.open(CONTENT_CACHE);
   const hit = await cache.match(request);
   if (hit) return hit;
   const res = await fetch(request);
-  if (res.status === 200) await cache.put(request, res.clone());
+  if (res.status === 200) event.waitUntil(cache.put(request, res.clone()).catch(() => {}));
   return res;
 }
 
@@ -73,6 +75,6 @@ self.addEventListener("fetch", (event) => {
   const route = routeOf(request, self.location.origin, cfg);
   if (route === "pass") return;
   if (route === "shell") event.respondWith(fromShell(request));
-  else if (route === "content") event.respondWith(fromContent(request));
+  else if (route === "content") event.respondWith(fromContent(event));
   else event.respondWith(navigate(request));
 });
