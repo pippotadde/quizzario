@@ -163,6 +163,7 @@ test("an expired session signed in as someone else does not upload the old accou
   await appReady(page);
   await expect(page.locator("#syncNote")).toHaveText(SYNCED);
   expect(await hasHist(page, n)).toBe(false);
+  expect(await page.evaluate(() => localStorage.getItem("quizWeb.code"))).toBe(codeB);
   for (const [code, has] of [[codeB, false], [codeA, true]]) {
     const ctx = await browser.newContext(); const other = await ctx.newPage();
     await login(other, code);

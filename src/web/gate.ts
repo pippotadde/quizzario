@@ -12,7 +12,8 @@ export function storedCode(): string | null {
   try { return safeStorage()?.getItem(CODE_KEY) ?? null; } catch (e) { return null; }
 }
 
-function saveCode(code: string): void {
+/** Called by main-web.ts after checkOwner, which would clear a code saved earlier for a new account. */
+export function saveCode(code: string): void {
   try { safeStorage()?.setItem(CODE_KEY, code); } catch (e) { /* blocked: the user still sees it once */ }
 }
 
@@ -46,8 +47,9 @@ function screen(id: string, inner: string): HTMLElement {
 
 const LINKS = `<p class="gate-links"><a href="/privacy">Privacy</a> · <a href="/termini">Termini</a> · <a href="/crediti">Crediti</a></p>`;
 
-/** Shows the sign-in screen; resolves when there is a session (login, or registration with the invite). */
-export function showGate(o: { invite: string | null; expired?: boolean }): Promise<void> {
+/** Shows the sign-in screen; resolves with the personal code when there is a session (login, or
+ *  registration with the invite). The caller saves the code (saveCode) after checkOwner. */
+export function showGate(o: { invite: string | null; expired?: boolean }): Promise<string> {
   const sec = screen("gate",
     (o.expired ? `<p class="gate-expired">La sessione è scaduta: entra di nuovo con il tuo codice.</p>` : "") +
     `<h1 id="gateT">Quizzario</h1>
@@ -76,9 +78,8 @@ export function showGate(o: { invite: string | null; expired?: boolean }): Promi
       const r = await login(code);
       busy(false);
       if (!r.ok) { err.textContent = ERROR_TEXT[r.error]; return; }
-      saveCode(code.toUpperCase());
       sec.remove();
-      resolve();
+      resolve(code.toUpperCase());
     };
     const reg = sec.querySelector<HTMLButtonElement>("#gateReg");
     if (reg && o.invite) {
@@ -88,8 +89,8 @@ export function showGate(o: { invite: string | null; expired?: boolean }): Promi
         const r = await register(invite);
         busy(false);
         if (!r.ok) { err.textContent = ERROR_TEXT[r.error]; return; }
-        saveCode(r.value.code);
-        showNewCode(sec, r.value.code, resolve);
+        const code = r.value.code;
+        showNewCode(sec, code, () => resolve(code));
       };
     }
   });

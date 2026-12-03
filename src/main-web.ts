@@ -13,7 +13,7 @@ import { pickSubject } from "./ui/subject-pick";
 import { me } from "./web/api";
 import { takeInvite } from "./web/invite";
 import { checkOwner } from "./web/owner";
-import { showGate, showLoadError } from "./web/gate";
+import { saveCode, showGate, showLoadError } from "./web/gate";
 import { initWebSettings } from "./web/settings";
 
 function safeStorage(): Storage | null { try { return window.localStorage; } catch (e) { return null; } }
@@ -21,14 +21,31 @@ function safeStorage(): Storage | null { try { return window.localStorage; } cat
 /** Never settles: the page is being reloaded. */
 const halt = () => new Promise<never>(() => {});
 
-/** Waits for a session (sign-in screen when there is none); resolves with the account's creation time. */
-async function session(invite: string | null): Promise<number> {
+/** Waits for a session (sign-in screen when there is none); resolves with the account's creation time
+ *  and the code typed or received at the sign-in screen (null: the session was already there). */
+async function session(invite: string | null): Promise<{ createdAt: number; code: string | null }> {
+  let code: string | null = null;
   for (;;) {
     const r = await me();
     if (!r.ok) { await showLoadError(); continue; }
-    if (r.value) return r.value.createdAt;
-    await showGate({ invite });
+    if (r.value) return { createdAt: r.value.createdAt, code };
+    code = await showGate({ invite });
   }
+}
+
+/** Signed in: another account's local data go first, then the code is kept (checkOwner clears it too). */
+function adopt(createdAt: number, code: string | null): void {
+  try { checkOwner(safeStorage(), createdAt); } catch (e) { /* storage blocked: nothing local to protect */ }
+  if (code) saveCode(code);
+}
+
+/** The session expired and `showGate` resolved with `code`: keep it for this account, then start again. */
+async function restart(code: string): Promise<never> {
+  // After the reload the session is already there, so session() would not see the code.
+  const r = await me();
+  if (r.ok && r.value) adopt(r.value.createdAt, code);
+  location.reload();
+  return halt();
 }
 
 /** sessionStorage: the content URL that already got one reload for a 404. */
@@ -50,11 +67,7 @@ async function download(url: string): Promise<ContentSource> {
     try {
       const res = await fetch(url, { credentials: "same-origin" });
       gone = res.status === 404;
-      if (res.status === 401) {
-        await showGate({ invite: null, expired: true });
-        location.reload();
-        return halt();
-      }
+      if (res.status === 401) return restart(await showGate({ invite: null, expired: true }));
       // 404: this page is older than the deploy that replaced the hashed file; a reload gets the new
       // index.html. Only once per URL: if the same URL is still missing, the retry screen instead.
       if (res.status === 404 && after404(url) === "reload") {
@@ -82,12 +95,12 @@ function onExpired(): void {
   // upload this account's progress with the new cookie. Unsent answers stay in localStorage and go
   // out after the reload (connect, then push) if the same person signs in.
   suspendStore();
-  expiring ??= showGate({ invite: null, expired: true }).then(() => location.reload());
+  expiring ??= showGate({ invite: null, expired: true }).then(restart);
 }
 
 const invite = takeInvite(location, history);
-const createdAt = await session(invite);
-try { checkOwner(safeStorage(), createdAt); } catch (e) { /* storage blocked: nothing local to protect */ }
+const signedIn = await session(invite);
+adopt(signedIn.createdAt, signedIn.code);
 const id = await pickSubject();
 setContent(id, await download(CONTENT[id]));
 setPlatform(webPlatform(onExpired));
