@@ -113,7 +113,8 @@ test("logout clears local progress and the code", async ({ page }) => {
   await answerOne(page);
   await page.reload(); // back to Oggi, where the Account panel is
   await appReady(page);
-  await Promise.all([page.waitForURL("/"), page.locator("#accOut").click()]);
+  // location.replace("/") on the same URL: wait for the new document, not for the URL
+  await Promise.all([page.waitForEvent("load"), page.locator("#accOut").click()]);
   await expect(page.locator("#gate")).toBeVisible();
   const webKeys = () => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("quizWeb.")));
   expect(await webKeys()).toEqual([]);
@@ -248,7 +249,7 @@ test("content download failure offers a retry", async ({ page }) => {
   expect(real(errors).filter(e => !/net::ERR_FAILED|Failed to load resource/.test(e))).toEqual([]);
 });
 
-test("a content URL that is gone (404) reloads the page once, then offers a retry", async ({ page }) => {
+test("a content URL that is gone (404) reloads the page once, then offers a retry that reloads", async ({ page }) => {
   const errors = collectErrors(page);
   await register(page);
   // navigations, not load events: the reload can come before the first load event fires
@@ -261,10 +262,12 @@ test("a content URL that is gone (404) reloads the page once, then offers a retr
   await expect.poll(() => loads).toBe(2);
   expect(gone).toBe(2);
   await page.unroute("**/content/**");
+  // the same URL cannot come back by fetching it again: «Riprova» reloads (maybe a newer index.html)
   await page.evaluate(() => { window.__samePage = true; });
   await page.getByRole("button", { name: "Riprova" }).click();
   await appReady(page);
-  expect(await page.evaluate(() => window.__samePage)).toBe(true); // the retry did not reload
+  expect(await page.evaluate(() => window.__samePage)).toBeUndefined();
+  expect(gone).toBe(2);
   expect(real(errors).filter(e => !/status of 404/.test(e))).toEqual([]);
 });
 

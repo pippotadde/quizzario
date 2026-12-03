@@ -46,8 +46,10 @@ function after404(url: string): "reload" | "retry" {
 /** Downloads a subject's content; a lost session goes through the sign-in screen and reloads. */
 async function download(url: string): Promise<ContentSource> {
   for (;;) {
+    let gone = false;
     try {
       const res = await fetch(url, { credentials: "same-origin" });
+      gone = res.status === 404;
       if (res.status === 401) {
         await showGate({ invite: null, expired: true });
         location.reload();
@@ -66,6 +68,8 @@ async function download(url: string): Promise<ContentSource> {
       }
     } catch (e) { /* network or bad JSON: offer a retry */ }
     await showLoadError();
+    // Still 404 after the reload: fetching the same URL again cannot help, a reload might (new deploy).
+    if (gone) { location.reload(); return halt(); }
   }
 }
 
