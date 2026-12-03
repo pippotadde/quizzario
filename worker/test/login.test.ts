@@ -155,6 +155,7 @@ describe("POST /api/logout", () => {
     const res = await api("/api/logout", { method: "POST" }, cookie);
     expect(res.status).toBe(204);
     expect(res.headers.get("Set-Cookie")).toContain("Max-Age=0");
+    expect(res.headers.get("Clear-Site-Data")).toBe('"cache"');
     expect((await me(cookie)).status).toBe(401);
   });
 
@@ -162,6 +163,7 @@ describe("POST /api/logout", () => {
     const res = await api("/api/logout", { method: "POST" });
     expect(res.status).toBe(204);
     expect(res.headers.get("Set-Cookie")).toContain("Max-Age=0");
+    expect(res.headers.get("Clear-Site-Data")).toBe('"cache"');
   });
 
   it("login purges expired sessions", async () => {

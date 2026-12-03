@@ -12,7 +12,7 @@ import { setContent } from "./content/index-web";
 import { pickSubject } from "./ui/subject-pick";
 import { ERROR_TEXT, me } from "./web/api";
 import { takeInvite } from "./web/invite";
-import { checkOwner } from "./web/owner";
+import { checkOwner, offlineOwner } from "./web/owner";
 import { saveCode, showGate, showLoadError } from "./web/gate";
 import { initWebSettings } from "./web/settings";
 import { registerSw } from "./web/sw-register";
@@ -28,6 +28,12 @@ async function session(invite: string | null): Promise<{ createdAt: number; code
   let code: string | null = null;
   for (;;) {
     const r = await me();
+    // No network but this browser already has an owner: start as if the session were there; a 401 later
+    // brings the sign-in screen as usual.
+    if (!r.ok && r.error === "network") {
+      const owner = offlineOwner(safeStorage());
+      if (owner !== null) return { createdAt: owner, code: null };
+    }
     if (!r.ok) { await showLoadError(r.error === "network" ? undefined : ERROR_TEXT[r.error]); continue; }
     if (r.value) return { createdAt: r.value.createdAt, code };
     code = await showGate({ invite });

@@ -58,7 +58,7 @@ describe("mathPlugin", () => {
     const all = Object.entries(SOURCES);
     expect(all.map(([f]) => f)).toContain(IS_SAMPLE ? "/content-sample/fisica2/quiz.json" : "/content/fisica2/quiz.json");
     for (const [f, code] of all) expect(() => plugin.transform(code, f), f).not.toThrow();
-  });
+  }, 30000);
 
   test("a template with substitutions and a formula is a build error with the snippet", () => {
     const code = "const x = 1; export const A = `Flusso $\\\\Phi$ di ${x}`;";

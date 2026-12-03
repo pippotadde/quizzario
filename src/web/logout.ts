@@ -8,6 +8,7 @@ export interface LogoutDeps {
   putProgress: (subject: SubjectId, data: unknown) => Promise<boolean>;
   logoutRequest: () => Promise<ApiResult<null>>;
   confirmUnsent: () => Promise<boolean>;
+  clearCache: () => Promise<void>;
 }
 
 export async function logout(d: LogoutDeps): Promise<"done" | "cancelled" | ApiError> {
@@ -26,5 +27,6 @@ export async function logout(d: LogoutDeps): Promise<"done" | "cancelled" | ApiE
   const r = await d.logoutRequest();
   if (!r.ok) return r.error;
   if (d.storage) for (const k of [...WEB_KEYS, OWNER_KEY]) d.storage.removeItem(k);
+  try { await d.clearCache(); } catch { /* best effort */ }
   return "done";
 }
