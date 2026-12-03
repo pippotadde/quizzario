@@ -34,6 +34,8 @@ export function createStore(o: StoreOptions) {
   const S: State = defaultState();
   let device = "", remote: Remote | null = null, ready = false;
   let timer: ReturnType<typeof setTimeout> | undefined, pushing = false, again = false;
+  /** Logout in progress (web build): nothing is written to localStorage or sent, see suspend(). */
+  let suspended = false;
   /** Local changes made so far, and how many of them were last handed to the remote. */
   let changes = 0, sent = 0;
 
@@ -42,7 +44,7 @@ export function createStore(o: StoreOptions) {
     for (const k of Object.keys(S)) delete (S as unknown as Record<string, unknown>)[k];
     Object.assign(S, next);
   }
-  function saveLocal(): void { try { if (o.storage) o.storage.setItem(o.key, JSON.stringify(S)); } catch (e) { /* full or blocked: memory only */ } }
+  function saveLocal(): void { if (suspended) return; try { if (o.storage) o.storage.setItem(o.key, JSON.stringify(S)); } catch (e) { /* full or blocked: memory only */ } }
 
   function load(): void {
     try { device = (o.storage && o.storage.getItem(o.deviceKey)) || ""; } catch (e) { device = ""; }
@@ -53,7 +55,7 @@ export function createStore(o: StoreOptions) {
   }
 
   async function push(): Promise<void> {
-    if (!ready || !remote) return;
+    if (!ready || !remote || suspended) return;
     if (pushing) { again = true; return; }
     pushing = true;
     const n = changes;
@@ -74,13 +76,14 @@ export function createStore(o: StoreOptions) {
 
   /** Page hidden or closing: send what is not sent yet, once even if both events arrive. */
   function flush(): void {
-    if (!ready || !remote || sent >= changes) return;
+    if (!ready || !remote || suspended || sent >= changes) return;
     clearTimeout(timer);
     sent = changes;
     remote.flush(S);
   }
 
   function onRemote(raw: unknown): void {
+    if (suspended) return; // e.g. the answer to a push that was in flight when logout began
     const theirs = migrate(raw), before = JSON.parse(JSON.stringify(S)) as State;
     adopt(mergeState(S, theirs)); saveLocal();
     const behind = !sameState(theirs, S); // the server copy lacks something we have
@@ -106,6 +109,16 @@ export function createStore(o: StoreOptions) {
   return {
     S, load, save, flush, connect, attach,
     get device() { return device; },
+    /** Logout began: cancels the scheduled push; from now on nothing reaches localStorage or the remote,
+     *  so a late answer cannot write the data back after logout cleared them. */
+    suspend(): void { suspended = true; clearTimeout(timer); },
+    /** Logout did not happen (cancelled or failed): saves and sends again what changed meanwhile. */
+    resume(): void {
+      if (!suspended) return;
+      suspended = false;
+      saveLocal();
+      if (ready && changes > sent) schedule();
+    },
     /** For tests: local changes not yet handed to the remote. */
     get unsent() { return changes - sent; },
     setPref(patch: Partial<PrefValues>): void { setPrefs(S, patch, device); save(); },

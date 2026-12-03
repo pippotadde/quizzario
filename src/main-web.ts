@@ -60,4 +60,6 @@ const id = await pickSubject();
 setContent(id, await download(CONTENT[id]));
 setPlatform(webPlatform(onExpired));
 await import("./boot");
-initWebSettings();
+// Already loaded by boot.ts (after setPlatform, which src/ui/store.ts needs at load).
+const { store } = await import("./ui/store");
+initWebSettings(store);

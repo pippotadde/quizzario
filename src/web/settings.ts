@@ -3,10 +3,12 @@ import { ERROR_TEXT, logoutRequest, putProgress } from "./api";
 import { logout } from "./logout";
 import { copyCode, downloadCode, storedCode } from "./gate";
 import { $, esc, toast } from "../ui/dom";
+import type { Store } from "../store/store";
 
 function safeStorage(): Storage | null { try { return window.localStorage; } catch (e) { return null; } }
 
-export function initWebSettings(): void {
+/** `store`: the app's store, held still while logging out (see Store.suspend). */
+export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void {
   const opts = document.querySelector("#home .panel.opts");
   if (!opts) throw new Error("web settings: .panel.opts not found");
   const code = storedCode();
@@ -38,9 +40,12 @@ export function initWebSettings(): void {
   });
   out.onclick = async () => {
     out.disabled = true;
+    // Before logout clears the keys: a push answering late must not write the progress back.
+    store.suspend();
     const r = await logout({ storage: safeStorage(), putProgress: (s, d) => putProgress(s, d), logoutRequest: () => logoutRequest(), confirmUnsent });
+    if (r === "done") { location.replace("/"); return; }
+    store.resume();
     out.disabled = false;
-    if (r === "done") location.replace("/");
-    else if (r !== "cancelled") toast(ERROR_TEXT[r]);
+    if (r !== "cancelled") toast(ERROR_TEXT[r]);
   };
 }

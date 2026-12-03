@@ -175,6 +175,39 @@ describe("flush on hide and close", () => {
   });
 });
 
+describe("suspend for logout", () => {
+  test("nothing reaches localStorage or the remote after suspend: scheduled push, late remote copy, flush", async () => {
+    const { store, f, storage } = setup();
+    await store.connect(f.remote); f.emit(null);
+    store.setPref({ count: 30 });
+    store.suspend();
+    storage.m.delete("k"); // logout cleared the keys
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(f.pushes).toHaveLength(0);
+    const theirs = defaultState(); recordAnswer(theirs, 4, true, "pc", 5);
+    f.emit(theirs); // the answer to a push that was in flight
+    store.markSaved(2, true);
+    store.flush();
+    expect(storage.m.has("k")).toBe(false);
+    expect(f.flushes).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(f.pushes).toHaveLength(0);
+  });
+
+  test("resume after a cancelled logout saves and sends what changed meanwhile", async () => {
+    const { store, f, storage } = setup();
+    await store.connect(f.remote); f.emit(null);
+    store.suspend();
+    store.markSaved(2, true);
+    expect(JSON.parse(storage.m.get("k")!).sv["2"]).toBeUndefined();
+    store.resume();
+    expect(JSON.parse(storage.m.get("k")!).sv["2"].on).toBe(true);
+    await vi.advanceTimersByTimeAsync(800);
+    expect(f.pushes).toHaveLength(1);
+    expect(f.pushes[0].sv["2"].on).toBe(true);
+  });
+});
+
 describe("repair", () => {
   test("a stale copy written over the server by a device that was behind is replaced by the union", async () => {
     const { store, f } = setup();
