@@ -3,4 +3,5 @@ import type { Plugin } from "vite";
 export const APP_CSP: string;
 export function mappaPage(html: string, fontsCss: string): { page: string; hash: string };
 export function headersFile(mappaScriptHash: string): string;
+export function webManifest(): object;
 export function webPlugin(root: string): Plugin;
