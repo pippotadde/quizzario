@@ -1,5 +1,8 @@
 name: CI
 
+# Public checks. They run on the original sample content only: the real content
+# lives in a private repository, which runs the full suite (see its full.yml).
+
 on:
   push:
     branches: [main]
@@ -14,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Official image with the browsers and their system packages preinstalled.
@@ -22,9 +25,11 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.65.0-noble
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -37,25 +42,17 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests
+      # Without the private content the helper switches to the sample content by itself.
+      - name: Unit tests (sample content)
         run: npm run test:unit
 
-      - name: Build
-        run: npm run build
+      - name: Smoke tests (sample content)
+        run: npm run test:smoke
 
-      - name: End-to-end tests (phone and pc)
-        run: npm run test:e2e
-
-      - name: Upload claude.ai build
-        uses: actions/upload-artifact@v4
-        with:
-          name: claude-index-html
-          path: dist/claude/index.html
-          if-no-files-found: error
-
+      # Safe to publish: the traces only ever contain the sample content.
       - name: Upload Playwright traces on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-traces
           path: test-results/
@@ -68,9 +65,11 @@ jobs:
       run:
         working-directory: worker
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          submodules: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -83,3 +82,23 @@ jobs:
 
       - name: Worker tests (Workers runtime, local D1)
         run: npm test
+
+  # Tells the private content repository that this commit is green, so it can run
+  # the full suite and the leak check on it.
+  dispatch:
+    needs: [check, worker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Notify the content repository
+        env:
+          GH_TOKEN: ${{ secrets.CONTENT_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::CONTENT_DISPATCH_TOKEN is not set: the content repository was not notified."
+            exit 0
+          fi
+          gh api repos/pippotadde/quizzario-content/dispatches \
+            -f event_type=code-green \
+            -f "client_payload[sha]=$GITHUB_SHA"

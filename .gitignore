@@ -1,10 +1,8 @@
 node_modules/
 test-results/
 playwright-report/
-materiale/
 probe/dist/
 dist/
 .wrangler/
-materiale/fisica2/
 .claude/
 .superpowers/
