@@ -1,23 +1,10 @@
 // The subject the app shows (Reti or Fisica 2): chosen on a start screen the first time, saved in this browser,
 // changed from Oggi. Read once at start-up: changing it reloads the page, so every module sees one fixed SUBJECT.
 import { SUBJECTS, isSubjectId, type Subject, type SubjectId } from "../../shared/subjects";
-import { contentFor } from "../content";
-import { $, esc } from "./dom";
+import { $ } from "./dom";
+import { pickSubject, resolveSubject, saveChoice, subjectButtons } from "./subject-pick";
 
-const CHOICE = "quizApp.subject";
-
-function safeStorage(): Storage | null { try { return window.localStorage; } catch (e) { return null; } }
-
-/** The saved subject if it is a valid id; null when there is none (missing, garbage or storage blocked). */
-export function resolveSubject(storage: Storage | null): SubjectId | null {
-  let id: string | null = null;
-  try { id = storage ? storage.getItem(CHOICE) : null; } catch (e) {}
-  return isSubjectId(id) ? id : null;
-}
-
-function saveChoice(id: SubjectId): void {
-  try { safeStorage()?.setItem(CHOICE, id); } catch (e) { /* blocked: this session only */ }
-}
+export { resolveSubject };
 
 /** Saves the choice and reloads the page with the new subject. */
 export function switchSubject(id: SubjectId): void {
@@ -25,32 +12,8 @@ export function switchSubject(id: SubjectId): void {
   location.reload();
 }
 
-/** One button per subject, for the start screen and the sheet in Oggi. */
-function subjectButtons(cur: SubjectId | null): string {
-  return (Object.values(SUBJECTS) as Subject[]).map(s => {
-    const n = contentFor(s.id).quiz.length;
-    return `<button type="button" data-subj="${s.id}" aria-current="${s.id === cur}"><b>${esc(s.name)}</b><small>${n ? n + " quiz" : "quiz in preparazione"}${s.id === cur ? " · quella aperta ora" : ""}</small></button>`;
-  }).join("");
-}
-
-/** Start screen with no saved choice: waits for a tap, saves it (if storage allows) and resolves with it. */
-function chooseAtStart(): Promise<SubjectId> {
-  document.title = "Quizzario";
-  $("subjStartList").innerHTML = subjectButtons(null);
-  $("subjStart").hidden = false;
-  return new Promise(resolve => {
-    $("subjStartList").querySelectorAll<HTMLElement>("[data-subj]").forEach(b => b.onclick = () => {
-      const id = b.dataset.subj;
-      if (!isSubjectId(id)) return;
-      saveChoice(id);
-      $("subjStart").hidden = true;
-      resolve(id);
-    });
-  });
-}
-
 // Top-level await: no module that reads SUBJECT (content, store, screens) runs before a subject is known.
-export const SUBJECT: Subject = SUBJECTS[resolveSubject(safeStorage()) ?? await chooseAtStart()];
+export const SUBJECT: Subject = SUBJECTS[await pickSubject()];
 
 /* ---------- switcher in Oggi: «Materia · Reti ▸» opens a small sheet with the subjects ---------- */
 function sheetOpen(on: boolean): void {

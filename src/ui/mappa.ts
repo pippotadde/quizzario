@@ -1,6 +1,6 @@
 import { contentFor } from "../content";
 import { shuffle } from "../core/random";
-import MAPPA_HTML from "../mappa/mappa.html?raw";
+import { platform } from "../platform";
 import { S, pool, hist, isWrongNow, markSeen } from "./store";
 import { $, toast } from "./dom";
 import { renderHome } from "./home";
@@ -28,7 +28,7 @@ export function openMappa(id: string | null): void {
     mapFrame = document.createElement("iframe");
     mapFrame.title = "Mappa dei protocolli";
     mapPending = id || null;
-    mapFrame.srcdoc = MAPPA_HTML;
+    platform().mappaFrame(mapFrame);
     $("mappa").appendChild(mapFrame);
   } else if (mapReady) { if (id) mapSend({ type: "open", open: id }); }
   else mapPending = id || mapPending;

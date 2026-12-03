@@ -3,7 +3,7 @@
 import { histView, sessionList, type ExResult, type HistEntry, type NewSession, type PrefValues, type Report, type ReportKind, type Session } from "../../shared/state";
 import type { Quiz } from "../../shared/content-types";
 import { createStore } from "../store/store";
-import { claudeRemote } from "../store/claude-remote";
+import { platform } from "../platform";
 import type { SyncStatus } from "../store/remote";
 import { pool as poolOf } from "../core/pool";
 import { challengePick as pickChallenge } from "../core/challenge";
@@ -12,7 +12,7 @@ import { $ } from "./dom";
 import { renderHome } from "./home";
 import { SUBJECT } from "./subject";
 
-export const KEY = SUBJECT.storageKey;
+export const KEY = platform().storageKey(SUBJECT);
 const SYNC_TEXT: Record<SyncStatus, string> = {
   local: "Progressi salvati solo su questo dispositivo.",
   login: "Progressi salvati solo su questo dispositivo (accedi a claude.ai per sincronizzarli).",
@@ -60,5 +60,5 @@ export const mergeIn = (other: unknown): void => store.mergeIn(other);
 export function initStore() {
   store.load();
   store.attach(document, window);
-  setTimeout(() => { void store.connect(claudeRemote(window.claude, 10000, SUBJECT.remoteDoc)); }, 0);
+  setTimeout(() => { void store.connect(platform().remote(SUBJECT)); }, 0);
 }
