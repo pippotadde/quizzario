@@ -6,3 +6,5 @@ probe/dist/
 dist/
 .wrangler/
 materiale/fisica2/
+.claude/
+.superpowers/

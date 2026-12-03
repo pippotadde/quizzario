@@ -1,5 +1,5 @@
 {
-  "name": "quizzario-reti",
+  "name": "quizzario",
   "private": true,
   "version": "0.0.0",
   "description": "Quizzario Reti: study site for the Computer Networks exam",
@@ -13,8 +13,7 @@
     "test:e2e": "playwright test",
     "test:smoke": "npm run build:sample && playwright test -c playwright.smoke.config.js",
     "test": "npm run typecheck && npm run lint && npm run test:unit && npm run build && npm run test:e2e",
-    "serve": "npm run build && node dev/serve.js",
-    "probe:build": "vite build --config probe/vite.config.mjs"
+    "serve": "npm run build && node dev/serve.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
