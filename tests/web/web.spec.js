@@ -1,0 +1,261 @@
+// Web app end to end: dist/web on the Worker (`wrangler dev`, local D1): sign-up and sign-in,
+// sync between devices, logout, expired sessions, content only with a session, the Mappa,
+// security headers, own fonts, and no request leaving the origin.
+const { test, expect, request: pwRequest } = require("@playwright/test");
+const { readFileSync, readdirSync } = require("node:fs");
+const { join } = require("node:path");
+const { INVITE, CODE_RE, appReady, register, login, collectErrors } = require("./helpers");
+
+const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const SYNCED = "Progressi sincronizzati su tutti i tuoi dispositivi.";
+const INVALID_CODE = "Codice non valido. Controlla di averlo scritto bene.";
+const LOAD_ERROR = "Non riesco a scaricare i contenuti. Controlla la connessione e riprova.";
+const DIST = join(__dirname, "..", "..", "dist", "web");
+
+// Chromium logs every non-2xx fetch as a console error: the 401 of /api/me on the sign-in screen is expected.
+const SIGNED_OUT = /Failed to load resource: the server responded with a status of 401/;
+const real = errors => errors.filter(e => !SIGNED_OUT.test(e));
+
+// Answers the first quiz of the subject right and waits until the server has it; resolves with its number.
+async function answerOne(page) {
+  const put = page.waitForResponse(r => r.url().includes("/api/progress/") && r.request().method() === "PUT" && r.ok());
+  const n = await page.evaluate(() => { const q = __qz.QUIZ[0]; __qz.start([q], { label: "t" }); __qz.answer(q.a); return q.n; });
+  await put;
+  await expect(page.locator("#syncNote")).toHaveText(SYNCED);
+  return n;
+}
+
+const hasHist = (page, n) => page.evaluate(n => !!__qz.hist(n), n);
+
+// Opens the first Fisica 2 course chapter that has formulas; resolves with the chapter element.
+async function openMathChapter(page) {
+  await page.evaluate(() => localStorage.setItem("quizApp.subject", "fisica2"));
+  await page.reload();
+  await appReady(page);
+  await expect(page.locator("#subjBtn")).toContainText("Fisica 2");
+  const id = await page.evaluate(() => Object.values(__qz.CO_BY).find(c => JSON.stringify(c.body).includes("<math")).id);
+  await page.evaluate(id => __qz.openCorso(id), id);
+  const art = page.locator("#coBody .co-ch");
+  await expect(art.locator("math").first()).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  return art;
+}
+
+test("invite link registers, shows the code once and strips the fragment", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/#invito=" + INVITE);
+  await expect(page.locator("#gateReg")).toBeVisible();
+  expect(page.url()).not.toContain("invito");
+  await page.locator("#gateReg").click();
+  const code = (await page.locator("#gateNew").textContent()).trim();
+  expect(code).toMatch(CODE_RE);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Scarica come file" }).click()]);
+  expect(download.suggestedFilename()).toBe("quizzario-codice.txt");
+  expect(readFileSync(await download.path(), "utf8")).toContain(code);
+  await page.getByRole("button", { name: "Ho salvato il codice, continua" }).click();
+  await appReady(page);
+  expect(await page.evaluate(() => localStorage.getItem("quizWeb.code"))).toBe(code);
+  expect(real(errors)).toEqual([]);
+});
+
+test("without an invite only sign-in is offered and no content is in the page", async ({ page }) => {
+  const errors = collectErrors(page);
+  const content = [];
+  page.on("request", r => { if (new URL(r.url()).pathname.startsWith("/content/")) content.push(r.url()); });
+  await page.goto("/");
+  await expect(page.locator("#gate")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Registrati" })).toHaveCount(0);
+  for (const name of ["Privacy", "Termini", "Crediti"]) await expect(page.locator("#gate").getByRole("link", { name })).toBeVisible();
+  expect(await page.evaluate(() => typeof window.__qz)).toBe("undefined");
+  expect(content).toEqual([]);
+  expect(real(errors)).toEqual([]);
+});
+
+test("a wrong code shows the generic message", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/");
+  await page.locator("#gateCode").fill("QR-0000-0000-0000");
+  await page.locator("#gateIn").click();
+  await expect(page.locator("#gateErr")).toHaveText(INVALID_CODE);
+  await expect(page.locator("#gate")).toBeVisible();
+  expect(real(errors)).toEqual([]);
+});
+
+test("progress follows the code to a second device", async ({ page, browser }) => {
+  const errors = collectErrors(page);
+  const code = await register(page);
+  const n = await answerOne(page);
+  const ctx = await browser.newContext(); const other = await ctx.newPage();
+  const errors2 = collectErrors(other);
+  await login(other, code);
+  await expect.poll(() => hasHist(other, n)).toBe(true);
+  expect(real(errors.concat(errors2))).toEqual([]);
+  await ctx.close();
+});
+
+test("content is served only with a session", async ({ page, baseURL }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  const url = await page.evaluate(() => performance.getEntriesByType("resource").map(e => e.name).find(u => new URL(u).pathname.startsWith("/content/")));
+  expect(url).toBeTruthy();
+  const anon = await pwRequest.newContext({ baseURL });
+  expect((await anon.get(url)).status()).toBe(401);
+  await anon.dispose();
+  const res = await page.request.get(url);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["cache-control"]).toContain("private");
+  expect(real(errors)).toEqual([]);
+});
+
+test("logout clears local progress and the code", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  await answerOne(page);
+  await page.reload(); // back to Oggi, where the Account panel is
+  await appReady(page);
+  await Promise.all([page.waitForURL("/"), page.locator("#accOut").click()]);
+  await expect(page.locator("#gate")).toBeVisible();
+  const webKeys = () => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("quizWeb.")));
+  expect(await webKeys()).toEqual([]);
+  await page.reload();
+  await expect(page.locator("#gate")).toBeVisible();
+  expect(await webKeys()).toEqual([]);
+  expect(real(errors)).toEqual([]);
+});
+
+test("an expired session keeps local answers and asks to sign in again", async ({ page, browser }) => {
+  const errors = collectErrors(page);
+  const code = await register(page);
+  await expect(page.locator("#syncNote")).toHaveText(SYNCED);
+  await page.context().clearCookies();
+  const n = await page.evaluate(() => { const q = __qz.QUIZ[0]; __qz.start([q], { label: "t" }); __qz.answer(q.a); return q.n; });
+  await expect(page.locator("#gate")).toBeVisible();
+  await expect(page.locator("#gate")).toContainText("La sessione è scaduta");
+  // the sign-in screen over the running app: after the login the page reloads
+  await page.locator("#gateCode").fill(code);
+  await Promise.all([page.waitForEvent("load"), page.locator("#gateIn").click()]);
+  await appReady(page);
+  expect(await hasHist(page, n)).toBe(true);
+  await expect(page.locator("#syncNote")).toHaveText(SYNCED);
+  // on the server too
+  const ctx = await browser.newContext(); const other = await ctx.newPage();
+  await login(other, code);
+  await expect.poll(() => hasHist(other, n)).toBe(true);
+  await ctx.close();
+  expect(real(errors)).toEqual([]);
+});
+
+test("another account on the same browser does not inherit local progress", async ({ page, browser }) => {
+  const errors = collectErrors(page);
+  const codeA = await register(page);
+  const n = await answerOne(page);
+  await page.context().clearCookies();
+  const codeB = await register(page);
+  expect(codeB).not.toBe(codeA);
+  await expect(page.locator("#syncNote")).toHaveText(SYNCED);
+  expect(await hasHist(page, n)).toBe(false);
+  const ctx = await browser.newContext(); const other = await ctx.newPage();
+  await login(other, codeA);
+  await expect.poll(() => hasHist(other, n)).toBe(true);
+  await ctx.close();
+  expect(real(errors)).toEqual([]);
+});
+
+test("the Mappa loads from /mappa in a sandboxed iframe", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  await page.evaluate(() => __qz.openMappa(null));
+  await page.waitForFunction(() => __qz.mapReady === true);
+  const iframe = page.locator("#mappa iframe");
+  await expect(iframe).toHaveAttribute("sandbox", "allow-scripts");
+  expect(await iframe.getAttribute("src")).toMatch(/\/mappa$/);
+  const frame = page.frames().find(f => new URL(f.url()).pathname === "/mappa");
+  expect(frame).toBeTruthy();
+  expect(await frame.evaluate(async () => { await document.fonts.ready; return document.fonts.check("16px 'IBM Plex Sans'"); })).toBe(true);
+  expect(real(errors).filter(e => /Content Security Policy/i.test(e))).toEqual([]);
+  expect(real(errors)).toEqual([]);
+});
+
+test("security headers on the page, the Mappa and assets", async ({ request }) => {
+  const page = await request.get("/");
+  expect(page.headers()["content-security-policy"]).toBe(APP_CSP);
+  expect(page.headers()["x-content-type-options"]).toBe("nosniff");
+  const mappa = await request.get("/mappa");
+  expect(mappa.status()).toBe(200);
+  expect(mappa.headers()["content-security-policy"]).toContain("script-src 'sha256-");
+  const asset = (await page.text()).match(/\/assets\/[^"]+\.js/)[0];
+  const res = await request.get(asset);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["x-content-type-options"]).toBe("nosniff");
+});
+
+test("no request leaves the origin", async ({ page, baseURL }) => {
+  const errors = collectErrors(page);
+  const code = await register(page);
+  await page.context().clearCookies();
+  await page.reload();
+  const urls = [];
+  page.on("request", r => urls.push(r.url()));
+  await login(page, code);
+  await openMathChapter(page);
+  const origin = new URL(baseURL).origin;
+  const http = urls.filter(u => /^https?:/.test(u));
+  expect(http.length).toBeGreaterThan(0);
+  expect(http.filter(u => new URL(u).origin !== origin)).toEqual([]);
+  expect(real(errors)).toEqual([]);
+});
+
+test("own fonts load and formulas use STIX Two Math", async ({ page }, testInfo) => {
+  const errors = collectErrors(page);
+  await register(page);
+  const art = await openMathChapter(page);
+  expect(await page.evaluate(() => document.fonts.check("16px 'IBM Plex Sans'"))).toBe(true);
+  expect(await page.evaluate(() => document.fonts.check("16px 'STIX Two Math'"))).toBe(true);
+  if (testInfo.project.name === "phone") {
+    const f = art.locator(".co-f").first();
+    const shot = (await f.count()) ? f : art.locator("math").first();
+    const path = "test-results/web-math-phone.png";
+    await shot.screenshot({ path });
+    await testInfo.attach("web-math-phone", { path, contentType: "image/png" });
+  }
+  expect(real(errors)).toEqual([]);
+});
+
+test("switching subject downloads the other subject's content", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  const content = [];
+  page.on("request", r => { const p = new URL(r.url()).pathname; if (p.startsWith("/content/")) content.push(p); });
+  await page.locator("#subjBtn").click();
+  await expect(page.locator("#subjSheet")).toBeVisible();
+  await Promise.all([page.waitForEvent("load"), page.locator("#subjSheet").getByRole("button", { name: "Fisica 2" }).click()]);
+  await appReady(page);
+  await expect(page.locator("#exOpen")).toBeVisible();
+  expect(content.some(p => p.startsWith("/content/fisica2."))).toBe(true);
+  expect(real(errors)).toEqual([]);
+});
+
+test("content download failure offers a retry", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  await page.route("**/content/**", r => r.abort());
+  await page.reload();
+  await expect(page.locator("#loadErr")).toContainText(LOAD_ERROR);
+  await page.unroute("**/content/**");
+  await page.getByRole("button", { name: "Riprova" }).click();
+  await appReady(page);
+  // the aborted download is the only expected error
+  expect(real(errors).filter(e => !/net::ERR_FAILED|Failed to load resource/.test(e))).toEqual([]);
+});
+
+test("the app bundle carries no course content", async () => {
+  const assets = readdirSync(join(DIST, "assets")).filter(f => f.endsWith(".js")).map(f => readFileSync(join(DIST, "assets", f), "utf8"));
+  expect(assets.length).toBeGreaterThan(0);
+  const files = readdirSync(join(DIST, "content")).filter(f => f.endsWith(".json"));
+  expect(files.length).toBeGreaterThan(0);
+  for (const f of files) {
+    const q = JSON.parse(readFileSync(join(DIST, "content", f), "utf8")).quiz[0]?.q;
+    if (!q) continue;
+    for (const js of assets) expect(js.includes(q), `${f}: first quiz text in the bundle`).toBe(false);
+  }
+});

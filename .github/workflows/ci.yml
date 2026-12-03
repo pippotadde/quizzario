@@ -36,6 +36,9 @@ jobs:
 
       - run: npm ci
 
+      # wrangler, for the web app suite on `wrangler dev`.
+      - run: npm ci --prefix worker
+
       - name: Type check
         run: npm run typecheck
 
@@ -48,6 +51,9 @@ jobs:
 
       - name: Smoke tests (sample content)
         run: npm run test:smoke
+
+      - name: Web app on wrangler dev (sample content)
+        run: npm run test:web
 
       # Safe to publish: the traces only ever contain the sample content.
       - name: Upload Playwright traces on failure

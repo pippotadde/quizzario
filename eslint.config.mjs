@@ -3,7 +3,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/", "node_modules/", "test-results/", "playwright-report/", "design/", "src/mappa/", "dev/*", "!dev/vite-web.mjs", "content/tools/", "tests/*.js", "tests/smoke/", "playwright.config.js", "playwright.smoke.config.js"] },
+  { ignores: ["dist/", "**/.wrangler/", "node_modules/", "test-results/", "playwright-report/", "design/", "src/mappa/", "dev/*", "!dev/vite-web.mjs", "content/tools/", "tests/*.js", "tests/smoke/", "tests/web/", "playwright.config.js", "playwright.smoke.config.js", "playwright.web.config.js"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

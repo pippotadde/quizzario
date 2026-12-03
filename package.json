@@ -13,7 +13,8 @@
     "test:unit:sample": "QZ_CONTENT=sample vitest run",
     "test:e2e": "playwright test",
     "test:smoke": "npm run build:sample && playwright test -c playwright.smoke.config.js",
-    "test": "npm run typecheck && npm run lint && npm run test:unit && npm run build && node dev/test-e2e.mjs",
+    "test:web": "npm run build:web && playwright test -c playwright.web.config.js",
+    "test": "npm run typecheck && npm run lint && npm run test:unit && npm run build && node dev/test-e2e.mjs && npm run test:web",
     "serve": "npm run build && node dev/serve.js"
   },
   "devDependencies": {
