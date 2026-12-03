@@ -31,6 +31,18 @@ async function session(invite: string | null): Promise<number> {
   }
 }
 
+/** sessionStorage: the content URL that already got one reload for a 404. */
+const RELOADED_KEY = "qzReloadedFor";
+
+/** Reload for the first 404 of `url` in this tab, the retry screen after that. */
+function after404(url: string): "reload" | "retry" {
+  try {
+    if (sessionStorage.getItem(RELOADED_KEY) === url) return "retry";
+    sessionStorage.setItem(RELOADED_KEY, url);
+    return "reload";
+  } catch (e) { return "retry"; } // no sessionStorage: a reload loop could not be stopped
+}
+
 /** Downloads a subject's content; a lost session goes through the sign-in screen and reloads. */
 async function download(url: string): Promise<ContentSource> {
   for (;;) {
@@ -41,7 +53,17 @@ async function download(url: string): Promise<ContentSource> {
         location.reload();
         return halt();
       }
-      if (res.ok) return await res.json() as ContentSource;
+      // 404: this page is older than the deploy that replaced the hashed file; a reload gets the new
+      // index.html. Only once per URL: if the same URL is still missing, the retry screen instead.
+      if (res.status === 404 && after404(url) === "reload") {
+        location.reload();
+        return halt();
+      }
+      if (res.ok) {
+        const data = await res.json() as ContentSource;
+        try { sessionStorage.removeItem(RELOADED_KEY); } catch (e) { /* nothing was stored */ }
+        return data;
+      }
     } catch (e) { /* network or bad JSON: offer a retry */ }
     await showLoadError();
   }

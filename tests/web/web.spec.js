@@ -248,6 +248,26 @@ test("content download failure offers a retry", async ({ page }) => {
   expect(real(errors).filter(e => !/net::ERR_FAILED|Failed to load resource/.test(e))).toEqual([]);
 });
 
+test("a content URL that is gone (404) reloads the page once, then offers a retry", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  // navigations, not load events: the reload can come before the first load event fires
+  let loads = 0, gone = 0;
+  page.on("framenavigated", f => { if (f === page.mainFrame()) loads++; });
+  await page.route("**/content/**", r => { gone++; return r.fulfill({ status: 404, body: "" }); });
+  await page.reload();
+  // the first 404 reloads (a stale index.html after a redeploy); the same URL gone again: the retry screen
+  await expect(page.locator("#loadErr")).toContainText(LOAD_ERROR);
+  await expect.poll(() => loads).toBe(2);
+  expect(gone).toBe(2);
+  await page.unroute("**/content/**");
+  await page.evaluate(() => { window.__samePage = true; });
+  await page.getByRole("button", { name: "Riprova" }).click();
+  await appReady(page);
+  expect(await page.evaluate(() => window.__samePage)).toBe(true); // the retry did not reload
+  expect(real(errors).filter(e => !/status of 404/.test(e))).toEqual([]);
+});
+
 test("the app bundle carries no course content", async () => {
   const assets = readdirSync(join(DIST, "assets")).filter(f => f.endsWith(".js")).map(f => readFileSync(join(DIST, "assets", f), "utf8"));
   expect(assets.length).toBeGreaterThan(0);
