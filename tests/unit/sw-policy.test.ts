@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CONTENT_CACHE, NAV_TIMEOUT_MS, raceNetwork, routeOf, SHELL_PREFIX, staleContent, staleShellCaches, type SwConfig } from "../../src/sw/policy";
+import { CONTENT_CACHE, contentToRefresh, NAV_TIMEOUT_MS, raceNetwork, routeOf, SHELL_PREFIX, staleContent, staleShellCaches, type SwConfig } from "../../src/sw/policy";
 
 const cfg: SwConfig = { version: "0123456789abcdef", shell: ["/", "/mappa", "/assets/a-1.js"], content: ["/content/reti.aaaa.json"] };
 const O = "https://q.test";
@@ -50,6 +50,29 @@ describe("staleShellCaches", () => {
 describe("staleContent", () => {
   it("returns cached content URLs not in this build", () => {
     expect(staleContent([O + "/content/reti.aaaa.json", O + "/content/reti.bbbb.json"], cfg)).toEqual([O + "/content/reti.bbbb.json"]);
+  });
+});
+
+describe("contentToRefresh", () => {
+  const two: SwConfig = { ...cfg, content: ["/content/reti.aaaa.json", "/content/fisica2.cccc.json"] };
+
+  it("returns the new file of each subject already cached", () => {
+    expect(contentToRefresh([O + "/content/reti.bbbb.json"], two)).toEqual(["/content/reti.aaaa.json"]);
+    expect(contentToRefresh([O + "/content/reti.bbbb.json", O + "/content/fisica2.dddd.json"], two)).toEqual(["/content/reti.aaaa.json", "/content/fisica2.cccc.json"]);
+  });
+
+  it("skips files already cached", () => {
+    expect(contentToRefresh([O + "/content/reti.aaaa.json"], two)).toEqual([]);
+    expect(contentToRefresh([O + "/content/reti.aaaa.json", O + "/content/fisica2.dddd.json"], two)).toEqual(["/content/fisica2.cccc.json"]);
+  });
+
+  it("never downloads subjects that were never opened, nor anything with an empty cache", () => {
+    expect(contentToRefresh([], two)).toEqual([]);
+    expect(contentToRefresh([O + "/content/fisica2.dddd.json"], two)).toEqual(["/content/fisica2.cccc.json"]);
+  });
+
+  it("matches the whole subject name, not a prefix", () => {
+    expect(contentToRefresh([O + "/content/reti2.bbbb.json"], two)).toEqual([]);
   });
 });
 

@@ -2,16 +2,38 @@
 // Service worker of the web app, built on its own by dev/sw-build.mjs (IIFE, no imports at run
 // time) with the config (version, shell, content) prepended as self.__QZ_SW__. The decisions are
 // in policy.ts; this file only wires them to the Cache API.
-import { CONTENT_CACHE, NAV_TIMEOUT_MS, raceNetwork, routeOf, SHELL_PREFIX, staleContent, staleShellCaches, type SwConfig } from "./policy";
+import { CONTENT_CACHE, contentToRefresh, NAV_TIMEOUT_MS, raceNetwork, routeOf, SHELL_PREFIX, staleContent, staleShellCaches, type SwConfig } from "./policy";
 
 declare const self: ServiceWorkerGlobalScope & { __QZ_SW__: SwConfig };
 
 const cfg = self.__QZ_SW__;
 const SHELL_CACHE = SHELL_PREFIX + cfg.version;
 
+/** The new hashed files of subjects already cached: activate deletes the old ones, so a subject that
+ *  opened offline before this deploy still does. Best effort: never fails the install. */
+async function refreshContent(): Promise<void> {
+  try {
+    const content = await caches.open(CONTENT_CACHE);
+    const urls = (await content.keys()).map((r) => r.url);
+    await Promise.all(
+      contentToRefresh(urls, cfg).map(async (path) => {
+        try {
+          const res = await fetch(path, { credentials: "same-origin" });
+          if (res.status === 200) await content.put(path, res);
+        } catch { /* offline, quota: the subject downloads at its next online start */ }
+      }),
+    );
+  } catch { /* no Cache API access: same */ }
+}
+
 // No skipWaiting(): a new version takes over at the next start of the app.
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll(cfg.shell)));
+  event.waitUntil(
+    (async () => {
+      await (await caches.open(SHELL_CACHE)).addAll(cfg.shell);
+      await refreshContent();
+    })(),
+  );
 });
 
 self.addEventListener("activate", (event) => {

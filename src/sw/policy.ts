@@ -38,6 +38,20 @@ export function staleContent(urls: string[], cfg: SwConfig): string[] {
   return urls.filter((u) => !cfg.content.includes(new URL(u).pathname));
 }
 
+/** Subject of a content path or URL: the file name up to its first '.' ("/content/reti.ab12.json" → "reti"). */
+const subjectOf = (pathname: string): string => (pathname.split("/").pop() ?? "").split(".")[0];
+
+/**
+ * This build's content paths to download at install: those of subjects that already have a cached
+ * file (opened online before) and are not cached yet. With an empty cache (never opened, or after
+ * logout) nothing.
+ */
+export function contentToRefresh(cachedUrls: string[], cfg: SwConfig): string[] {
+  const paths = cachedUrls.map((u) => new URL(u).pathname);
+  const subjects = new Set(paths.map(subjectOf));
+  return cfg.content.filter((p) => subjects.has(subjectOf(p)) && !paths.includes(p));
+}
+
 /**
  * The network's answer, unless it fails or takes longer than `ms`: then the cached copy, if there
  * is one. Without a cached copy it keeps waiting for the network and, if that fails, rejects with
