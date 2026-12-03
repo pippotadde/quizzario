@@ -15,6 +15,7 @@ import { takeInvite } from "./web/invite";
 import { checkOwner } from "./web/owner";
 import { saveCode, showGate, showLoadError } from "./web/gate";
 import { initWebSettings } from "./web/settings";
+import { registerSw } from "./web/sw-register";
 
 function safeStorage(): Storage | null { try { return window.localStorage; } catch (e) { return null; } }
 
@@ -97,6 +98,8 @@ function onExpired(): void {
   suspendStore();
   expiring ??= showGate({ invite: null, expired: true }).then(restart);
 }
+
+registerSw();
 
 const invite = takeInvite(location, history);
 const signedIn = await session(invite);

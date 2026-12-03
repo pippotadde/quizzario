@@ -82,6 +82,39 @@ export function headersFile(mappaScriptHash) {
   ].join("\n");
 }
 
+/** Web app manifest (installable PWA). */
+export function webManifest() {
+  return {
+    name: "Quizzario",
+    short_name: "Quizzario",
+    description: "Quiz, corso ed esercizi per gli esami di Reti e Fisica 2.",
+    lang: "it",
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+    background_color: "#f3f5f4",
+    theme_color: "#0b6e66",
+    icons: [
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+  };
+}
+
+/** PNG icons copied from src/web/icons to icons/ in the build. */
+const ICON_FILES = ["icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png"];
+
+/** Lines added before </head> of the web build. */
+const HEAD_LINES = [
+  '<link rel="manifest" href="/manifest.webmanifest">',
+  '<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">',
+  '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">',
+  '<meta name="theme-color" content="#f3f5f4" media="(prefers-color-scheme: light)">',
+  '<meta name="theme-color" content="#0f1413" media="(prefers-color-scheme: dark)">',
+  '<meta name="apple-mobile-web-app-title" content="Quizzario">',
+];
+
 /** @returns {import("vite").Plugin} */
 export function webPlugin(root) {
   const indexTs = resolve(root, "src/content/index.ts");
@@ -111,7 +144,8 @@ export function webPlugin(root) {
       order: "pre",
       handler(html) {
         const out = dropGoogleFonts(html, "index.html", true);
-        return replaceOrThrow(out, '<script type="module" src="./src/main-claude.ts">', '<script type="module" src="./src/main-web.ts">', "main-claude.ts script in index.html");
+        const web = replaceOrThrow(out, '<script type="module" src="./src/main-claude.ts">', '<script type="module" src="./src/main-web.ts">', "main-claude.ts script in index.html");
+        return replaceOrThrow(web, "</head>", HEAD_LINES.join("\n") + "\n</head>", "</head> in index.html");
       },
     },
     async resolveId(source, importer, options) {
@@ -146,6 +180,8 @@ export function webPlugin(root) {
       }
       for (const c of content) this.emitFile({ type: "asset", fileName: "content/" + c.file, source: c.json });
       for (const f of fonts.files) this.emitFile({ type: "asset", fileName: "fonts/" + f.name, source: readFileSync(f.path) });
+      this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: JSON.stringify(webManifest()) });
+      for (const f of ICON_FILES) this.emitFile({ type: "asset", fileName: "icons/" + f, source: readFileSync(join(root, "src/web/icons", f)) });
       const { page, hash } = mappaPage(readFileSync(join(root, "src/mappa/mappa.html"), "utf8"), fonts.css);
       this.emitFile({ type: "asset", fileName: "mappa.html", source: page });
       this.emitFile({ type: "asset", fileName: "_headers", source: headersFile(hash) });
