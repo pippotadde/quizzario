@@ -48,6 +48,9 @@ test("ogni quiz si apre con domanda, opzioni e spiegazione", async ({ page }, in
     const mp = await page.evaluate(n => __qz.BY[n].mp, n);
     await expect(page.frameLocator("#mappa iframe").locator(".phead h2")).toHaveText(await page.evaluate(mp => __qz.MPT[mp], mp));
     await page.locator("#mapBack").click();
+    // Back from the Mappa is history.back(): its popstate must land before the next quiz starts,
+    // or route() reads it as Back during that quiz and ends it.
+    await expect(page).not.toHaveURL(/#mappa/);
   }
   expect(errors).toEqual([]);
 });

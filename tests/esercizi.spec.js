@@ -156,6 +156,8 @@ test("mark Da rifare → Oggi row shows 1 da rifare, survives reload", async ({ 
   await expect(page.locator("#exBody .ex-head .ex-chip")).toHaveText("Da rifare");
   await page.locator("#tabHome").click();
   await expect(page.locator('#todo [data-m="ex"]')).toContainText("1 da rifare · 0 fatti su 48");
+  // the URL follows the screen a moment later (navSync); reloading before that would reopen 3.5
+  await expect(page).not.toHaveURL(/#esercizi/);
   await page.reload();
   await expect(page.locator('#todo [data-m="ex"]')).toContainText("1 da rifare · 0 fatti su 48");
   // the row opens the list filtered on «Da rifare»
