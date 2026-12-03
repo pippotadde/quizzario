@@ -1,8 +1,9 @@
 /* Local dev server: serves the build (dist/claude/index.html) with the claude.ai stub injected (never written to disk).
-   Run `npm run build` first; `npm test` and `npm run serve` do it for you. */
+   Run `npm run build` first; `npm test` and `npm run serve` do it for you.
+   QZ_DIST picks another build directory (the smoke suite serves dist/sample). */
 const http = require("http"), fs = require("fs"), path = require("path");
 const ROOT = path.join(__dirname, ".."), PORT = +process.env.PORT || 5173;
-const BUILD = path.join(ROOT, "dist", "claude", "index.html");
+const BUILD = path.join(ROOT, process.env.QZ_DIST || path.join("dist", "claude"), "index.html");
 const page = () => {
   if (!fs.existsSync(BUILD)) throw new Error("missing " + BUILD + ": run `npm run build`");
   return fs.readFileSync(BUILD, "utf8");
