@@ -9,6 +9,7 @@ module.exports = defineConfig({
   testIgnore: undefined,
   use: {
     ...base.use, baseURL: URL,
+    serviceWorkers: "block", // 7.4 tests run without the service worker; tests/web/pwa.spec.js allows it
     storageState: { cookies: [], origins: [{ origin: URL, localStorage: [{ name: "quizApp.subject", value: "reti" }] }] },
   },
   webServer: { command: "node dev/web-e2e-server.mjs", url: URL + "/", reuseExistingServer: false, timeout: 120000 },

@@ -5,6 +5,7 @@ const { expect } = require("@playwright/test");
 const { collectErrors } = require("../helpers");
 
 const INVITE = "e2e-invite-code-0123456789";
+const SYNCED = "Progressi sincronizzati su tutti i tuoi dispositivi.";
 const CODE_RE = /^QR-[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/;
 
 // The app is running: #home is in the static page under the sign-in screen, so wait for the test hook too.
@@ -35,4 +36,13 @@ async function login(page, code) {
   await appReady(page);
 }
 
-module.exports = { INVITE, CODE_RE, appReady, register, login, collectErrors };
+// Answers the first quiz of the subject right and waits until the server has it; resolves with its number.
+async function answerOne(page) {
+  const put = page.waitForResponse(r => r.url().includes("/api/progress/") && r.request().method() === "PUT" && r.ok());
+  const n = await page.evaluate(() => { const q = __qz.QUIZ[0]; __qz.start([q], { label: "t" }); __qz.answer(q.a); return q.n; });
+  await put;
+  await expect(page.locator("#syncNote")).toHaveText(SYNCED);
+  return n;
+}
+
+module.exports = { INVITE, CODE_RE, appReady, register, login, collectErrors, answerOne };

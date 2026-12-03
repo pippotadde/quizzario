@@ -4,7 +4,7 @@
 const { test, expect, request: pwRequest } = require("@playwright/test");
 const { readFileSync, readdirSync } = require("node:fs");
 const { join } = require("node:path");
-const { INVITE, CODE_RE, appReady, register, login, collectErrors } = require("./helpers");
+const { INVITE, CODE_RE, appReady, register, login, collectErrors, answerOne } = require("./helpers");
 
 const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const SYNCED = "Progressi sincronizzati su tutti i tuoi dispositivi.";
@@ -15,15 +15,6 @@ const DIST = join(__dirname, "..", "..", "dist", "web");
 // Chromium logs every non-2xx fetch as a console error: the 401 of /api/me on the sign-in screen is expected.
 const SIGNED_OUT = /Failed to load resource: the server responded with a status of 401/;
 const real = errors => errors.filter(e => !SIGNED_OUT.test(e));
-
-// Answers the first quiz of the subject right and waits until the server has it; resolves with its number.
-async function answerOne(page) {
-  const put = page.waitForResponse(r => r.url().includes("/api/progress/") && r.request().method() === "PUT" && r.ok());
-  const n = await page.evaluate(() => { const q = __qz.QUIZ[0]; __qz.start([q], { label: "t" }); __qz.answer(q.a); return q.n; });
-  await put;
-  await expect(page.locator("#syncNote")).toHaveText(SYNCED);
-  return n;
-}
 
 const hasHist = (page, n) => page.evaluate(n => !!__qz.hist(n), n);
 
