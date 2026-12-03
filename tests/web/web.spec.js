@@ -146,6 +146,33 @@ test("an expired session keeps local answers and asks to sign in again", async (
   expect(real(errors)).toEqual([]);
 });
 
+test("an expired session signed in as someone else does not upload the old account's answers", async ({ page, browser }) => {
+  const errors = collectErrors(page);
+  const codeA = await register(page);
+  const n = await answerOne(page);
+  // B, on another device
+  const ctxB = await browser.newContext(); const pageB = await ctxB.newPage();
+  const codeB = await register(pageB);
+  await ctxB.close();
+  await page.context().clearCookies();
+  await page.evaluate(() => { const q = __qz.QUIZ[1]; __qz.start([q], { label: "t" }); __qz.answer(q.a); });
+  await expect(page.locator("#gate")).toContainText("La sessione è scaduta");
+  // B signs in at A's expired sign-in screen (shared PC): the reload must not send A's progress
+  await page.locator("#gateCode").fill(codeB);
+  await Promise.all([page.waitForEvent("load"), page.locator("#gateIn").click()]);
+  await appReady(page);
+  await expect(page.locator("#syncNote")).toHaveText(SYNCED);
+  expect(await hasHist(page, n)).toBe(false);
+  for (const [code, has] of [[codeB, false], [codeA, true]]) {
+    const ctx = await browser.newContext(); const other = await ctx.newPage();
+    await login(other, code);
+    await expect(other.locator("#syncNote")).toHaveText(SYNCED);
+    expect(await hasHist(other, n)).toBe(has);
+    await ctx.close();
+  }
+  expect(real(errors)).toEqual([]);
+});
+
 test("another account on the same browser does not inherit local progress", async ({ page, browser }) => {
   const errors = collectErrors(page);
   const codeA = await register(page);
@@ -155,6 +182,11 @@ test("another account on the same browser does not inherit local progress", asyn
   expect(codeB).not.toBe(codeA);
   await expect(page.locator("#syncNote")).toHaveText(SYNCED);
   expect(await hasHist(page, n)).toBe(false);
+  // B's code survives the cleanup of A's local data
+  expect(await page.evaluate(() => localStorage.getItem("quizWeb.code"))).toBe(codeB);
+  await page.reload(); // Oggi, where the Account panel is
+  await appReady(page);
+  await expect(page.locator("#accCode")).toHaveText(codeB);
   const ctx = await browser.newContext(); const other = await ctx.newPage();
   await login(other, codeA);
   await expect.poll(() => hasHist(other, n)).toBe(true);

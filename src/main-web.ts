@@ -74,8 +74,14 @@ async function download(url: string): Promise<ContentSource> {
 }
 
 let expiring: Promise<void> | null = null;
+/** Holds the store still; set once the app has booted. */
+let suspendStore = (): void => {};
 /** The session ended while the app runs (any request): one sign-in screen, then a fresh start. */
 function onExpired(): void {
+  // First of all: someone else may sign in at this screen, and the reload's pagehide flush would then
+  // upload this account's progress with the new cookie. Unsent answers stay in localStorage and go
+  // out after the reload (connect, then push) if the same person signs in.
+  suspendStore();
   expiring ??= showGate({ invite: null, expired: true }).then(() => location.reload());
 }
 
@@ -88,4 +94,5 @@ setPlatform(webPlatform(onExpired));
 await import("./boot");
 // Already loaded by boot.ts (after setPlatform, which src/ui/store.ts needs at load).
 const { store } = await import("./ui/store");
+suspendStore = () => store.suspend();
 initWebSettings(store);
