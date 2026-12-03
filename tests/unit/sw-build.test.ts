@@ -1,8 +1,10 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { shellFiles, swConfig, swSource } from "../../dev/sw-build.mjs";
+import { webPlugin } from "../../dev/vite-web.mjs";
 
 let dir = "";
 const put = (rel: string, data: string) => {
@@ -59,5 +61,24 @@ describe("swSource", () => {
     const src = swSource(cfg, "X");
     expect(src.startsWith("self.__QZ_SW__=" + JSON.stringify(cfg))).toBe(true);
     expect(src.endsWith("X")).toBe(true);
+  });
+});
+
+describe("webPlugin sw.js hook", () => {
+  // Vite runs closeBundle also after a failed build (in a finally), when the output is already
+  // emptied: writing sw.js there would replace the build's own error with "index.html not found".
+  const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  type Hook = (this: unknown, ...args: unknown[]) => unknown;
+  const hooks = () => webPlugin(root) as unknown as Record<string, Hook | undefined>;
+
+  it("has no closeBundle hook, so a failed build keeps its own error", () => {
+    expect(hooks().closeBundle).toBeUndefined();
+  });
+
+  it("writeBundle refuses an output without index.html", async () => {
+    const p = hooks();
+    p.configResolved?.call({}, { root: dir, build: { outDir: "." } });
+    rmSync(join(dir, "index.html"));
+    await expect(Promise.resolve(p.writeBundle?.call({}))).rejects.toThrow(/index\.html not found/);
   });
 });

@@ -150,8 +150,9 @@ export function webPlugin(root) {
       this.emitFile({ type: "asset", fileName: "mappa.html", source: page });
       this.emitFile({ type: "asset", fileName: "_headers", source: headersFile(hash) });
     },
-    // After every file is written: sw.js lists the shell and content files of this build.
-    async closeBundle() {
+    // After every file is written (never after a failed build, unlike closeBundle, which would hide
+    // the real error): sw.js lists the shell and content files of this build.
+    async writeBundle() {
       if (!existsSync(join(outDir, "index.html"))) throw new Error(`vite-web: ${outDir}/index.html not found, cannot write sw.js`);
       writeFileSync(join(outDir, "sw.js"), swSource(swConfig(outDir), await buildSwCode(root)));
     },
