@@ -7,8 +7,7 @@ const HEADERS = [
   "  X-Content-Type-Options: nosniff",
   "  Referrer-Policy: no-referrer",
   "  Strict-Transport-Security: max-age=63072000; includeSubDomains",
-  "/",
-  "  Content-Security-Policy: default-src 'self'",
+  ...["/", "/mappa", "/privacy", "/termini", "/crediti"].flatMap((p) => [p, "  Content-Security-Policy: default-src 'self'"]),
   "/fonts/*",
   "  Access-Control-Allow-Origin: *",
   "",
@@ -28,7 +27,8 @@ function fakeFetch(tweak: (path: string, r: { status: number; headers: Record<st
   return (async (input: string | URL | Request) => {
     const path = String(input).slice(BASE.length);
     const r = { status: 200, headers: { ...COMMON } as Record<string, string>, body: "" };
-    if (path === "/") { r.headers["content-security-policy"] = "default-src 'self'"; r.body = INDEX; }
+    if (["/", "/mappa", "/privacy", "/termini", "/crediti"].includes(path)) r.headers["content-security-policy"] = "default-src 'self'";
+    if (path === "/") r.body = INDEX;
     else if (path === "/assets/app-1.css") r.body = CSS;
     else if (path.startsWith("/fonts/")) r.headers["access-control-allow-origin"] = "*";
     else if (path === "/api/health") { r.headers["cache-control"] = "no-store"; r.body = JSON.stringify({ ok: true, tables: 4 }); }
@@ -50,6 +50,18 @@ describe("checkDeploy", () => {
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain("/privacy");
     expect(problems[0]).toContain("Strict-Transport-Security");
+  });
+
+  it("a _headers without CSP is a problem", async () => {
+    const noCsp = HEADERS.replaceAll("  Content-Security-Policy: default-src 'self'\n", "");
+    const problems = await checkDeploy(BASE, noCsp, fakeFetch(), rawStatus());
+    expect(problems.some((p) => p.includes("/") && p.includes("Content-Security-Policy"))).toBe(true);
+  });
+
+  it("an empty _headers is a problem", async () => {
+    const problems = await checkDeploy(BASE, "", fakeFetch(), rawStatus());
+    expect(problems.some((p) => p.includes("/privacy") && p.includes("Strict-Transport-Security"))).toBe(true);
+    expect(problems.some((p) => p.includes("/privacy") && p.includes("X-Content-Type-Options"))).toBe(true);
   });
 
   it("a different header value is a problem", async () => {

@@ -18,6 +18,8 @@ const CONTENT_VARIANTS = [
   `/content/../content/${CONTENT_FILE}`,
 ];
 const RAW_VARIANTS = new Set([CONTENT_VARIANTS[3], CONTENT_VARIANTS[5]]);
+// Every static response needs these; HTML pages also need a CSP (assets and fonts have none by design).
+const CORE = ["Strict-Transport-Security", "X-Content-Type-Options"];
 const PAGES = ["/", "/mappa", "/privacy", "/termini", "/crediti"];
 
 /** Parses a Cloudflare `_headers` file into blocks: a path pattern and its [name, value] pairs. */
@@ -76,7 +78,12 @@ export async function checkDeploy(baseUrl, headersText, f = fetch, raw = rawRequ
     try {
       const res = await get(path);
       if (res.status !== 200) problems.push(`${path}: status ${res.status}, expected 200`);
-      checkHeaders(path, res, expectedFor(blocks, path));
+      const expected = expectedFor(blocks, path);
+      // Hard floor, independent of the _headers under test: an empty or stripped file must not pass.
+      for (const name of PAGES.includes(path) ? [...CORE, "Content-Security-Policy"] : CORE) {
+        if (!expected.some(([n]) => n.toLowerCase() === name.toLowerCase())) problems.push(`${path}: _headers does not promise ${name}`);
+      }
+      checkHeaders(path, res, expected);
       return res;
     } catch (e) {
       problems.push(`${path}: request failed (${e instanceof Error ? e.message : "error"})`);
@@ -97,10 +104,16 @@ export async function checkDeploy(baseUrl, headersText, f = fetch, raw = rawRequ
   const css = indexHtml.match(/\/assets\/[^"'\s]+\.css/)?.[0];
   let font;
   if (css) {
-    try { font = (await (await get(css)).text()).match(/\/fonts\/[^)"'\s]+/)?.[0]; } catch { /* reported below */ }
+    try {
+      const res = await get(css);
+      if (res.status !== 200) problems.push(`${css}: status ${res.status}, expected 200 (needed to find a font)`);
+      else font = (await res.text()).match(/\/fonts\/[^)"'\s]+/)?.[0];
+    } catch (e) {
+      problems.push(`${css}: request failed (${e instanceof Error ? e.message : "error"})`);
+    }
   }
   if (font) await staticCheck(font);
-  else problems.push("/: no /fonts/ file found through the linked CSS");
+  else if (!css || !problems.some((p) => p.startsWith(css))) problems.push("/: no /fonts/ file found through the linked CSS");
 
   // /api/health: healthy, and the security headers come from the Worker (not from _headers).
   try {
