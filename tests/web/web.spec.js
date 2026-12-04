@@ -306,3 +306,33 @@ test("the app bundle carries no course content", async () => {
     for (const js of assets) expect(js.includes(q), `${f}: first quiz text in the bundle`).toBe(false);
   }
 });
+
+test("legal pages are public, script-free and linked from the sign-in screen", async ({ page, baseURL }) => {
+  const PAGE_CSP = "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+  const errors = collectErrors(page);
+  const urls = [];
+  page.on("request", r => urls.push(r.url()));
+  const noSideScroll = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.goto("/");
+  await expect(page.locator("#gate")).toBeVisible();
+  const [res] = await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === "/privacy"),
+    page.locator("#gate").getByRole("link", { name: "Privacy" }).click(),
+  ]);
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.locator("h1")).toHaveText("Privacy");
+  expect(res.headers()["content-security-policy"]).toBe(PAGE_CSP);
+  await noSideScroll();
+  await page.getByRole("link", { name: "← Torna all'app" }).click();
+  await expect(page.locator("#gate")).toBeVisible();
+  for (const [path, title] of [["/termini", "Termini d'uso"], ["/crediti", "Crediti"]]) {
+    const r = await page.goto(path);
+    expect(r.status(), path).toBe(200);
+    expect(r.headers()["content-security-policy"], path).toBe(PAGE_CSP);
+    await expect(page.locator("h1")).toHaveText(title);
+    await noSideScroll();
+  }
+  expect(readFileSync(join(DIST, "robots.txt"), "utf8")).toBe("User-agent: *\nDisallow: /\n");
+  expect(urls.filter(u => /^https?:/.test(u) && new URL(u).origin !== new URL(baseURL).origin)).toEqual([]);
+  expect(real(errors)).toEqual([]);
+});

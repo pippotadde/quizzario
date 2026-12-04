@@ -7,6 +7,7 @@ import { join, resolve, sep } from "node:path";
 import { createServer } from "vite";
 import { buildContentJson } from "./content-json.mjs";
 import { contentDir } from "./content-dir.mjs";
+import { PAGE_CSP, PAGES, legalPages, pagesCss } from "./legal-pages.mjs";
 import { buildSwCode, swConfig, swSource } from "./sw-build.mjs";
 import { webFonts } from "./web-fonts.mjs";
 
@@ -72,6 +73,7 @@ export function headersFile(mappaScriptHash) {
     `  Content-Security-Policy: ${APP_CSP}`,
     "/mappa",
     `  Content-Security-Policy: default-src 'none'; script-src 'sha256-${mappaScriptHash}'; style-src 'unsafe-inline'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`,
+    ...PAGES.flatMap(p => ["/" + p.name, `  Content-Security-Policy: ${PAGE_CSP}`]),
     // The Mappa runs in a sandboxed iframe (opaque origin): its font requests are cross-origin.
     "/fonts/*",
     "  Access-Control-Allow-Origin: *",
@@ -101,6 +103,9 @@ export function webManifest() {
     ],
   };
 }
+
+/** robots.txt: the app is only for the class, so no search engine. */
+export const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
 
 /** PNG icons copied from src/web/icons to icons/ in the build. */
 const ICON_FILES = ["icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png"];
@@ -184,6 +189,9 @@ export function webPlugin(root) {
       for (const f of ICON_FILES) this.emitFile({ type: "asset", fileName: "icons/" + f, source: readFileSync(join(root, "src/web/icons", f)) });
       const { page, hash } = mappaPage(readFileSync(join(root, "src/mappa/mappa.html"), "utf8"), fonts.css);
       this.emitFile({ type: "asset", fileName: "mappa.html", source: page });
+      for (const p of legalPages(root)) this.emitFile({ type: "asset", fileName: p.file, source: p.html });
+      this.emitFile({ type: "asset", fileName: "pages.css", source: pagesCss(fonts.css) });
+      this.emitFile({ type: "asset", fileName: "robots.txt", source: ROBOTS_TXT });
       this.emitFile({ type: "asset", fileName: "_headers", source: headersFile(hash) });
     },
     // After every file is written (never after a failed build, unlike closeBundle, which would hide

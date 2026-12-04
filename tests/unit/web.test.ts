@@ -7,6 +7,7 @@ import { clearContentCache } from "../../src/web/content-cache";
 import { SUBJECTS } from "../../shared/subjects";
 import { logout } from "../../src/web/logout";
 import { headersFile } from "../../dev/vite-web.mjs";
+import { PAGE_CSP } from "../../dev/legal-pages.mjs";
 
 const reply = (status: number, body?: unknown) => (async () => new Response(body === undefined ? null : JSON.stringify(body), { status })) as unknown as typeof fetch;
 const mem = (init: Record<string, string> = {}): KV & { m: Map<string, string> } => {
@@ -194,6 +195,13 @@ describe("headersFile", () => {
 
   test("the Mappa CSP carries the script hash", () => {
     expect(headersFile("H")).toContain("script-src 'sha256-H'");
+  });
+
+  test.each(["/privacy", "/termini", "/crediti"])("%s gets the CSP of the pages", (path) => {
+    const lines = headersFile("H").split("\n");
+    const i = lines.indexOf(path);
+    expect(i).toBeGreaterThan(-1);
+    expect(lines[i + 1]).toBe("  Content-Security-Policy: " + PAGE_CSP);
   });
 });
 

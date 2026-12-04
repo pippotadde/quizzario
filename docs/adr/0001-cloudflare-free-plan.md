@@ -25,8 +25,9 @@ requirement, not a preference. This record lists the limits that matter and show
 | Static assets billing | requests to static assets are free and unlimited; requests that go through the Worker first (`run_worker_first`) count as Worker requests and get a 429 once the free request limit is exceeded | https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/ |
 | Rate Limiting binding | `period` must be 10 or 60 seconds; counters are local to each Cloudflare location and approximate; Wrangler 4.36.0 or later. The page says nothing about price or free-plan availability: to verify in 7.7 | https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/ |
 | Cron Triggers | 5 per account | https://developers.cloudflare.com/workers/platform/limits/ |
+| D1 Time Travel | backups (point-in-time restore) kept for 7 days on the free plan (30 days on the paid plan); the Privacy page states 7 days | https://developers.cloudflare.com/d1/reference/time-travel/ |
 
-All rows: checked 2026-12-03.
+All rows: checked 2026-12-03, except D1 Time Travel (added 2026-12-04 in phase 7.6, not re-read on the docs: to recheck in 7.9).
 
 ## Decision: how the brake stays under the limits
 

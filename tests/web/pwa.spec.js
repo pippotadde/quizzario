@@ -155,3 +155,12 @@ test("Mappa offline (check only)", async ({ page, context }) => {
   console.log(result);
   test.info().annotations.push({ type: "result", description: result });
 });
+
+test("legal pages open offline", async ({ page, context }) => {
+  await register(page);
+  await swReady(page);
+  await context.setOffline(true);
+  await page.goto("/crediti");
+  await expect(page.locator("h1")).toHaveText("Crediti");
+  await context.setOffline(false);
+});
