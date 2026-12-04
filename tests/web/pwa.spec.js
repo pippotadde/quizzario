@@ -7,9 +7,13 @@ test.use({ serviceWorkers: "allow" });
 
 const UNREACHABLE = "Server non raggiungibile per ora, i progressi restano salvati su questo dispositivo.";
 const LOAD_ERROR = "Non riesco a scaricare i contenuti. Controlla la connessione e riprova.";
-// Failed fetches while offline and the 401 of a signed-out start are logged by Chromium as console errors.
+// Chromium logs the 401 of a signed-out start, and failed fetches while offline, as console errors.
+const SIGNED_OUT = /Failed to load resource: the server responded with a status of 401/;
 const NETWORK = /Failed to load resource|net::ERR_|Failed to fetch|NetworkError|status of 401/i;
-const real = errors => errors.filter(e => !NETWORK.test(e));
+// Errors that are not expected: console errors matching SIGNED_OUT anywhere, or NETWORK in the offline
+// phase (entries from index `from` up to `to`); page errors always count.
+const real = (errors, from = errors.length, to = errors.length) =>
+  errors.filter((e, i) => !(e.startsWith("console: ") && (i >= from && i < to ? NETWORK : SIGNED_OUT).test(e)));
 
 // Waits until the service worker controls the page (reloading once it has activated), app running.
 async function swReady(page) {
@@ -52,7 +56,8 @@ test("offline, the app starts from the cache and keeps answers until the network
   const code = await register(page);
   const n1 = await answerOne(page);
   await swReady(page);
-  expect((await cacheKeys(page, "qz-content")).some(u => new URL(u).pathname.startsWith("/content/reti."))).toBe(true);
+  await expect.poll(async () => (await cacheKeys(page, "qz-content")).some(u => new URL(u).pathname.startsWith("/content/reti."))).toBe(true);
+  const offlineFrom = errors.length;
   await context.setOffline(true);
   await page.reload();
   await appReady(page);
@@ -62,35 +67,38 @@ test("offline, the app starts from the cache and keeps answers until the network
   const put = page.waitForResponse(r => r.url().includes("/api/progress/reti") && r.request().method() === "PUT" && r.ok(), { timeout: 60000 });
   await context.setOffline(false);
   await put;
+  const offlineTo = errors.length;
   const ctx = await browser.newContext({ baseURL: "http://localhost:8787", serviceWorkers: "block" });
   const other = await ctx.newPage();
   await login(other, code);
   for (const n of [n1, n2]) await expect.poll(() => other.evaluate(n => !!__qz.hist(n), n)).toBe(true);
   await ctx.close();
-  expect(real(errors)).toEqual([]);
+  expect(real(errors, offlineFrom, offlineTo)).toEqual([]);
 });
 
 test("logout empties the content cache and an offline start shows the network error", async ({ page, context }) => {
   const errors = collectErrors(page);
   await register(page);
   await swReady(page);
-  expect((await cacheKeys(page, "qz-content")).length).toBeGreaterThan(0);
+  await expect.poll(async () => (await cacheKeys(page, "qz-content")).length).toBeGreaterThan(0);
   const out = page.waitForResponse(r => new URL(r.url()).pathname === "/api/logout");
   await Promise.all([page.waitForEvent("load"), page.locator("#accOut").click()]);
   expect((await (await out).allHeaders())["clear-site-data"]).toBe('"cache"');
   await expect(page.locator("#gate")).toBeVisible();
   expect(await cacheKeys(page, "qz-content")).toEqual([]);
+  const offlineFrom = errors.length;
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByText(LOAD_ERROR)).toBeVisible();
   expect(await page.evaluate(() => window.__qz)).toBeUndefined();
-  expect(real(errors)).toEqual([]);
+  expect(real(errors, offlineFrom)).toEqual([]);
 });
 
 test("a subject never opened online cannot open offline: retry screen, no reload loop", async ({ page, context }) => {
   const errors = collectErrors(page);
   await register(page);
   await swReady(page);
+  const offlineFrom = errors.length;
   await context.setOffline(true);
   await page.evaluate(() => localStorage.setItem("quizApp.subject", "fisica2"));
   let loads = 0;
@@ -101,7 +109,37 @@ test("a subject never opened online cannot open offline: retry screen, no reload
   const settled = loads;
   await page.waitForTimeout(3000);
   expect(loads).toBe(settled);
-  expect(real(errors)).toEqual([]);
+  expect(real(errors, offlineFrom)).toEqual([]);
+});
+
+test("a /api/me that hangs does not block the owner: the app starts offline after the timeout", async ({ page, context }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  await swReady(page);
+  await expect.poll(async () => (await cacheKeys(page, "qz-content")).length).toBeGreaterThan(0);
+  const slowFrom = errors.length;
+  // Held well past the 4 s limit; the app aborts it, then the route is released at the end.
+  await context.route("**/api/me", async route => {
+    await new Promise(r => setTimeout(r, 30000));
+    await route.continue().catch(() => {});
+  });
+  // When the app asked for /api/me (page clock): the limit is measured from there, not from the reload.
+  await page.addInitScript(() => {
+    const f = window.fetch;
+    window.fetch = (...a) => {
+      if (String(a[0]) === "/api/me") window.__meAt ??= performance.now();
+      return f(...a);
+    };
+  });
+  await page.reload();
+  await page.waitForFunction(() => !!window.__qz, null, { timeout: 10000 });
+  const elapsed = await page.evaluate(() => performance.now() - window.__meAt);
+  await expect(page.locator("#home")).toBeVisible();
+  expect(elapsed).toBeGreaterThanOrEqual(3900);
+  expect(elapsed).toBeLessThan(5500);
+  await expect(page.locator("#gate")).toBeHidden();
+  await context.unrouteAll({ behavior: "ignoreErrors" });
+  expect(real(errors, slowFrom)).toEqual([]);
 });
 
 // Check only: no code changes whatever the result. Reported through test.info() and the console.
