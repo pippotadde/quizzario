@@ -28,11 +28,16 @@ const PUBLIC_DOCS: string[] = [
   ...markdownUnder(".github"),
 ];
 // Private docs exist only when the content submodule is checked out and the run is not in sample mode.
-const PRIVATE_DOCS: string[] = IS_SAMPLE ? [] : ["content/README.md", "content/GUIDA.md", "content/CONTRIBUIRE.md"].filter(f => existsSync(join(root, f)));
+const PRIVATE_DOCS: string[] = IS_SAMPLE ? [] : ["content/README.md", "content/GUIDA.md", "content/CONTRIBUIRE.md", "content/.github/pull_request_template.md"].filter(f => existsSync(join(root, f)));
+// GitHub issue forms (YAML) are public text too: scanned for personal data and pronouns, not for links.
+const PUBLIC_FORMS: string[] = existsSync(join(root, ".github/ISSUE_TEMPLATE"))
+  ? readdirSync(join(root, ".github/ISSUE_TEMPLATE")).filter(n => n.endsWith(".yml")).sort().map(n => `.github/ISSUE_TEMPLATE/${n}`)
+  : [];
 const ALL_DOCS = [...PUBLIC_DOCS, ...PRIVATE_DOCS];
 
 const REPO_PREFIXES = ["src/", "shared/", "worker/", "dev/", "tests/", "docs/", "content-sample/", ".github/"];
 const CONTENT_PREFIXES = ["reti/", "fisica2/", "notes/"];
+const REPO_URL = /^https:\/\/github\.com\/pippotadde\/quizzario\/(?:blob|tree)\/main\/([^\s#?]*)/;
 const PLACEHOLDER_EMAIL = "[email da inserire]";
 
 /**
@@ -97,6 +102,21 @@ describe("docs", () => {
         else if (!existsSync(abs)) problems.push(`${doc}: broken link ${raw}`);
       }
 
+      for (const m of prose.matchAll(/<img\b[^>]*?\ssrc="([^"]+)"/gi)) {
+        const raw = m[1];
+        if (/^[a-z][a-z0-9+.-]*:/i.test(raw) || raw.startsWith("//")) continue;
+        const abs = raw.startsWith("/") ? join(root, raw) : resolve(docDir, raw);
+        if (!existsSync(abs.split("#")[0].split("?")[0])) problems.push(`${doc}: broken image ${raw}`);
+      }
+
+      // Private docs point at the public repository with absolute links: the path must exist here.
+      if (!pub) {
+        for (const m of prose.matchAll(/\]\((https:\/\/github\.com\/[^)\s]+)\)/g)) {
+          const g = REPO_URL.exec(m[1]);
+          if (g && g[1] !== "" && !existsSync(join(root, g[1]))) problems.push(`${doc}: broken link to the public repository ${m[1]}`);
+        }
+      }
+
       for (const m of prose.matchAll(/`([^`\n]+)`/g)) {
         const span = m[1].trim().replace(/:\d+(-\d+)?$/, "");
         if (/\s/.test(span) || isPattern(span)) continue;
@@ -113,14 +133,24 @@ describe("docs", () => {
 
   test("public docs contain no personal data", () => {
     const problems: string[] = [];
-    for (const doc of ALL_DOCS) {
+    for (const doc of [...ALL_DOCS, ...PUBLIC_FORMS]) {
       const text = read(doc);
       if (text.includes(PLACEHOLDER_EMAIL)) console.warn(`${doc}: contact email is still the placeholder ${PLACEHOLDER_EMAIL} (must be replaced before 7.10)`);
-      if (!isPublic(doc)) continue;
+      if (!isPublic(doc) && !PUBLIC_FORMS.includes(doc)) continue;
       for (const m of text.matchAll(/[\w.+-]+@([\w-]+(?:\.[\w-]+)+)/g)) {
         if (m[1] !== "users.noreply.github.com" && m[1] !== "example.com") problems.push(`${doc}: email ${m[0]}`);
       }
       for (const bad of ["/root/", "/mnt/", "C:\\"]) if (text.includes(bad)) problems.push(`${doc}: local path ${bad}`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test("public docs name the owner without a gendered pronoun and never claim permission", () => {
+    const problems: string[] = [];
+    for (const doc of [...PUBLIC_DOCS, ...PUBLIC_FORMS]) {
+      const text = read(doc);
+      for (const m of text.matchAll(/\b(he|his|him|she|her)\b/gi)) problems.push(`${doc}: pronoun "${m[0]}"`);
+      for (const m of text.matchAll(/with permission|con il permesso/gi)) problems.push(`${doc}: "${m[0]}"`);
     }
     expect(problems).toEqual([]);
   });
