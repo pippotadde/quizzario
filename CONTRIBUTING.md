@@ -59,7 +59,7 @@ Clauses are cited as Art. N.M: Art. 2.1 is the first clause of Art. 2.
 
 ## Art. 9 — Things that must not change
 
-1. The single-file claude.ai build, `dist/claude/index.html`, must keep working. `npm test` builds it and runs its end-to-end tests. Nothing may break the owner's existing claude.ai copy.
+1. The single-file claude.ai build, `dist/claude/index.html`, must keep working. `npm test` builds it, and its end-to-end suite (run on the sample build if you have no private content) must pass. Nothing may break the owner's existing claude.ai copy.
 2. The Computer Networks (Reti) part is finished. Do not change `src/mappa/mappa.html`, the scenes in `src/ui/scenes/` or `src/content/reti.ts`.
 3. The format of saved progress (`shared/state.ts`) does not change without a migration in `migrate()` that reads every older copy, and a test for it in `tests/unit/state.test.ts`.
 
