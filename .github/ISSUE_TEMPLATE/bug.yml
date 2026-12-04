@@ -1,0 +1,63 @@
+name: Bug report
+description: Something in the app does not work as it should.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not include real course content (questions, chapters, exercises):
+        screenshots must show the sample content only, otherwise describe the screen in words.
+        Security problems go to the security policy, not here.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What went wrong, in a few sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The steps that lead to the problem.
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: dropdown
+    id: version
+    attributes:
+      label: Which version of the app
+      options:
+        - Web app (browser or installed)
+        - Single-file build (claude.ai artifact)
+        - Local build (npm run serve or wrangler dev)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: e.g. Android 15, Chrome 140; Windows 11, Firefox 145
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. Sample content only, never real course content.
+  - type: checkboxes
+    id: no-content
+    attributes:
+      label: Course content
+      options:
+        - label: This report contains no real course content.
+          required: true

@@ -1,0 +1,37 @@
+name: Improvement
+description: Propose a new feature or a better way to do something (code, speed, graphics, ease of use).
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read CONTRIBUTING.md first. For a large change, wait for an ok here before you write code.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem for the user
+      description: What is hard, slow or missing today, and for whom.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you would change, and how it solves the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve it, and why you prefer this one.
+  - type: dropdown
+    id: implement
+    attributes:
+      label: Would you implement it?
+      options:
+        - Yes, I would open the pull request
+        - Maybe, with some help
+        - No, it is only a suggestion
+    validations:
+      required: true

@@ -71,8 +71,11 @@ The browser and the Worker share the merge code in `shared/`. The details are in
 ## Run it locally
 
 You need Node.js 22. Without access to the private content, everything runs on the sample in `content-sample/`.
+A plain clone skips the private `content` submodule; you do not need it.
 
 ```sh
+git clone https://github.com/pippotadde/quizzario.git
+cd quizzario
 npm ci
 npm ci --prefix worker
 npx playwright install chromium
@@ -92,6 +95,10 @@ It builds the single-file version and serves it at `http://127.0.0.1:5173`, with
 If the private `content/` is checked out, `QZ_CONTENT=sample` forces the sample content, for example `QZ_CONTENT=sample npm run serve`.
 
 Deployment and operations: docs/runbook.md, added in phase 7.7.
+
+## Contributing
+
+Improvements to the code, speed, graphics and ease of use are welcome: read the [contributing rules](CONTRIBUTING.md) first.
 
 ## Project layout
 
@@ -118,9 +125,9 @@ This repository has the code and an original sample in its place (see [content-s
 - [Architecture overview](docs/architecture.md)
 - [Architecture decision records](docs/adr/README.md), for example [ADR 0001: Cloudflare free plan limits and the daily brake](docs/adr/0001-cloudflare-free-plan.md)
 - [The sample content](content-sample/README.md)
+- [Contributing rules](CONTRIBUTING.md)
 - [Security policy](SECURITY.md) and the [threat model](docs/security/threat-model.md)
 - [License](LICENSE)
-<!-- docs links: CONTRIBUTING added by a later task -->
 
 ## Credits
 
