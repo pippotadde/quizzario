@@ -80,6 +80,8 @@ Only `/api/*` and `/content/*` reach the Worker (`run_worker_first` in `worker/w
 Every other path is a static file, served by Cloudflare without running the Worker.
 Unknown paths get a plain 404 from the static assets.
 
+The threats against these parts and their countermeasures are in the [threat model](security/threat-model.md).
+
 ## Saving an answer
 
 The browser keeps the state in memory and in `localStorage` (key `quizWeb.<subject>.v1`), so the app works without a network.
@@ -235,7 +237,7 @@ See [ADR 0005](adr/0005-content-behind-login-and-private-repo.md).
 | `tests/unit/` | Vitest unit tests |
 | `tests/smoke/`, `tests/web/`, `tests/*.spec.js` | Playwright suites (see below) |
 | `content-sample/` | Original sample content |
-| `docs/` | This document, the decision records (`docs/adr/`) and the README screenshots (`docs/images/`) |
+| `docs/` | This document, the decision records (`docs/adr/`), the threat model (`docs/security/`) and the README screenshots (`docs/images/`) |
 | `.github/` | Public CI workflow (`.github/workflows/ci.yml`) and Dependabot |
 
 ## Tests

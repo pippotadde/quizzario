@@ -104,7 +104,7 @@ Deployment and operations: docs/runbook.md, added in phase 7.7.
 | `tests/` | Unit tests (`tests/unit/`) and Playwright suites: full, smoke (`tests/smoke/`) and web (`tests/web/`) |
 | `content-sample/` | Original sample content, so the public repository builds and tests on its own |
 | `content` | The real course content: a private git submodule, not available here |
-| `docs/` | Decision records (`docs/adr/`) and screenshots (`docs/images/`) |
+| `docs/` | Architecture, decision records (`docs/adr/`), threat model (`docs/security/`) and screenshots (`docs/images/`) |
 | `.github/` | CI workflow and Dependabot |
 
 ## Why the course content is not here
@@ -118,8 +118,9 @@ This repository has the code and an original sample in its place (see [content-s
 - [Architecture overview](docs/architecture.md)
 - [Architecture decision records](docs/adr/README.md), for example [ADR 0001: Cloudflare free plan limits and the daily brake](docs/adr/0001-cloudflare-free-plan.md)
 - [The sample content](content-sample/README.md)
+- [Security policy](SECURITY.md) and the [threat model](docs/security/threat-model.md)
 - [License](LICENSE)
-<!-- docs links: CONTRIBUTING, SECURITY, threat model added by later tasks -->
+<!-- docs links: CONTRIBUTING added by a later task -->
 
 ## Credits
 
