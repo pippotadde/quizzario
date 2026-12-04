@@ -66,7 +66,7 @@ flowchart LR
   Worker --> D1
 ```
 
-The browser and the Worker share the merge code in `shared/`. A detailed description will be in docs/architecture.md.
+The browser and the Worker share the merge code in `shared/`. The details are in [docs/architecture.md](docs/architecture.md).
 
 ## Run it locally
 
@@ -115,10 +115,11 @@ This repository has the code and an original sample in its place (see [content-s
 
 ## Documentation
 
-- [ADR 0001: Cloudflare free plan limits and the daily brake](docs/adr/0001-cloudflare-free-plan.md)
+- [Architecture overview](docs/architecture.md)
+- [Architecture decision records](docs/adr/README.md), for example [ADR 0001: Cloudflare free plan limits and the daily brake](docs/adr/0001-cloudflare-free-plan.md)
 - [The sample content](content-sample/README.md)
 - [License](LICENSE)
-<!-- docs links: CONTRIBUTING, SECURITY, architecture, threat model added by later tasks -->
+<!-- docs links: CONTRIBUTING, SECURITY, threat model added by later tasks -->
 
 ## Credits
 
