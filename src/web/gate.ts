@@ -28,13 +28,15 @@ export async function copyCode(code: string, el: HTMLElement): Promise<void> {
   }
 }
 
-export function downloadCode(code: string): void {
-  const url = URL.createObjectURL(new Blob([code + "\n"], { type: "text/plain" }));
+export function downloadFile(name: string, text: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement("a");
-  a.href = url; a.download = CODE_FILE;
+  a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export function downloadCode(code: string): void { downloadFile(CODE_FILE, code + "\n", "text/plain"); }
 
 function screen(id: string, inner: string): HTMLElement {
   document.getElementById(id)?.remove();
@@ -45,7 +47,7 @@ function screen(id: string, inner: string): HTMLElement {
   return sec;
 }
 
-const LINKS = `<p class="gate-links"><a href="/privacy">Privacy</a> · <a href="/termini">Termini</a> · <a href="/crediti">Crediti</a></p>`;
+export const LEGAL_LINKS = `<p class="gate-links"><a href="/privacy">Privacy</a> · <a href="/termini">Termini</a> · <a href="/crediti">Crediti</a></p>`;
 
 /** Shows the sign-in screen; resolves with the personal code when there is a session (login, or
  *  registration with the invite). The caller saves the code (saveCode) after checkOwner. */
@@ -62,7 +64,7 @@ export function showGate(o: { invite: string | null; expired?: boolean }): Promi
       <p class="gate-err" id="gateErr" role="alert"></p>
     </form>` +
     (o.invite ? `<div class="gate-invite"><p>Hai un invito?</p><button class="btn" type="button" id="gateReg">Registrati</button></div>` : "") +
-    LINKS);
+    LEGAL_LINKS);
   sec.setAttribute("aria-labelledby", "gateT");
   // Over the running app: the keyboard must not reach the controls under it (a reload follows).
   if (o.expired) for (const el of document.body.children) if (el !== sec) (el as HTMLElement).inert = true;
@@ -109,7 +111,7 @@ function showNewCode(sec: HTMLElement, code: string, done: () => void): void {
       <button class="btn" type="button" id="gateCopy">Copia</button>
       <button class="btn" type="button" id="gateDl">Scarica come file</button>
     </div>
-    <button class="btn primary gate-go" type="button" id="gateGo">Ho salvato il codice, continua</button>` + LINKS;
+    <button class="btn primary gate-go" type="button" id="gateGo">Ho salvato il codice, continua</button>` + LEGAL_LINKS;
   const q = (id: string) => sec.querySelector<HTMLElement>("#" + id)!;
   q("gateCopy").onclick = () => { void copyCode(code, q("gateNew")); };
   q("gateDl").onclick = () => downloadCode(code);

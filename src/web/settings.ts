@@ -1,8 +1,9 @@
 // Account panel in Oggi (web build only): the personal code and logout.
-import { ERROR_TEXT, logoutRequest, putProgress } from "./api";
+import { ERROR_TEXT, deleteRequest, exportRequest, logoutRequest, putProgress } from "./api";
+import { DELETE_WORD, deleteAccount, exportAccount } from "./account";
 import { logout } from "./logout";
 import { clearContentCache } from "./content-cache";
-import { copyCode, downloadCode, storedCode } from "./gate";
+import { LEGAL_LINKS, copyCode, downloadCode, downloadFile, storedCode } from "./gate";
 import { $, esc, toast } from "../ui/dom";
 import type { Store } from "../store/store";
 
@@ -26,7 +27,19 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
         <div style="font-size:14.5px">Alcuni progressi non sono ancora arrivati al server: se esci adesso, su questo dispositivo si perdono. Esci lo stesso?</div>
         <div class="row" style="margin-top:10px"><button class="btn" id="logoutYes" type="button" style="border-color:var(--ko);color:var(--ko)">Esci lo stesso</button><button class="btn" id="logoutNo" type="button">Annulla</button></div>
       </div>
-    </div>`);
+      <p class="note acc-note">Se non entri per 3 mesi, l'account e i progressi vengono cancellati.</p>
+      <div class="row">
+        <button class="btn" type="button" id="accExport">Scarica i miei dati</button>
+        <button class="btn" type="button" id="accDel" style="border-color:var(--ko);color:var(--ko)">Cancella account</button>
+      </div>
+      <div id="delConfirm" hidden class="panel" style="margin-top:10px">
+        <div style="font-size:14.5px">Cancelli l'account e tutti i progressi, su tutti i dispositivi. Non si può annullare.</div>
+        <label for="delWord" style="display:block;margin-top:10px;font-size:14px">Per confermare scrivi ${DELETE_WORD}</label>
+        <input id="delWord" class="mono" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <div class="row" style="margin-top:10px"><button class="btn" id="delYes" type="button" disabled style="border-color:var(--ko);color:var(--ko)">Cancella per sempre</button><button class="btn" id="delNo" type="button">Annulla</button></div>
+      </div>
+    </div>
+    ${LEGAL_LINKS}`);
   if (code) {
     $("accCopy").onclick = () => { void copyCode(code, $("accCode")); };
     $("accDl").onclick = () => downloadCode(code);
@@ -56,5 +69,46 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
     store.resume();
     out.disabled = false;
     if (r !== "cancelled") toast(ERROR_TEXT[r]);
+  };
+  const exp = $<HTMLButtonElement>("accExport");
+  exp.onclick = async () => {
+    exp.disabled = true;
+    try {
+      const r = await exportAccount({
+        storage: safeStorage(), putProgress: (s, d) => putProgress(s, d), exportRequest: () => exportRequest(),
+        save: json => downloadFile("quizzario-export.json", json, "application/json"),
+      });
+      toast(!r.ok ? ERROR_TEXT[r.error]
+        : r.complete ? "Dati scaricati" : "Dati scaricati. Alcune risposte recenti non sono ancora sul server e nel file mancano.");
+    } catch (e) {
+      toast(ERROR_TEXT.server); // unexpected: keep the app usable
+    }
+    exp.disabled = false;
+  };
+
+  const del = $<HTMLButtonElement>("accDel");
+  const word = $<HTMLInputElement>("delWord");
+  const yes = $<HTMLButtonElement>("delYes");
+  const no = $<HTMLButtonElement>("delNo");
+  const sync = () => { yes.disabled = word.value.trim().toUpperCase() !== DELETE_WORD; };
+  word.oninput = sync;
+  del.onclick = () => { $("delConfirm").hidden = false; word.focus(); };
+  no.onclick = () => { word.value = ""; sync(); $("delConfirm").hidden = true; };
+  yes.onclick = async () => {
+    if (word.value.trim().toUpperCase() !== DELETE_WORD) return;
+    yes.disabled = no.disabled = del.disabled = true;
+    // Before the keys are removed: a push answering late must not write the progress back.
+    store.suspend();
+    let r: Awaited<ReturnType<typeof deleteAccount>>;
+    try {
+      r = await deleteAccount({ storage: safeStorage(), deleteRequest: () => deleteRequest(), clearCache: () => clearContentCache() });
+    } catch (e) {
+      r = "server"; // unexpected: keep the app usable
+    }
+    if (r === "done") { location.replace("/"); return; }
+    store.resume();
+    del.disabled = no.disabled = false;
+    sync();
+    toast(ERROR_TEXT[r]);
   };
 }

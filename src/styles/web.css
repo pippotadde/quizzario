@@ -20,3 +20,6 @@
 
 .account .acc-code { font-size: 17px; font-weight: 600; margin: 6px 0 12px; word-break: break-all; user-select: all; }
 .account .acc-none { margin: 6px 0 12px; }
+.account .acc-note { margin: 14px 0 8px; }
+.account #delWord { display: block; width: 100%; margin-top: 6px; font-size: 17px; padding: 11px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: inherit; min-height: 44px; box-sizing: border-box; }
+.account .btn:disabled { opacity: .5; }

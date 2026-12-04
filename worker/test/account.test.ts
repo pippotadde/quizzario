@@ -83,6 +83,7 @@ describe("DELETE /api/me", () => {
     const res = await del(cookie, JSON.stringify({ confirm: "CANCELLA" }));
     expect(res.status).toBe(204);
     expect(res.headers.get("Set-Cookie")).toMatch(/Max-Age=0/);
+    expect(res.headers.get("Clear-Site-Data")).toBe('"cache"');
 
     const count = async (t: string) => (await env.DB.prepare(`SELECT count(*) AS n FROM ${t}`).first<{ n: number }>())!.n;
     expect(await count("users")).toBe(1);

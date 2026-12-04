@@ -115,6 +115,45 @@ test("logout clears local progress and the code", async ({ page }) => {
   expect(real(errors)).toEqual([]);
 });
 
+test("export downloads the account data", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  await answerOne(page);
+  await page.reload(); // back to Oggi, where the Account panel is
+  await appReady(page);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Scarica i miei dati" }).click()]);
+  expect(download.suggestedFilename()).toBe("quizzario-export.json");
+  const data = JSON.parse(readFileSync(await download.path(), "utf8"));
+  expect(data.app).toBe("quizzario");
+  expect(typeof data.user.createdAt).toBe("number");
+  expect(data.progress.reti).toBeTruthy();
+  await expect(page.locator(".toast", { hasText: "Dati scaricati" })).toBeVisible();
+  expect(real(errors)).toEqual([]);
+});
+
+test("account deletion needs CANCELLA and removes the account everywhere", async ({ page }) => {
+  const errors = collectErrors(page);
+  const code = await register(page);
+  await answerOne(page);
+  await page.reload(); // back to Oggi, where the Account panel is
+  await appReady(page);
+  await page.getByRole("button", { name: "Cancella account" }).click();
+  const yes = page.getByRole("button", { name: "Cancella per sempre" });
+  await expect(page.locator("#delWord")).toBeFocused();
+  await page.locator("#delWord").fill("ciao");
+  await expect(yes).toBeDisabled();
+  await page.locator("#delWord").fill("cancella");
+  await expect(yes).toBeEnabled();
+  await Promise.all([page.waitForEvent("load"), yes.click()]);
+  await expect(page.locator("#gate")).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("quizWeb.")))).toEqual([]);
+  expect(await page.evaluate(() => caches.keys())).not.toContain("qz-content");
+  await page.locator("#gateCode").fill(code);
+  await page.locator("#gateIn").click();
+  await expect(page.locator("#gateErr")).toHaveText(INVALID_CODE);
+  expect(real(errors).filter(e => !/status of 401/.test(e))).toEqual([]);
+});
+
 test("an expired session keeps local answers and asks to sign in again", async ({ page, browser }) => {
   const errors = collectErrors(page);
   const code = await register(page);

@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { login, logoutRequest, me, putProgress, register, ERROR_TEXT } from "../../src/web/api";
+import { deleteRequest, exportRequest, login, logoutRequest, me, putProgress, register, ERROR_TEXT } from "../../src/web/api";
 import { takeInvite } from "../../src/web/invite";
 import { checkOwner, meLimit, offlineOwner, WEB_KEYS, type KV } from "../../src/web/owner";
 import { NAV_TIMEOUT_MS } from "../../src/sw/policy";
 import { clearContentCache } from "../../src/web/content-cache";
 import { SUBJECTS } from "../../shared/subjects";
 import { logout } from "../../src/web/logout";
+import { deleteAccount, exportAccount, pushLocal } from "../../src/web/account";
 import { headersFile } from "../../dev/vite-web.mjs";
 import { PAGE_CSP } from "../../dev/legal-pages.mjs";
 
@@ -252,5 +253,88 @@ describe("clearContentCache", () => {
   });
   test("resolves with no argument and no global caches", async () => {
     await expect(clearContentCache()).resolves.toBeUndefined();
+  });
+});
+
+describe("account export and deletion", () => {
+  const okNull = { ok: true, value: null } as const;
+  test("exportRequest returns the body as text", async () => {
+    const f = vi.fn(async () => new Response('{"app":"quizzario"}', { status: 200 }));
+    expect(await exportRequest(f as unknown as typeof fetch)).toEqual({ ok: true, value: '{"app":"quizzario"}' });
+    expect((f.mock.calls[0] as unknown as [string])[0]).toBe("/api/export");
+    expect((await exportRequest(reply(401, { error: "no_session" }))).ok).toBe(false);
+    const down = (async () => { throw new TypeError("offline"); }) as unknown as typeof fetch;
+    expect(await exportRequest(down)).toEqual({ ok: false, error: "network" });
+  });
+  test("deleteRequest sends the confirm word as JSON", async () => {
+    const f = vi.fn(reply(204));
+    expect(await deleteRequest(f as unknown as typeof fetch)).toEqual({ ok: true, value: null });
+    const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("/api/me");
+    expect(init.method).toBe("DELETE");
+    expect(new Headers(init.headers).get("Content-Type")).toBe("application/json");
+    expect(init.body).toBe('{"confirm":"CANCELLA"}');
+    expect(await deleteRequest(reply(400, { error: "confirm_required" }))).toEqual({ ok: false, error: "server" });
+  });
+
+  test("pushLocal with nothing stored is true and calls nothing", async () => {
+    const put = vi.fn(async () => true);
+    expect(await pushLocal(mem(), put)).toBe(true);
+    expect(await pushLocal(null, put)).toBe(true);
+    expect(put).not.toHaveBeenCalled();
+  });
+  test("pushLocal is false when a subject fails or is unreadable", async () => {
+    expect(await pushLocal(mem({ "quizWeb.reti.v1": "{}" }), async () => false)).toBe(false);
+    const put = vi.fn(async () => true);
+    expect(await pushLocal(mem({ "quizWeb.reti.v1": "not json" }), put)).toBe(false);
+    expect(await pushLocal(mem({ "quizWeb.reti.v1": "{}" }), async () => { throw new Error("x"); })).toBe(false);
+  });
+
+  test("exportAccount with an unsent subject saves the file and says it is incomplete", async () => {
+    const save = vi.fn();
+    const r = await exportAccount({ storage: mem({ "quizWeb.reti.v1": "{}" }), putProgress: async () => false, exportRequest: async () => ({ ok: true, value: "TEXT" }), save });
+    expect(r).toEqual({ ok: true, complete: false });
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(save).toHaveBeenCalledWith("TEXT");
+  });
+  test("exportAccount with everything sent is complete", async () => {
+    const save = vi.fn();
+    const r = await exportAccount({ storage: mem({ "quizWeb.reti.v1": "{}" }), putProgress: async () => true, exportRequest: async () => ({ ok: true, value: "T" }), save });
+    expect(r).toEqual({ ok: true, complete: true });
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+  test("exportAccount failure saves nothing", async () => {
+    const save = vi.fn();
+    const r = await exportAccount({ storage: mem(), putProgress: async () => true, exportRequest: async () => ({ ok: false, error: "network" }), save });
+    expect(r).toEqual({ ok: false, error: "network" });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  test("deleteAccount done removes the keys, then clears the cache", async () => {
+    const init: Record<string, string> = { "quizWeb.owner": "1" };
+    for (const k of WEB_KEYS) init[k] = "x";
+    const s = mem(init);
+    const order: string[] = [];
+    const r = await deleteAccount({ storage: s, deleteRequest: async () => okNull, clearCache: async () => { order.push("cache:" + s.m.size); } });
+    expect(r).toBe("done");
+    expect(s.m.size).toBe(0);
+    expect(order).toEqual(["cache:0"]);
+  });
+  test("deleteAccount failure keeps local data", async () => {
+    for (const error of ["network", "server"] as const) {
+      const s = mem({ "quizWeb.owner": "1", "quizWeb.reti.v1": "{}" });
+      const clearCache = vi.fn(async () => {});
+      expect(await deleteAccount({ storage: s, deleteRequest: async () => ({ ok: false, error }), clearCache })).toBe(error);
+      expect(s.m.size).toBe(2);
+      expect(clearCache).not.toHaveBeenCalled();
+    }
+  });
+  test("a rejecting clearCache still gives done", async () => {
+    expect(await deleteAccount({ storage: mem(), deleteRequest: async () => okNull, clearCache: async () => { throw new Error("x"); } })).toBe("done");
+  });
+  test("deleteAccount with null storage gives done", async () => {
+    const clearCache = vi.fn(async () => {});
+    expect(await deleteAccount({ storage: null, deleteRequest: async () => okNull, clearCache })).toBe("done");
+    expect(clearCache).toHaveBeenCalledTimes(1);
   });
 });

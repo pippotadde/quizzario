@@ -36,5 +36,6 @@ account.delete("/me", async (c) => {
   // Sessions and progress go with the user (ON DELETE CASCADE).
   await c.env.DB.prepare("DELETE FROM users WHERE id = ?1").bind(c.var.userId).run();
   clearSessionCookie(c);
+  c.header("Clear-Site-Data", '"cache"');
   return c.body(null, 204);
 });

@@ -80,3 +80,20 @@ export async function putProgress(subject: SubjectId, data: unknown, f: typeof f
   const r = await call(f, "/api/progress/" + subject, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify({ data }) });
   return r !== "network" && r.status >= 200 && r.status < 300;
 }
+
+export async function exportRequest(f: typeof fetch = defaultFetch): Promise<ApiResult<string>> {
+  let res: Response;
+  try { res = await f("/api/export"); } catch { return { ok: false, error: "network" }; }
+  if (res.status === 200) {
+    try { return { ok: true, value: await res.text() }; } catch { return { ok: false, error: "network" }; }
+  }
+  let body: unknown = null;
+  try { body = await res.json(); } catch { /* empty or non-JSON body */ }
+  return { ok: false, error: errorOf({ status: res.status, body }) };
+}
+
+export async function deleteRequest(f: typeof fetch = defaultFetch): Promise<ApiResult<null>> {
+  const r = await call(f, "/api/me", { method: "DELETE", headers: JSON_HEADERS, body: JSON.stringify({ confirm: "CANCELLA" }) });
+  if (r === "network") return { ok: false, error: "network" };
+  return r.status === 204 ? { ok: true, value: null } : { ok: false, error: errorOf(r) };
+}
