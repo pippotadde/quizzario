@@ -170,7 +170,7 @@ Facts, with their source:
 | Users | at most 300 (`MAX_USERS`) | `worker/wrangler.jsonc` |
 | Inactive accounts | deleted after 90 days without use (`INACTIVE_MS`) | `worker/src/cron.ts` |
 | Rate limits | login: 5 per minute per code tried, 300 per minute per IP; register: 60 per minute per IP | `worker/wrangler.jsonc` |
-| Daily brake | 50,000 requests per UTC day (`DAILY_LIMIT`) | `worker/wrangler.jsonc`, `worker/src/lib/brake.ts` |
+| Daily brake | 27,000 requests per UTC day in production, 3,000 in staging (`DAILY_LIMIT`) | `worker/wrangler.jsonc`, `worker/src/lib/brake.ts` |
 | Request body | at most 512 KB, before and after gzip | `worker/src/lib/body.ts` |
 
 The browser keeps one marker of who owns the local data (`quizWeb.owner`, the account's creation time, in `src/web/owner.ts`).

@@ -15,7 +15,7 @@ Clauses are cited as Art. N.M: Art. 2.1 is the first clause of Art. 2.
 ## Art. 2 — How to report
 
 1. Use GitHub's private vulnerability reporting: open the **Security** tab of this repository and choose **Report a vulnerability**.
-2. If you cannot use GitHub, write to the contact email: [email da inserire].
+2. If you cannot use GitHub, write to the contact email: filippo.taddei.dev@gmail.com.
 3. Never report a vulnerability in a public issue, pull request or discussion, and do not publish it before it is fixed.
 
 ## Art. 3 — What to include

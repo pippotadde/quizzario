@@ -3,7 +3,7 @@ import { createMiddleware } from "hono/factory";
 import type { AppEnv } from "../env";
 
 const DAY_MS = 86_400_000;
-const DEFAULT_LIMIT = 50_000;
+const DEFAULT_LIMIT = 27_000;
 
 /** DAILY_LIMIT, or the default when it is not a finite positive number (never disables the brake). */
 const limitOf = (raw: string | undefined): number => {

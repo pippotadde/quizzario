@@ -1,11 +1,11 @@
 {
-  "name": "quizzario-reti-worker",
+  "name": "quizzario-worker",
   "private": true,
   "description": "Cloudflare Worker for the Quizzario Reti web app: static files and /api",
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "migrate:local": "wrangler d1 migrations apply quizzario-reti --local",
+    "migrate:local": "wrangler d1 migrations apply quizzario --local",
     "typecheck": "tsc -p .",
     "test": "vitest run"
   },

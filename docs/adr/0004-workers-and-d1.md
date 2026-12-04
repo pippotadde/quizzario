@@ -32,7 +32,7 @@ The front end is TypeScript, and the merge of progress must run in the browser a
 - The free plan allows 10 ms of CPU per request. The routes are kept small: one or two D1 statements and a hash.
 - The Worker is tested inside the real Workers runtime with a local D1 (`@cloudflare/vitest-plugin`), and the web app end to end on `wrangler dev`.
 - The app is tied to Cloudflare. The parts that would move with it are small: the routes use the standard `Request`, `Response` and Web Crypto APIs; the Cloudflare-specific parts are D1, the rate limiters, the assets binding and the cron.
-- Deployment is phase 7.7; the plan is two environments, staging and production, each with its own Worker and D1 database. In `worker/wrangler.jsonc` the D1 id is still a placeholder; local development does not need it.
+- Deployment is phase 7.7; the plan is two environments, staging and production, each with its own Worker and D1 database. In `worker/wrangler.jsonc` the D1 ids are still placeholders (`00000000-0000-0000-0000-000000000000`) until the real databases are created; local development does not need them.
 
 ## Alternatives considered
 

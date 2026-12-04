@@ -9,7 +9,7 @@ const PERSIST = ".wrangler/e2e";
 
 rmSync(new URL("../worker/.wrangler/e2e", import.meta.url), { recursive: true, force: true });
 
-const migrate = spawnSync("npx", ["wrangler", "d1", "migrations", "apply", "quizzario-reti", "--local", "--persist-to", PERSIST], {
+const migrate = spawnSync("npx", ["wrangler", "d1", "migrations", "apply", "quizzario", "--local", "--persist-to", PERSIST], {
   cwd: worker, stdio: "inherit", env: { ...process.env, CI: "1" },
 });
 if (migrate.status !== 0) process.exit(migrate.status ?? 1);

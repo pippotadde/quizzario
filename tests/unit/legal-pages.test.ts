@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONTACT_EMAIL, EXTERNAL_LINKS, PAGES, legalPages, pagesCss } from "../../dev/legal-pages.mjs";
+import { findPlaceholder } from "../../dev/check-placeholder.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const pages = legalPages(root);
@@ -73,5 +74,23 @@ describe("pagesCss", () => {
     const css = pagesCss("@font-face{x}");
     expect(css.startsWith("@font-face{x}")).toBe(true);
     expect(css).toContain("prefers-color-scheme: dark");
+  });
+});
+
+describe("contact email", () => {
+  test("CONTACT_EMAIL is the real address", () => {
+    expect(CONTACT_EMAIL).toBe("filippo.taddei.dev@gmail.com");
+  });
+
+  test("findPlaceholder finds the placeholder", () => {
+    const dir = mkdtempSync(join(tmpdir(), "qz-placeholder-"));
+    tmp.push(dir);
+    mkdirSync(join(dir, "sub"));
+    writeFileSync(join(dir, "ok.html"), "<p>filippo.taddei.dev@gmail.com</p>");
+    expect(findPlaceholder(dir)).toEqual([]);
+    writeFileSync(join(dir, "sub", "privacy.html"), "<p>[email da inserire]</p>");
+    const found = findPlaceholder(dir);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain("privacy.html");
   });
 });

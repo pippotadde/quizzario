@@ -3,8 +3,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-/** Contact address on the pages. A placeholder until the real address exists (checked before the deploy). */
-export const CONTACT_EMAIL = "[email da inserire]";
+/** Contact address on the pages and in SECURITY.md. */
+export const CONTACT_EMAIL = "filippo.taddei.dev@gmail.com";
 
 /** Date of «Ultimo aggiornamento» at the bottom of every page. */
 export const PAGES_UPDATED = "4 dicembre 2026";

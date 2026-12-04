@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { IS_SAMPLE } from "./content-mode";
+import { CONTACT_EMAIL } from "../../dev/legal-pages.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p: string): string => readFileSync(join(root, p), "utf8");
@@ -138,7 +139,7 @@ describe("docs", () => {
       if (text.includes(PLACEHOLDER_EMAIL)) console.warn(`${doc}: contact email is still the placeholder ${PLACEHOLDER_EMAIL} (must be replaced before 7.10)`);
       if (!isPublic(doc) && !PUBLIC_FORMS.includes(doc)) continue;
       for (const m of text.matchAll(/[\w.+-]+@([\w-]+(?:\.[\w-]+)+)/g)) {
-        if (m[1] !== "users.noreply.github.com" && m[1] !== "example.com") problems.push(`${doc}: email ${m[0]}`);
+        if (m[0] !== CONTACT_EMAIL && m[1] !== "users.noreply.github.com" && m[1] !== "example.com") problems.push(`${doc}: email ${m[0]}`);
       }
       for (const bad of ["/root/", "/mnt/", "C:\\"]) if (text.includes(bad)) problems.push(`${doc}: local path ${bad}`);
     }

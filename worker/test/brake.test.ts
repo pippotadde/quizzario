@@ -42,11 +42,11 @@ describe("daily brake", () => {
     expect(row?.n).toBe(6);
   });
 
-  it("a non-numeric or non-positive DAILY_LIMIT falls back to the default 50000, never disables the brake", async () => {
+  it("a non-numeric or non-positive DAILY_LIMIT falls back to the default 27000, never disables the brake", async () => {
     for (const bad of ["abc", "", "0", "-5", "Infinity"]) {
       await env.DB.prepare("DELETE FROM usage").run();
       const bindings = { ...env, DAILY_LIMIT: bad } as Env;
-      await seed(today(), 49_999);
+      await seed(today(), 26_999);
       expect((await api("/api/health", {}, undefined, bindings)).status, bad).toBe(200);
       const res = await api("/api/health", {}, undefined, bindings);
       expect(res.status, bad).toBe(503);

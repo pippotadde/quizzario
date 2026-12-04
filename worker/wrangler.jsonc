@@ -1,15 +1,18 @@
-// Cloudflare Worker for the Quizzario Reti web app (ARCHITECTURE.md §7).
+// Cloudflare Worker for the Quizzario web app (ARCHITECTURE.md §7).
 // One Worker serves the static files (dist/web) and the API under /api.
+// Two environments: production (top level, `wrangler deploy`) and staging (`wrangler deploy --env staging`).
+// Wrangler does not inherit bindings or vars into a named environment, so env.staging repeats them. See docs/runbook.md.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "quizzario-reti",
+  "name": "quizzario",
+  "workers_dev": true,
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "quizzario-reti",
-      // Placeholder: the real id comes with step 6.1 (Cloudflare account). Local dev ignores it.
+      "database_name": "quizzario",
+      // Placeholder: the real id is set when the database is created. Local dev ignores it.
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
@@ -29,6 +32,36 @@
     { "name": "REGISTER_IP_LIMITER", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } },
     { "name": "API_IP_LIMITER", "namespace_id": "1004", "simple": { "limit": 600, "period": 60 } }
   ],
-  "vars": { "MAX_USERS": "300", "DAILY_LIMIT": "50000" },
-  "triggers": { "crons": ["17 3 * * *"] }
+  "vars": { "MAX_USERS": "300", "DAILY_LIMIT": "27000" },
+  "triggers": { "crons": ["17 3 * * *"] },
+  "env": {
+    "staging": {
+      "name": "quizzario-staging",
+      "workers_dev": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "quizzario-staging",
+          // Placeholder: the real id is set when the database is created.
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "assets": {
+        "directory": "../dist/web",
+        "binding": "ASSETS",
+        "run_worker_first": ["/api/*", "/content/*"],
+        "html_handling": "auto-trailing-slash",
+        "not_found_handling": "none"
+      },
+      "ratelimits": [
+        { "name": "LOGIN_CODE_LIMITER", "namespace_id": "2001", "simple": { "limit": 5, "period": 60 } },
+        { "name": "LOGIN_IP_LIMITER", "namespace_id": "2002", "simple": { "limit": 300, "period": 60 } },
+        { "name": "REGISTER_IP_LIMITER", "namespace_id": "2003", "simple": { "limit": 60, "period": 60 } },
+        { "name": "API_IP_LIMITER", "namespace_id": "2004", "simple": { "limit": 600, "period": 60 } }
+      ],
+      "vars": { "MAX_USERS": "20", "DAILY_LIMIT": "3000" },
+      "triggers": { "crons": ["17 3 * * *"] }
+    }
+  }
 }
