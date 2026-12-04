@@ -108,7 +108,7 @@ The server listens on `http://localhost:8787` (use `localhost`, not `127.0.0.1`:
 To register, open the invite link `http://localhost:8787/#invito=e2e-invite-code-0123456789`.
 Stop it with Ctrl+C.
 
-Deployment and operations: docs/runbook.md, added in phase 7.7 (see [the phases](docs/architecture.md#phases-of-the-web-publication-plan)).
+Deployment and operations: [docs/runbook.md](docs/runbook.md) (see [the phases](docs/architecture.md#phases-of-the-web-publication-plan)).
 
 ## Contributing
 

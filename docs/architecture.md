@@ -259,4 +259,4 @@ Phases 7.x are the steps of the plan that put the web app online. The docs name 
 The public CI (`.github/workflows/ci.yml`) never sees the real content: its logs and Playwright traces are public.
 When it passes on `main`, it notifies the private repository, which runs the full suite and the leak check.
 
-Deployment and operations: docs/runbook.md, added in phase 7.7.
+Deployment and operations: [runbook](runbook.md).

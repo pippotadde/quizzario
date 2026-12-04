@@ -14,7 +14,7 @@ Phase numbers such as 7.7 and 7.9 are explained in the [architecture overview](.
 - **Not in scope here:** the single-file build. It runs inside claude.ai for the owner only and stores progress there ([ADR 0008](../adr/0008-two-builds-one-codebase.md)).
 - **Deployment status.** The headers that Cloudflare adds to static files, and the behaviour of the deployed instance, are measured on staging in phases 7.7 and 7.9.
   Until then, rows that depend on deployment say "to verify on staging".
-  Deployment and operations: docs/runbook.md, added in phase 7.7.
+  Deployment and operations: [runbook](../runbook.md).
 
 The parts, the data flows and the sign-in are described in the [architecture overview](../architecture.md).
 The numbers (code length, session length, limits) are in its table "Facts, with their source".
