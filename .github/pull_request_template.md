@@ -28,4 +28,4 @@ npm test
 - [ ] No real course content in the code, the screenshots or the logs.
 - [ ] No new dependency, or it was agreed in the issue.
 - [ ] The Reti files are not touched (`src/mappa/mappa.html`, `src/ui/scenes/`, `src/content/reti.ts`).
-- [ ] `dist/claude/index.html` is byte-identical to the one built from `main`.
+- [ ] The single-file claude.ai build still works (`npm test` builds and tests it).

@@ -59,7 +59,7 @@ Clauses are cited as Art. N.M: Art. 2.1 is the first clause of Art. 2.
 
 ## Art. 9 — Things that must not change
 
-1. The single-file claude.ai build, `dist/claude/index.html`, must stay byte-identical. Run `npm run build` and `sha256sum dist/claude/index.html` on `main` and again on your branch: the two hashes must match. If your change cannot avoid it, say so in the issue first.
+1. The single-file claude.ai build, `dist/claude/index.html`, must keep working. `npm test` builds it and runs its end-to-end tests. Nothing may break the owner's existing claude.ai copy.
 2. The Computer Networks (Reti) part is finished. Do not change `src/mappa/mappa.html`, the scenes in `src/ui/scenes/` or `src/content/reti.ts`.
 3. The format of saved progress (`shared/state.ts`) does not change without a migration in `migrate()` that reads every older copy, and a test for it in `tests/unit/state.test.ts`.
 
@@ -73,7 +73,7 @@ Clauses are cited as Art. N.M: Art. 2.1 is the first clause of Art. 2.
 
 1. Fill in the pull request template, and link the issue.
 2. The CI must be green.
-3. Only the owner reviews and merges. He chooses squash or merge commit.
+3. Only the owner reviews and merges. The owner chooses squash or merge commit.
 4. Answer review comments with new commits on the same branch.
 
 ## Art. 12 — Security
