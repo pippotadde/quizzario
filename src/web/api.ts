@@ -81,6 +81,7 @@ export async function putProgress(subject: SubjectId, data: unknown, f: typeof f
   return r !== "network" && r.status >= 200 && r.status < 300;
 }
 
+// Does not use `call`: the body must reach the caller as the server's exact text, not parsed JSON.
 export async function exportRequest(f: typeof fetch = defaultFetch): Promise<ApiResult<string>> {
   let res: Response;
   try { res = await f("/api/export"); } catch { return { ok: false, error: "network" }; }

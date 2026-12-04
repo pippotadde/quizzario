@@ -1,4 +1,6 @@
-// Account panel in Oggi (web build only): the personal code and logout.
+// Account panel in Oggi (web build only): the personal code, copy and download of it, logout,
+// export of the user's data and account deletion (typed confirmation). While the deletion request
+// is running every control of the panel is inert, so no second request or logout can start.
 import { ERROR_TEXT, deleteRequest, exportRequest, logoutRequest, putProgress } from "./api";
 import { DELETE_WORD, deleteAccount, exportAccount } from "./account";
 import { logout } from "./logout";
@@ -55,7 +57,9 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
     $("logoutYes").onclick = () => answer(true);
     $("logoutNo").onclick = () => answer(false);
   });
+  let deleting = false; // set while the DELETE request runs; guards logout and export too
   out.onclick = async () => {
+    if (deleting) return;
     out.disabled = true;
     // Before logout clears the keys: a push answering late must not write the progress back.
     store.suspend();
@@ -72,6 +76,7 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
   };
   const exp = $<HTMLButtonElement>("accExport");
   exp.onclick = async () => {
+    if (deleting) return;
     exp.disabled = true;
     try {
       const r = await exportAccount({
@@ -83,7 +88,7 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
     } catch (e) {
       toast(ERROR_TEXT.server); // unexpected: keep the app usable
     }
-    exp.disabled = false;
+    if (!deleting) exp.disabled = false;
   };
 
   const del = $<HTMLButtonElement>("accDel");
@@ -95,8 +100,9 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
   del.onclick = () => { $("delConfirm").hidden = false; word.focus(); };
   no.onclick = () => { word.value = ""; sync(); $("delConfirm").hidden = true; };
   yes.onclick = async () => {
-    if (word.value.trim().toUpperCase() !== DELETE_WORD) return;
-    yes.disabled = no.disabled = del.disabled = true;
+    if (deleting || word.value.trim().toUpperCase() !== DELETE_WORD) return;
+    deleting = true;
+    yes.disabled = no.disabled = del.disabled = word.disabled = out.disabled = exp.disabled = true;
     // Before the keys are removed: a push answering late must not write the progress back.
     store.suspend();
     let r: Awaited<ReturnType<typeof deleteAccount>>;
@@ -107,7 +113,8 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
     }
     if (r === "done") { location.replace("/"); return; }
     store.resume();
-    del.disabled = no.disabled = false;
+    deleting = false;
+    del.disabled = no.disabled = out.disabled = exp.disabled = word.disabled = false;
     sync();
     toast(ERROR_TEXT[r]);
   };

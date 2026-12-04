@@ -144,7 +144,21 @@ test("account deletion needs CANCELLA and removes the account everywhere", async
   await expect(yes).toBeDisabled();
   await page.locator("#delWord").fill("cancella");
   await expect(yes).toBeEnabled();
-  await Promise.all([page.waitForEvent("load"), yes.click()]);
+  // hold the DELETE: while it is pending the whole panel must be inert
+  let release;
+  const held = new Promise(res => { release = res; });
+  let seen;
+  const pending = new Promise(res => { seen = res; });
+  await page.route("**/api/me", async route => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    seen();
+    await held;
+    await route.fallback();
+  });
+  await yes.click();
+  await pending;
+  for (const sel of ["#delWord", "#delYes", "#delNo", "#accOut", "#accExport", "#accDel"]) await expect(page.locator(sel)).toBeDisabled();
+  await Promise.all([page.waitForEvent("load"), Promise.resolve().then(release)]);
   await expect(page.locator("#gate")).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("quizWeb.")))).toEqual([]);
   expect(await page.evaluate(() => caches.keys())).not.toContain("qz-content");
