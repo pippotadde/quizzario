@@ -10,7 +10,7 @@ Clauses are cited as Art. N.M: Art. 2.1 is the first clause of Art. 2.
 2. It also covers the running instance of the web app, deployed from `main`.
 3. It does not cover Cloudflare or GitHub themselves. Report problems in those platforms to them.
 4. It does not cover the libraries this project uses. Report those upstream. If a library problem affects Quizzario, tell us too.
-5. Mistakes in the course content (a wrong answer, a typo) are not security problems and are not handled under this policy.
+5. Mistakes in the course content (a wrong answer, a typo) are not security problems and are not handled under this policy. Do not post them in a public issue: tell the owner through the contact in the app's Privacy page.
 
 ## Art. 2 — How to report
 

@@ -8,9 +8,9 @@
 
 The app has two kinds of users with different needs.
 
-- The author uses it as a claude.ai artifact: one HTML file, uploaded by hand, with the content inside and progress saved in the artifact's own database.
+- The owner uses it as a claude.ai artifact: one HTML file, uploaded by hand, with the content inside and progress saved in the artifact's own database.
   This version stays, always up to date with the latest release.
-- The class uses a web app on Cloudflare. It must not touch the artifact or the author's progress: separate data, no redirect, no notice on the artifact.
+- The class uses a web app on Cloudflare. It must not touch the artifact or the owner's progress: separate data, no redirect, no notice on the artifact.
 
 Maintaining two copies of the screens would double every fix and let them drift apart.
 
@@ -55,7 +55,7 @@ During the web phases the hash of `dist/claude/index.html` was checked to stay t
 ## Alternatives considered
 
 - **Two separate apps**: double maintenance and a growing gap between them.
-- **Only the web app, with the author as one more user**: against the author's decision of 10/11. The artifact is his own version and must keep working on its own, with its own data.
+- **Only the web app, with the owner as one more user**: against the owner's decision of 10/11. The artifact is the owner's own version and must keep working on its own, with its own data.
 
 ## How it evolved
 

@@ -39,11 +39,11 @@ All eight screenshots (phone and PC, light and dark) are in `docs/images/`.
 
 - **Conflict-free sync.** Progress merges like a CRDT: answers given offline on two devices are never lost or counted twice. The browser and the server run the same `mergeState` (`shared/state.ts`). Property tests with `fast-check` check that it is idempotent, commutative and associative, and that no answer is lost (`tests/unit/state.test.ts`). The server writes with optimistic concurrency on a revision number.
 - **No passwords.** Registration needs the class invite link. Each student gets a personal code `QR-XXXX-XXXX-XXXX` with 60 random bits. The server stores only its HMAC-SHA256 with a secret key. The session cookie `__Host-qz` is `HttpOnly`, `Secure` and `SameSite=Strict` and lasts 180 days.
-- **Zero cost.** One Cloudflare Worker (Hono) with a D1 database, on the free plan. A daily brake keeps usage under the free limits (`docs/adr/0001-cloudflare-free-plan.md`).
+- **Zero cost.** One Cloudflare Worker (Hono) with a D1 database, on the free plan. A daily brake keeps usage under the free limits ([ADR 0001](docs/adr/0001-cloudflare-free-plan.md)).
 - **Course content behind the login.** The app ships without the content; the Worker serves it only with a valid session.
 - **Math rendered at build time.** LaTeX in the content becomes MathML during the build (Temml). No math library runs in the browser.
 - **No UI framework.** Hand-written HTML, CSS and TypeScript, built with Vite.
-- **One codebase, two outputs.** The web app, and a single HTML file the author uses as a claude.ai artifact.
+- **One codebase, two outputs.** The web app, and a single HTML file the owner (Filippo Taddei) uses as a claude.ai artifact.
 - **Strict security headers.** A Content Security Policy with `default-src 'self'`, `script-src 'self'` (no inline scripts), `object-src 'none'` and `frame-ancestors 'none'`. The API checks the request origin and accepts bodies up to 512 KB.
 - **Tested end to end.** Unit tests (Vitest), Worker tests in the Workers runtime with a local D1, and Playwright suites on phone and PC. An in-house audit checks every screen for horizontal scroll, touch target size, controls without a name and text contrast.
 
@@ -94,11 +94,26 @@ npm run serve
 It builds the single-file version and serves it at `http://127.0.0.1:5173`, with a local stand-in for the claude.ai runtime.
 If the private `content/` is checked out, `QZ_CONTENT=sample` forces the sample content, for example `QZ_CONTENT=sample npm run serve`.
 
-Deployment and operations: docs/runbook.md, added in phase 7.7.
+### Run the web version locally
+
+The web version needs a Worker and a local database, which `wrangler dev` provides.
+It uses the sample content and fixed test secrets (never real ones):
+
+```sh
+QZ_CONTENT=sample npm run build:web
+node dev/web-e2e-server.mjs
+```
+
+The server listens on `http://localhost:8787` (use `localhost`, not `127.0.0.1`: the secure session cookie needs it) and starts with an empty database every time.
+To register, open the invite link `http://localhost:8787/#invito=e2e-invite-code-0123456789`.
+Stop it with Ctrl+C.
+
+Deployment and operations: docs/runbook.md, added in phase 7.7 (see [the phases](docs/architecture.md#phases-of-the-web-publication-plan)).
 
 ## Contributing
 
 Improvements to the code, speed, graphics and ease of use are welcome: read the [contributing rules](CONTRIBUTING.md) first.
+The course content has its own private repository and its own rules: classmates who want to work on it should ask the owner for access.
 
 ## Project layout
 
@@ -112,7 +127,7 @@ Improvements to the code, speed, graphics and ease of use are welcome: read the 
 | `content-sample/` | Original sample content, so the public repository builds and tests on its own |
 | `content` | The real course content: a private git submodule, not available here |
 | `docs/` | Architecture, decision records (`docs/adr/`), threat model (`docs/security/`) and screenshots (`docs/images/`) |
-| `.github/` | CI workflow and Dependabot |
+| `.github/` | CI workflow, Dependabot, issue forms and the pull request template |
 
 ## Why the course content is not here
 

@@ -30,7 +30,7 @@ No UI framework. The screens stay hand-written HTML, CSS and TypeScript.
 - Updating the DOM by hand takes care: each screen redraws its own parts, and escaping is a rule that the code review must enforce.
 - Some files (the Computer Networks scenes and the Mappa) write `innerHTML`. Trusted Types would need changes there, and those files are finished and not touched, so the web build does not enforce Trusted Types.
   The CSP still forbids inline and external scripts.
-- Accessibility is done by hand too: an in-house audit (`tests/audit.spec.js`) checks every screen for horizontal scroll, touch target size, controls without a name and text contrast.
+- Accessibility is done by hand too: an in-house check (`tests/audit-lib.js`, run by `tests/e1.spec.js` and `tests/e1f2.spec.js`) looks at every screen for horizontal scroll, touch target size, controls without a name and text contrast.
 
 ## Alternatives considered
 
@@ -43,4 +43,4 @@ No UI framework. The screens stay hand-written HTML, CSS and TypeScript.
 - `src/ui/dom.ts`: `esc()`, `rich()` and small DOM helpers.
 - `src/boot.ts`: wiring of every screen and the `window.__qz` test hook.
 - `dev/vite-web.mjs`: the Content Security Policy of the web build (`APP_CSP`) in the `_headers` file.
-- Tests: `tests/unit/rich.test.ts`, `tests/audit.spec.js`, `tests/web/web.spec.js` (security headers, no request leaves the origin).
+- Tests: `tests/unit/rich.test.ts`, `tests/audit-lib.js` with `tests/e1.spec.js`, `tests/web/web.spec.js` (security headers, no request leaves the origin).

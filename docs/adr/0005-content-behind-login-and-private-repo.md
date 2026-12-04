@@ -37,13 +37,13 @@ The public workflow runs on the sample only. The private repository runs the ful
 - The response is `Cache-Control: private, max-age=31536000, immutable`, and never carries a new session cookie.
 - The service worker keeps downloaded files for offline use. Logout and account deletion clear that cache and the HTTP cache.
 
-**The single-file build keeps the content inside.** It is the author's private claude.ai artifact ([ADR 0008](0008-two-builds-one-codebase.md)).
+**The single-file build keeps the content inside.** It is the owner's private claude.ai artifact ([ADR 0008](0008-two-builds-one-codebase.md)).
 
 ## Consequences
 
 - Without the invite and a personal code, nobody gets the content: not from the app, not from the public repository, not from the public CI.
 - A signed-in student can still copy the content. This is accepted: access is limited to the class, as it would be with a file shared in the class group.
-- A copy in the service worker cache can be read on that browser without a new session check until logout. The full list of such risks belongs in the threat model.
+- A copy in the service worker cache can be read on that browser without a new session check until logout. The threat model lists such risks in [its accepted risks](../security/threat-model.md#5-accepted-risks): A2 to A4.
 - Every change to the content is a pull request in the private repository, and the public repository records the new submodule commit.
 - Examples, screenshots and issue templates in the public repository use only the sample.
 - The legal pages, the sign-in screen and the app shell are public; they contain no course content. `robots.txt` asks search engines to stay away.

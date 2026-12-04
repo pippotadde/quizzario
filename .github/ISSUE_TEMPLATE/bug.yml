@@ -7,6 +7,7 @@ body:
       value: |
         Thanks for reporting. Please do not include real course content (questions, chapters, exercises):
         screenshots must show the sample content only, otherwise describe the screen in words.
+        Wrong quiz answers or mistakes in a chapter do not go here: tell the owner through the contact in the app's Privacy page.
         Security problems go to the security policy, not here.
   - type: textarea
     id: what-happened
@@ -39,7 +40,7 @@ body:
       options:
         - Web app (browser or installed)
         - Single-file build (claude.ai artifact)
-        - Local build (npm run serve or wrangler dev)
+        - Local build (see "Run it locally" in the README)
     validations:
       required: true
   - type: input

@@ -84,7 +84,7 @@ Clauses are cited as Art. N.M: Art. 2.1 is the first clause of Art. 2.
 ## Art. 13 — AI-assisted contributions
 
 1. Code written with the help of AI tools is welcome.
-2. The author of the pull request answers for all of it: they have read it, understood it and tested it.
+2. The person who opens the pull request answers for all of it: they have read it, understood it and tested it.
 3. Say in the pull request that AI tools were used, and for what.
 
 ## Art. 14 — License

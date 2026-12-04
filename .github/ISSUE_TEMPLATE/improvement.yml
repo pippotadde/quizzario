@@ -5,6 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
+        Wrong quiz answers or mistakes in a chapter do not go here (no course text in public issues): tell the owner through the contact in the app's Privacy page.
         Read CONTRIBUTING.md first. For a large change, wait for an ok here before you write code.
   - type: textarea
     id: problem

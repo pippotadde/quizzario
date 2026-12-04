@@ -10,7 +10,7 @@ One codebase produces two outputs.
 
 | Output | Built by | What it is | Who uses it |
 | --- | --- | --- | --- |
-| `dist/claude/index.html` | `npm run build` (`vite.config.mjs`) | One self-contained HTML file with the content inside. It runs as a claude.ai artifact and saves progress in the artifact's database. | The author |
+| `dist/claude/index.html` | `npm run build` (`vite.config.mjs`) | One self-contained HTML file with the content inside. It runs as a claude.ai artifact and saves progress in the artifact's database. | The owner |
 | `dist/web/` | `npm run build:web` (`vite.web.config.mjs`) | A web app (PWA) without the content. A Cloudflare Worker serves it, signs students in, stores progress and hands out the content after sign-in. | The class |
 
 Both outputs share the screens (`src/ui/`), the store (`src/store/store.ts`) and the saved-state format with its merge (`shared/state.ts`).
@@ -142,7 +142,7 @@ sequenceDiagram
   App->>S: sign-in screen with a Registrati button
   S->>App: taps Registrati
   App->>W: POST /api/register with the invite
-  W->>W: rate limit per IP, compare invite in constant time
+  W->>W: rate limit per IP, compare invite in constant time (equal lengths)
   W->>W: new code QR-XXXX-XXXX-XXXX, HMAC with the secret pepper
   W->>DB: insert user if fewer than MAX_USERS
   W->>DB: insert session (SHA-256 of the token)
@@ -238,7 +238,12 @@ See [ADR 0005](adr/0005-content-behind-login-and-private-repo.md).
 | `tests/smoke/`, `tests/web/`, `tests/*.spec.js` | Playwright suites (see below) |
 | `content-sample/` | Original sample content |
 | `docs/` | This document, the decision records (`docs/adr/`), the threat model (`docs/security/`) and the README screenshots (`docs/images/`) |
-| `.github/` | Public CI workflow (`.github/workflows/ci.yml`) and Dependabot |
+| `.github/` | Public CI workflow (`.github/workflows/ci.yml`), Dependabot, issue forms and the pull request template |
+
+## Phases of the web publication plan
+
+Phases 7.x are the steps of the plan that put the web app online. The docs name them in a few places:
+7.4 = the web app, 7.5 = PWA and offline use, 7.6 = privacy pages and account export and deletion, 7.7 = staging and deployment (the runbook), 7.8 = this documentation, 7.9 = final checks, 7.10 = production.
 
 ## Tests
 
@@ -248,7 +253,7 @@ See [ADR 0005](adr/0005-content-behind-login-and-private-repo.md).
 | Worker | `npm test --prefix worker` | Vitest inside the Workers runtime with a local D1 (`worker/test/`): auth, sessions, rate limits, progress merge and races, body limits, content, account, brake, cron, headers | Public CI and locally |
 | Smoke | `npm run test:smoke` | Playwright on the single-file build of the sample content (`tests/smoke/`), phone and PC | Public CI and locally |
 | Web | `npm run test:web` | Playwright on `dist/web` served by `wrangler dev` with a fresh local D1 (`tests/web/`): sign-in, sync, logout, account, PWA and offline | Public CI (sample content) and locally |
-| Full | `npm run test:e2e` | Playwright on the single-file build with the real content (`tests/*.spec.js`), phone and PC, including an accessibility audit (`tests/audit.spec.js`) | Only where the private content is available: locally and in the private repository's CI |
+| Full | `npm run test:e2e` | Playwright on the single-file build with the real content (`tests/*.spec.js`), phone and PC, including a per-screen accessibility check (`tests/audit-lib.js`, used by `tests/e1.spec.js` and `tests/e1f2.spec.js`) | Only where the private content is available: locally and in the private repository's CI |
 
 `npm test` runs the type check, lint, unit tests, the single-file build, then the full suite (or the smoke suite when only the sample is available), then the web suite.
 The public CI (`.github/workflows/ci.yml`) never sees the real content: its logs and Playwright traces are public.
