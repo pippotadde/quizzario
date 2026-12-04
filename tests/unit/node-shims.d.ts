@@ -26,3 +26,10 @@ declare module "node:path" {
 declare module "node:url" {
   export function fileURLToPath(url: string | URL): string;
 }
+declare module "node:http" {
+  export function createServer(handler: (req: { url?: string }, res: { statusCode: number; end(): void }) => void): {
+    listen(port: number, host: string, cb: () => void): void;
+    address(): { port: number } | string | null;
+    close(): void;
+  };
+}

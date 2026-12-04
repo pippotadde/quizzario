@@ -1,0 +1,147 @@
+// Post-deploy check: the headers that dist/web/_headers promises are really served, /api/health is
+// healthy, and no spelling of a content path answers 200 without a session.
+// Usage: node dev/check-deploy.mjs <baseUrl> <path/to/_headers>   (exit 1 when there are problems)
+// Only GET requests, no cookies, nothing that creates users or writes data; nothing sensitive is printed.
+import { readFileSync } from "node:fs";
+import http from "node:http";
+import https from "node:https";
+import { fileURLToPath } from "node:url";
+
+const CONTENT_FILE = "reti.0123456789abcdef.json";
+// Spellings of the same content path. The last two need a raw request: fetch/URL would normalise them.
+const CONTENT_VARIANTS = [
+  `/content/${CONTENT_FILE}`,
+  `/%63ontent/${CONTENT_FILE}`,
+  `/content%2F${CONTENT_FILE}`,
+  `//content/${CONTENT_FILE}`,
+  `/Content/${CONTENT_FILE}`,
+  `/content/../content/${CONTENT_FILE}`,
+];
+const RAW_VARIANTS = new Set([CONTENT_VARIANTS[3], CONTENT_VARIANTS[5]]);
+const PAGES = ["/", "/mappa", "/privacy", "/termini", "/crediti"];
+
+/** Parses a Cloudflare `_headers` file into blocks: a path pattern and its [name, value] pairs. */
+function parseHeaders(text) {
+  const blocks = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+    if (!/^\s/.test(line)) { blocks.push({ pattern: line.trim(), headers: [] }); continue; }
+    const i = line.indexOf(":");
+    if (i > 0 && blocks.length) blocks.at(-1).headers.push([line.slice(0, i).trim(), line.slice(i + 1).trim()]);
+  }
+  return blocks;
+}
+
+// Exact path, or a trailing `*` splat (the only forms the file uses).
+function matches(pattern, path) {
+  return pattern.endsWith("*") ? path.startsWith(pattern.slice(0, -1)) : pattern === path;
+}
+
+/** Headers expected for a path: every matching block, `/*` included. */
+function expectedFor(blocks, path) {
+  return blocks.filter((b) => matches(b.pattern, path)).flatMap((b) => b.headers);
+}
+
+/** GET with the exact raw request path (no URL normalisation), no redirect following, no cookies. */
+export function rawRequest(baseUrl, path) {
+  const u = new URL(baseUrl);
+  const lib = u.protocol === "https:" ? https : http;
+  return new Promise((resolve, reject) => {
+    const req = lib.request({ method: "GET", hostname: u.hostname, port: u.port || undefined, path }, (res) => {
+      res.resume();
+      resolve({ status: res.statusCode ?? 0, location: res.headers.location });
+    });
+    req.on("error", reject);
+    req.setTimeout(15000, () => req.destroy(new Error("timeout")));
+    req.end();
+  });
+}
+
+/** Returns the list of problems (empty when the deploy is as `headersText` promises). */
+export async function checkDeploy(baseUrl, headersText, f = fetch, raw = rawRequest) {
+  const base = baseUrl.replace(/\/+$/, "");
+  const blocks = parseHeaders(headersText);
+  const problems = [];
+  // String concatenation, never new URL(path, base): the path must reach the server as written.
+  const get = (path) => f(base + path, { method: "GET", redirect: "manual", headers: {} });
+
+  const checkHeaders = (path, res, expected) => {
+    for (const [name, value] of expected) {
+      const got = res.headers.get(name);
+      if (got === null) problems.push(`${path}: header ${name} is missing`);
+      else if (got !== value) problems.push(`${path}: header ${name} differs (expected "${value}", got "${got}")`);
+    }
+  };
+  const staticCheck = async (path) => {
+    try {
+      const res = await get(path);
+      if (res.status !== 200) problems.push(`${path}: status ${res.status}, expected 200`);
+      checkHeaders(path, res, expectedFor(blocks, path));
+      return res;
+    } catch (e) {
+      problems.push(`${path}: request failed (${e instanceof Error ? e.message : "error"})`);
+      return null;
+    }
+  };
+
+  let indexHtml = "";
+  for (const path of PAGES) {
+    const res = await staticCheck(path);
+    if (path === "/" && res) indexHtml = await res.text();
+  }
+
+  const js = indexHtml.match(/\/assets\/[^"'\s]+\.js/)?.[0];
+  if (js) await staticCheck(js);
+  else problems.push("/: no /assets/*.js linked");
+
+  const css = indexHtml.match(/\/assets\/[^"'\s]+\.css/)?.[0];
+  let font;
+  if (css) {
+    try { font = (await (await get(css)).text()).match(/\/fonts\/[^)"'\s]+/)?.[0]; } catch { /* reported below */ }
+  }
+  if (font) await staticCheck(font);
+  else problems.push("/: no /fonts/ file found through the linked CSS");
+
+  // /api/health: healthy, and the security headers come from the Worker (not from _headers).
+  try {
+    const res = await get("/api/health");
+    if (res.status !== 200) problems.push(`/api/health: status ${res.status}, expected 200`);
+    const body = await res.json().catch(() => null);
+    if (body?.ok !== true || body?.tables !== 4) problems.push("/api/health: body is not { ok: true, tables: 4 }");
+    const star = expectedFor(blocks, "/api/health").filter(([n]) => /^(strict-transport-security|x-content-type-options|referrer-policy)$/i.test(n));
+    checkHeaders("/api/health", res, [...star, ["Cache-Control", "no-store"]]);
+  } catch (e) {
+    problems.push(`/api/health: request failed (${e instanceof Error ? e.message : "error"})`);
+  }
+
+  // Content without a session: never 200, and a redirect must not lead to content either.
+  for (const path of CONTENT_VARIANTS) {
+    try {
+      const res = RAW_VARIANTS.has(path) ? await raw(base, path) : await get(path);
+      const status = res.status;
+      const location = RAW_VARIANTS.has(path) ? res.location : res.headers.get("location");
+      if (status === 200) problems.push(`${path}: answers 200 without a session`);
+      else if (status >= 300 && status < 400 && location) {
+        const next = await f(new URL(location, base + "/").href, { method: "GET", redirect: "manual", headers: {} });
+        if (next.status === 200) problems.push(`${path}: redirects (${status}) to a URL that answers 200 without a session`);
+      }
+    } catch (e) {
+      problems.push(`${path}: request failed (${e instanceof Error ? e.message : "error"})`);
+    }
+  }
+  return problems;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [baseUrl, headersPath] = process.argv.slice(2);
+  if (!baseUrl || !headersPath) {
+    console.error("usage: node dev/check-deploy.mjs <baseUrl> <path/to/_headers>");
+    process.exit(2);
+  }
+  const problems = await checkDeploy(baseUrl, readFileSync(headersPath, "utf8"));
+  if (problems.length) {
+    for (const p of problems) console.log(`PROBLEM ${p}`);
+    process.exit(1);
+  }
+  console.log("deploy check: ok");
+}
