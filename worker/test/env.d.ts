@@ -10,6 +10,7 @@ declare namespace Cloudflare {
     LOGIN_CODE_LIMITER: RateLimit;
     LOGIN_IP_LIMITER: RateLimit;
     REGISTER_IP_LIMITER: RateLimit;
+    API_IP_LIMITER: RateLimit;
     TEST_MIGRATIONS: import("cloudflare:test").D1Migration[];
   }
 }

@@ -1,4 +1,4 @@
-// Worker entry: Hono app with the /api routes (ARCHITECTURE.md §7). Middleware order: security headers, daily brake, CSRF guard, routes.
+// Worker entry: Hono app with the /api routes (ARCHITECTURE.md §7). Middleware order: security headers, per-IP limit, daily brake, CSRF guard, routes.
 import { Hono } from "hono";
 
 import type { AppEnv } from "./env";
@@ -6,6 +6,7 @@ import { scheduled } from "./cron";
 import { brake } from "./lib/brake";
 import { guard } from "./lib/guard";
 import { securityHeaders } from "./lib/headers";
+import { ipLimit } from "./lib/ip-limit";
 import { account } from "./routes/account";
 import { auth } from "./routes/auth";
 import { content } from "./routes/content";
@@ -14,6 +15,8 @@ import { progress } from "./routes/progress";
 export const app = new Hono<AppEnv>();
 
 app.use("*", securityHeaders);
+app.use("/api/*", ipLimit);
+app.use("/content/*", ipLimit);
 app.use("/api/*", brake);
 app.use("/content/*", brake);
 app.use("/api/*", guard);

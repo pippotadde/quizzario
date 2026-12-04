@@ -143,6 +143,12 @@ describe("push", () => {
     await expect(t.remote.push(defaultState())).rejects.toThrow();
     expect(t.onExpired).not.toHaveBeenCalled();
   });
+
+  test("push rejects on 429 and keeps the state unsent", async () => {
+    const t = setup([{ status: 429 }]);
+    await expect(t.remote.push(defaultState())).rejects.toThrow("push failed: 429");
+    expect(t.onExpired).not.toHaveBeenCalled();
+  });
 });
 
 describe("flush", () => {

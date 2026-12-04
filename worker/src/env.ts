@@ -9,6 +9,7 @@ export type Env = {
   LOGIN_CODE_LIMITER: RateLimit;
   LOGIN_IP_LIMITER: RateLimit;
   REGISTER_IP_LIMITER: RateLimit;
+  API_IP_LIMITER: RateLimit;
 };
 
 export type AppEnv = { Bindings: Env; Variables: { userId: string } };
