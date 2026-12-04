@@ -36,7 +36,7 @@ describe("legalPages", () => {
 
   test("privacy names the controller and the facts of the code", () => {
     const page = html("privacy.html");
-    for (const s of ["Filippo Taddei", CONTACT_EMAIL, "Cloudflare", "3 mesi", "180 giorni", "__Host-qz", "localStorage", "art. 6", "Garante", "Scarica i miei dati", "Cancella account", "7 giorni"]) expect(page).toContain(s);
+    for (const s of ["Filippo Taddei", CONTACT_EMAIL, "Cloudflare", "3 mesi", "180 giorni", "__Host-qz", "localStorage", "art. 6", "Garante", "Scarica i miei dati", "Cancella account", "7 giorni", "indirizzo IP", "art. 6, par. 1, lett. b", "art. 6, par. 1, lett. f"]) expect(page).toContain(s);
   });
 
   test("termini: reports, the user cap, no redistribution, no link with the university", () => {
@@ -53,6 +53,7 @@ describe("legalPages", () => {
 
   test("crediti lists the textbook, the fonts and their license, the software", () => {
     const page = html("crediti.html");
+    expect(page.match(/<h3>Fonti consultate<\/h3>/g)).toHaveLength(2);
     for (const s of ["Mazzoldi", "Open Font License", ...FONT_NAMES, "Hono", "Zod", "Temml", "MIT", "Claude Code", CONTACT_EMAIL]) expect(page).toContain(s);
   });
 

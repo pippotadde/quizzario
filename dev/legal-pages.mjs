@@ -77,6 +77,7 @@ header { display: flex; flex-wrap: wrap; justify-content: space-between; align-i
 main { padding-block: 8px 32px; }
 h1 { font-size: 1.75em; line-height: 1.25; margin: 24px 0 16px; }
 h2 { font-size: 1.2em; line-height: 1.3; margin: 32px 0 8px; }
+h3 { font-size: 1em; line-height: 1.4; margin: 12px 0 4px; }
 p, ul { margin: 0 0 12px; }
 ul { padding-left: 1.25em; }
 li { margin-bottom: 6px; }
