@@ -5,7 +5,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "quizzario",
-  "workers_dev": true,
+  // Production stays unreachable until launch, phase 7.10: set to true then.
+  "workers_dev": false,
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "d1_databases": [

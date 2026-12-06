@@ -1,23 +1,23 @@
 // Post-deploy check: the headers that dist/web/_headers promises are really served, /api/health is
 // healthy, and no spelling of a content path answers 200 without a session.
 // Usage: node dev/check-deploy.mjs <baseUrl> <path/to/_headers>   (exit 1 when there are problems)
+// The content check uses a real file: the first *.json in the `content` folder next to the _headers file.
 // Only GET requests, no cookies, nothing that creates users or writes data; nothing sensitive is printed.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import http from "node:http";
 import https from "node:https";
 import { fileURLToPath } from "node:url";
 
-const CONTENT_FILE = "reti.0123456789abcdef.json";
-// Spellings of the same content path. The last two need a raw request: fetch/URL would normalise them.
-const CONTENT_VARIANTS = [
-  `/content/${CONTENT_FILE}`,
-  `/%63ontent/${CONTENT_FILE}`,
-  `/content%2F${CONTENT_FILE}`,
-  `//content/${CONTENT_FILE}`,
-  `/Content/${CONTENT_FILE}`,
-  `/content/../content/${CONTENT_FILE}`,
+// Spellings of the same content path. The "//" and "../" ones need a raw request: fetch/URL would normalise them.
+const contentVariants = (file) => [
+  `/content/${file}`,
+  `/%63ontent/${file}`,
+  `/content%2F${file}`,
+  `//content/${file}`,
+  `/Content/${file}`,
+  `/content/../content/${file}`,
 ];
-const RAW_VARIANTS = new Set([CONTENT_VARIANTS[3], CONTENT_VARIANTS[5]]);
 // Every static response needs these; HTML pages also need a CSP (assets and fonts have none by design).
 const CORE = ["Strict-Transport-Security", "X-Content-Type-Options"];
 const PAGES = ["/", "/mappa", "/privacy", "/termini", "/crediti"];
@@ -60,10 +60,12 @@ export function rawRequest(baseUrl, path) {
 }
 
 /** Returns the list of problems (empty when the deploy is as `headersText` promises). */
-export async function checkDeploy(baseUrl, headersText, f = fetch, raw = rawRequest) {
+export async function checkDeploy(baseUrl, headersText, contentFile, f = fetch, raw = rawRequest) {
   const base = baseUrl.replace(/\/+$/, "");
   const blocks = parseHeaders(headersText);
   const problems = [];
+  const variants = contentVariants(contentFile);
+  const rawVariants = new Set([variants[3], variants[5]]);
   // String concatenation, never new URL(path, base): the path must reach the server as written.
   const get = (path) => f(base + path, { method: "GET", redirect: "manual", headers: {} });
 
@@ -127,12 +129,14 @@ export async function checkDeploy(baseUrl, headersText, f = fetch, raw = rawRequ
     problems.push(`/api/health: request failed (${e instanceof Error ? e.message : "error"})`);
   }
 
-  // Content without a session: never 200, and a redirect must not lead to content either.
-  for (const path of CONTENT_VARIANTS) {
+  // Content without a session: the plain path must be exactly 401 (the Worker is the gate; a 404 means the
+  // file is not where the check looks). The other spellings must never be 200, and a redirect must not lead to content.
+  for (const path of variants) {
     try {
-      const res = RAW_VARIANTS.has(path) ? await raw(base, path) : await get(path);
+      const res = rawVariants.has(path) ? await raw(base, path) : await get(path);
       const status = res.status;
-      const location = RAW_VARIANTS.has(path) ? res.location : res.headers.get("location");
+      const location = rawVariants.has(path) ? res.location : res.headers.get("location");
+      if (path === variants[0] && status !== 401) problems.push(`${path}: status ${status} without a session, expected 401`);
       if (status === 200) problems.push(`${path}: answers 200 without a session`);
       else if (status >= 300 && status < 400 && location) {
         const next = await f(new URL(location, base + "/").href, { method: "GET", redirect: "manual", headers: {} });
@@ -151,7 +155,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error("usage: node dev/check-deploy.mjs <baseUrl> <path/to/_headers>");
     process.exit(2);
   }
-  const problems = await checkDeploy(baseUrl, readFileSync(headersPath, "utf8"));
+  const contentFile = readdirSync(join(dirname(headersPath), "content")).sort().find((n) => n.endsWith(".json"));
+  if (!contentFile) {
+    console.error(`no *.json file found in ${join(dirname(headersPath), "content")}: build the web app first`);
+    process.exit(2);
+  }
+  const problems = await checkDeploy(baseUrl, readFileSync(headersPath, "utf8"), contentFile);
   if (problems.length) {
     for (const p of problems) console.log(`PROBLEM ${p}`);
     process.exit(1);
