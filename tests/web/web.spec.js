@@ -444,6 +444,14 @@ test("security headers on the page, the Mappa and assets", async ({ request }) =
   expect(res.headers()["x-content-type-options"]).toBe("nosniff");
 });
 
+test("/mappa opened on its own runs with an opaque origin, without the app's storage", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/mappa");
+  expect(await page.evaluate(() => window.origin)).toBe("null");
+  expect(await page.evaluate(() => { try { localStorage.getItem("quizWeb.code"); return "readable"; } catch (e) { return "blocked"; } })).toBe("blocked");
+  expect(real(errors).filter(e => /Content Security Policy/i.test(e))).toEqual([]);
+});
+
 test("no request leaves the origin", async ({ page, baseURL }) => {
   const errors = collectErrors(page);
   const code = await register(page);

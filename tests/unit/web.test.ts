@@ -202,6 +202,11 @@ describe("headersFile", () => {
     expect(headersFile("H")).toContain("script-src 'sha256-H'");
   });
 
+  test("the Mappa CSP sandboxes the page even when it is opened on its own", () => {
+    const lines = headersFile("H").split("\n");
+    expect(lines[lines.indexOf("/mappa") + 1]).toMatch(/; sandbox allow-scripts(;|$)/);
+  });
+
   test.each(["/privacy", "/termini", "/crediti"])("%s gets the CSP of the pages", (path) => {
     const lines = headersFile("H").split("\n");
     const i = lines.indexOf(path);

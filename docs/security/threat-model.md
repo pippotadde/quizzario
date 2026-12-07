@@ -111,7 +111,7 @@ Each row is one threat. Paths are files in this repository. Test names are quote
 | # | Threat | Countermeasure | Code and test |
 | --- | --- | --- | --- |
 | E1 | Act as another account by editing requests | Identity comes only from the session cookie. There is no admin role and no admin route. | `worker/src/lib/session.ts`, `worker/src/index.ts`. Tests: `worker/test/progress.test.ts` "users are separate", "PUT without a session is 401" |
-| E2 | Code in the Mappa reaches the app | The Mappa is a separate page, `/mappa`, in an iframe with `sandbox="allow-scripts"` only: it runs with an opaque origin, without the app's cookies or storage. Its own CSP allows one script, by hash. | `src/platform-web.ts`, `dev/vite-web.mjs` (`mappaPage`, `headersFile`). Tests: `tests/web/web.spec.js` "the Mappa loads from /mappa in a sandboxed iframe"; `tests/unit/web.test.ts` "the Mappa CSP carries the script hash" |
+| E2 | Code in the Mappa reaches the app | The Mappa is a separate page, `/mappa`, in an iframe with `sandbox="allow-scripts"` only: it runs with an opaque origin, without the app's cookies or storage. Its own CSP allows one script, by hash, and carries `sandbox allow-scripts` too, so the page has an opaque origin even when opened on its own. | `src/platform-web.ts`, `dev/vite-web.mjs` (`mappaPage`, `headersFile`). Tests: `tests/web/web.spec.js` "the Mappa loads from /mappa in a sandboxed iframe", "/mappa opened on its own runs with an opaque origin, without the app's storage"; `tests/unit/web.test.ts` "the Mappa CSP carries the script hash", "the Mappa CSP sandboxes the page even when it is opened on its own" |
 
 ## 5. Accepted risks
 

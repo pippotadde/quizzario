@@ -71,8 +71,9 @@ export function headersFile(mappaScriptHash) {
     "  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()",
     "/",
     `  Content-Security-Policy: ${APP_CSP}`,
+    // sandbox: an opaque origin even when /mappa is opened on its own, not only in the app's sandboxed iframe.
     "/mappa",
-    `  Content-Security-Policy: default-src 'none'; script-src 'sha256-${mappaScriptHash}'; style-src 'unsafe-inline'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`,
+    `  Content-Security-Policy: default-src 'none'; script-src 'sha256-${mappaScriptHash}'; style-src 'unsafe-inline'; font-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts`,
     ...PAGES.flatMap(p => ["/" + p.name, `  Content-Security-Policy: ${PAGE_CSP}`]),
     // The Mappa runs in a sandboxed iframe (opaque origin): its font requests are cross-origin.
     "/fonts/*",
