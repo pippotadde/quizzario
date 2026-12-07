@@ -112,6 +112,9 @@ Staging is automatic. Production is by hand.
 1. A push to the private content repository starts the "Full suite" workflow. When the public CI is green on `main`, it can also start it with a `repository_dispatch`,
    but that needs a `CONTENT_DISPATCH_TOKEN` secret, which is not set today. So in practice: push to the content repository, or restart it by hand
    (GitHub, repository `pippotadde/quizzario-content`, Actions, "Full suite", "Run workflow").
+   "Full suite" fails at once if the public commit it was given is not on `main` of the public repository.
+   If the token is ever created: a fine-grained personal access token for the content repository only,
+   with only "Contents: read and write" (what the dispatch needs) and an expiry date.
 2. When "Full suite" finishes green on `main`, the "Deploy" workflow starts by itself (the file `deploy.yml` in the `.github/workflows` folder of the content repository).
    It builds the exact public commit the suite tested, runs the placeholder check, applies the staging migrations, deploys,
    and runs the post-deploy check. It then keeps the build as the artifact `web-dist` for 30 days.
