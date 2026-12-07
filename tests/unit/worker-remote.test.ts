@@ -144,6 +144,14 @@ describe("push", () => {
     expect(t.onExpired).not.toHaveBeenCalled();
   });
 
+  test("push rejects on 413 too_large like any failed PUT: no onExpired, no merged state", async () => {
+    const t = setup([ok({ data: null, rev: 0 }), { status: 413, body: { error: "too_large" } }]);
+    await t.connect();
+    await expect(t.remote.push(defaultState())).rejects.toThrow("push failed: 413");
+    expect(t.onExpired).not.toHaveBeenCalled();
+    expect(t.got).toEqual([null]);
+  });
+
   test("push rejects on 429 and keeps the state unsent", async () => {
     const t = setup([{ status: 429 }]);
     await expect(t.remote.push(defaultState())).rejects.toThrow("push failed: 429");

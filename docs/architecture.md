@@ -172,6 +172,7 @@ Facts, with their source:
 | Rate limits | login: 5 per minute per code tried, 300 per minute per IP; register: 60 per minute per IP | `worker/wrangler.jsonc` |
 | Daily brake | 27,000 requests per UTC day in production, 3,000 in staging (`DAILY_LIMIT`) | `worker/wrangler.jsonc`, `worker/src/lib/brake.ts` |
 | Request body | at most 512 KB, before and after gzip | `worker/src/lib/body.ts` |
+| Saved progress per subject | at most 512 KB after the merge, else `413 too_large` | `worker/src/routes/progress.ts` |
 
 The browser keeps one marker of who owns the local data (`quizWeb.owner`, the account's creation time, in `src/web/owner.ts`).
 When another account signs in on the same browser, the local progress of the previous one is deleted first.

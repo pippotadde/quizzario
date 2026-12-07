@@ -11,6 +11,13 @@ export const progress = new Hono<AppEnv>();
 
 const ATTEMPTS = 3;
 
+/**
+ * Cap on one saved row (UTF-8 bytes of the merged state). Each PUT is already capped by MAX_BODY, but the merge is a
+ * union, so without this a row could grow PUT after PUT until the free D1 database is full for everyone.
+ * The value awaits the owner's decision (security review S1); a heavy real state is far below it.
+ */
+export const MAX_PROGRESS_BYTES = 512 * 1024;
+
 type Saved = { data: State; rev: number };
 
 const readRow = (db: D1Database, userId: string, subject: string) =>
@@ -18,9 +25,10 @@ const readRow = (db: D1Database, userId: string, subject: string) =>
 
 /**
  * Merges `incoming` into the saved state with optimistic concurrency on `rev`.
- * Returns the stored result, or null when another write won all attempts.
+ * Returns the stored result, "too_large" when the merged state would pass MAX_PROGRESS_BYTES (nothing written),
+ * or null when another write won all attempts.
  */
-export async function saveProgress(db: D1Database, userId: string, subject: string, incoming: State): Promise<Saved | null> {
+export async function saveProgress(db: D1Database, userId: string, subject: string, incoming: State): Promise<Saved | "too_large" | null> {
   for (let i = 0; i < ATTEMPTS; i++) {
     const row = await readRow(db, userId, subject);
     const saved = row ? parseStored(row.data) : null; // raw, so a row that needed migrating (or was corrupt) gets rewritten
@@ -28,6 +36,7 @@ export async function saveProgress(db: D1Database, userId: string, subject: stri
     if (row && sameState(merged, saved)) return { data: merged, rev: row.rev };
 
     const data = JSON.stringify(merged), now = Date.now();
+    if (new TextEncoder().encode(data).byteLength > MAX_PROGRESS_BYTES) return "too_large";
     const res = row
       ? await db.prepare("UPDATE progress SET data = ?1, ver = ?2, rev = rev + 1, updated_at = ?3 WHERE user_id = ?4 AND subject = ?5 AND rev = ?6")
           .bind(data, merged.ver, now, userId, subject, row.rev)
@@ -64,5 +73,6 @@ progress.put("/progress/:subject", async (c) => {
 
   const saved = await saveProgress(c.env.DB, c.var.userId, subject, migrate(body.data));
   if (!saved) return c.json({ error: "busy" }, 503);
+  if (saved === "too_large") return c.json({ error: "too_large" }, 413);
   return c.json(saved);
 });

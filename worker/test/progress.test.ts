@@ -4,7 +4,7 @@ import { defaultState, migrate, recordAnswer, sameState, type State } from "../.
 import type { Env } from "../src/env";
 import { sha256Hex } from "../src/lib/crypto";
 import { BodyError, MAX_BODY, readJson } from "../src/lib/body";
-import { saveProgress } from "../src/routes/progress";
+import { MAX_PROGRESS_BYTES, saveProgress } from "../src/routes/progress";
 import { api, register } from "./helpers";
 
 const get = (subject: string, cookie?: string) => api(`/api/progress/${subject}`, {}, cookie);
@@ -41,6 +41,17 @@ function racingDb(db: D1Database, competitor: () => Promise<unknown>, times: num
       };
     },
   } as unknown as D1Database;
+}
+
+/** Distinct keys `prefix0`, `prefix1`, … with value 1, at least `bytes` long once serialised. */
+function keys(prefix: string, bytes: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (let i = 0, len = 2; len < bytes; i++) {
+    const k = `${prefix}${i}`;
+    out[k] = 1;
+    len += k.length + 5; // "k":1,
+  }
+  return out;
 }
 
 const totals = (s: State) => Object.values(s.h).flatMap(e => Object.values(e.n)).reduce((t, c) => ({ ok: t.ok + c.ok, ko: t.ko + c.ko }), { ok: 0, ko: 0 });
@@ -191,6 +202,31 @@ describe("/api/progress/:subject", () => {
     expect(sameState(JSON.parse(row!.data), s)).toBe(true);
   });
 
+  it("a PUT that would grow the saved row past MAX_PROGRESS_BYTES is 413 and leaves the row unchanged", async () => {
+    const { cookie } = await register();
+    // Chapter keys: each PUT is under MAX_BODY, but the union of the two is over the row cap.
+    const chapters = (prefix: string, bytes: number) => ({ ...defaultState(), cs: keys(prefix, bytes) });
+    const first = await putData("reti", chapters("a", MAX_PROGRESS_BYTES * 0.6), cookie);
+    expect(first.status).toBe(200);
+    const before = await env.DB.prepare("SELECT data, rev, updated_at AS at FROM progress").first();
+
+    const res = await putData("reti", chapters("b", MAX_PROGRESS_BYTES * 0.6), cookie);
+    expect(res.status).toBe(413);
+    expect(await res.json()).toEqual({ error: "too_large" });
+    expect(await env.DB.prepare("SELECT data, rev, updated_at AS at FROM progress").first()).toEqual(before);
+
+    // A normal answer still goes through.
+    expect((await putData("reti", answered("devA", 1, true), cookie)).status).toBe(200);
+  });
+
+  it("a first PUT whose state alone is over MAX_PROGRESS_BYTES writes no row", async () => {
+    const { cookie } = await register();
+    const userId = await userIdOf(cookie);
+    const cs = keys("c", MAX_PROGRESS_BYTES + 1);
+    expect(await saveProgress(env.DB, userId, "reti", { ...defaultState(), cs })).toBe("too_large");
+    expect(await env.DB.prepare("SELECT count(*) AS n FROM progress").first("n")).toBe(0);
+  });
+
   it("PUT without a session is 401", async () => {
     const res = await putData("reti", defaultState());
     expect(res.status).toBe(401);
@@ -206,8 +242,8 @@ describe("optimistic concurrency", () => {
     const mine = answered("devA", 1, true), theirs = answered("devB", 2, false);
     const db = racingDb(env.DB, () => saveProgress(env.DB, userId, "reti", theirs), 1);
     const out = await saveProgress(db, userId, "reti", mine);
-    expect(out).not.toBeNull();
-    expect(out!.rev).toBe(2);
+    if (!out || out === "too_large") throw new Error(`unexpected ${out}`);
+    expect(out.rev).toBe(2);
     const got = (await (await get("reti", cookie)).json()) as { data: State; rev: number };
     expect(got.rev).toBe(2);
     expect(Object.keys(got.data.h).sort()).toEqual(["1", "2"]);
@@ -221,8 +257,9 @@ describe("optimistic concurrency", () => {
     let n = 0;
     const db = racingDb(env.DB, () => saveProgress(env.DB, userId, "reti", answered(`devB${n}`, 10 + n++, true)), 2);
     const out = await saveProgress(db, userId, "reti", answered("devC", 3, false));
-    expect(out?.rev).toBe(4); // 1 + two competitor writes + ours
-    expect(Object.keys(out!.data.h).sort()).toEqual(["1", "10", "11", "3"]);
+    if (!out || out === "too_large") throw new Error(`unexpected ${out}`);
+    expect(out.rev).toBe(4); // 1 + two competitor writes + ours
+    expect(Object.keys(out.data.h).sort()).toEqual(["1", "10", "11", "3"]);
   });
 
   it("after 3 lost attempts the route answers 503 busy", async () => {
