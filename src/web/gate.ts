@@ -66,8 +66,11 @@ export function showGate(o: { invite: string | null; expired?: boolean }): Promi
     (o.invite ? `<div class="gate-invite"><p>Hai un invito?</p><button class="btn" type="button" id="gateReg">Registrati</button></div>` : "") +
     LEGAL_LINKS);
   sec.setAttribute("aria-labelledby", "gateT");
-  // Over the running app: the keyboard must not reach the controls under it (a reload follows).
-  if (o.expired) for (const el of document.body.children) if (el !== sec) (el as HTMLElement).inert = true;
+  // Keyboard and screen readers must not reach the page under it: the running app (a reload
+  // follows) or, on a fresh start, the still empty static page (until the gate closes).
+  const under = [...document.body.children].filter(el => el !== sec && !(el as HTMLElement).inert) as HTMLElement[];
+  for (const el of under) el.inert = true;
+  const close = () => { sec.remove(); if (!o.expired) for (const el of under) el.inert = false; };
   const q = <T extends HTMLElement>(sel: string) => sec.querySelector<T>(sel)!;
   const err = q<HTMLElement>("#gateErr");
   const buttons = () => [...sec.querySelectorAll<HTMLButtonElement>("button")];
@@ -82,7 +85,7 @@ export function showGate(o: { invite: string | null; expired?: boolean }): Promi
       const r = await login(code);
       busy(false);
       if (!r.ok) { err.textContent = ERROR_TEXT[r.error]; return; }
-      sec.remove();
+      close();
       resolve(code.toUpperCase());
     };
     const reg = sec.querySelector<HTMLButtonElement>("#gateReg");
@@ -94,7 +97,7 @@ export function showGate(o: { invite: string | null; expired?: boolean }): Promi
         busy(false);
         if (!r.ok) { err.textContent = ERROR_TEXT[r.error]; return; }
         const code = r.value.code;
-        showNewCode(sec, code, () => resolve(code));
+        showNewCode(sec, code, () => { close(); resolve(code); });
       };
     }
   });
@@ -115,7 +118,7 @@ function showNewCode(sec: HTMLElement, code: string, done: () => void): void {
   const q = (id: string) => sec.querySelector<HTMLElement>("#" + id)!;
   q("gateCopy").onclick = () => { void copyCode(code, q("gateNew")); };
   q("gateDl").onclick = () => downloadCode(code);
-  q("gateGo").onclick = () => { sec.remove(); done(); };
+  q("gateGo").onclick = done;
   q("gateGo").focus();
 }
 
