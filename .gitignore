@@ -6,3 +6,6 @@ dist/
 .wrangler/
 .claude/
 .superpowers/
+# Local secrets (wrangler dev reads worker/.dev.vars): never committed.
+.dev.vars*
+.env*
