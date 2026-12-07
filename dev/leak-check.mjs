@@ -7,7 +7,9 @@
 //   node dev/leak-check.mjs --content <dir> [--content <dir>…] --repo <path> [--allow-path <prefix>…]
 //
 // Exit 0: no disallowed match; 1: at least one; 2: usage error (or no phrases, unreadable content/repo).
-// A match is reported once per (blob path, phrase) — per (commit, phrase) for commit messages; runs of
+// A match is reported once per (blob path, phrase) — per (commit, phrase) for commit messages (path
+// "<message>") and per (tag object, phrase) for annotated tag messages (path "<tag>", commit = tag SHA);
+// neither is ever allowed by --allow-path; runs of
 // overlapping matching windows are merged into one phrase. A blob is reported under EVERY path it has
 // in any reachable commit, each with the oldest commit (in `git log --all --reverse` order) whose diff
 // (against each parent, roots included) puts it at that path; a blob no commit tree holds (e.g. only
@@ -23,6 +25,7 @@ import { fileURLToPath } from "node:url";
 
 const N = 8;
 const MESSAGE = "<message>";
+const TAG = "<tag>";
 const TS_EXT = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 const CHUNK_BYTES = 128 * 1024 * 1024; // cat-file --batch output read per spawn
 
@@ -188,7 +191,7 @@ function findPhrases(text, phrases) {
   return found;
 }
 
-/** Scans every blob reachable from any ref (skipping blobs with a NUL byte) and every commit message. */
+/** Scans every blob reachable from any ref (skipping blobs with a NUL byte) and every commit and annotated tag message. */
 export function scanRepo(repo, phrases, allow) {
   const listed = git(repo, ["rev-list", "--objects", "--all"]).toString("utf8").split("\n").filter(Boolean);
   const pathOf = new Map();
@@ -200,7 +203,7 @@ export function scanRepo(repo, phrases, allow) {
   const shas = [...pathOf.keys()];
   const kinds = shas.length === 0 ? [] : git(repo, ["cat-file", "--batch-check=%(objectname) %(objecttype) %(objectsize)"], shas.join("\n") + "\n")
     .toString("utf8").split("\n").filter(Boolean).map(l => l.split(" "));
-  const wanted = kinds.filter(([, type]) => type === "blob" || type === "commit").map(([sha, , size]) => ({ sha, size: Number(size) }));
+  const wanted = kinds.filter(([, type]) => type === "blob" || type === "commit" || type === "tag").map(([sha, , size]) => ({ sha, size: Number(size) }));
   const placesOf = blobPlaces(repo);
 
   const blocked = [];
@@ -208,20 +211,22 @@ export function scanRepo(repo, phrases, allow) {
   const seen = new Set();
   const dirs = allow.map(a => a.replace(/\/+$/, "")).filter(Boolean);
   const isAllowed = path => dirs.some(d => path === d || path.startsWith(d + "/"));
+  const isPseudo = path => path === MESSAGE || path === TAG;
   const report = (path, commit, found) => {
     for (const [phrase, source] of found) {
-      const key = path === MESSAGE ? `${path}\0${commit}\0${phrase}` : `${path}\0${phrase}`;
+      const key = isPseudo(path) ? `${path}\0${commit}\0${phrase}` : `${path}\0${phrase}`;
       if (seen.has(key)) continue;
       seen.add(key);
       const m = { path, commit, phrase, source };
-      (path !== MESSAGE && isAllowed(path) ? allowed : blocked).push(m);
+      (!isPseudo(path) && isAllowed(path) ? allowed : blocked).push(m);
     }
   };
   for (const [sha, type, data] of readObjects(repo, wanted)) {
-    if (type === "commit") {
+    if (type === "commit" || type === "tag") {
+      // message = everything after the first blank line (a PGP signature, if any, is part of it)
       const text = data.toString("utf8");
       const body = text.indexOf("\n\n");
-      if (body >= 0) report(MESSAGE, sha, findPhrases(text.slice(body + 2), phrases));
+      if (body >= 0) report(type === "tag" ? TAG : MESSAGE, sha, findPhrases(text.slice(body + 2), phrases));
     } else if (!data.includes(0)) {
       const text = data.toString("utf8");
       const decoded = decodeEscapes(text);

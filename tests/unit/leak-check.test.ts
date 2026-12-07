@@ -95,6 +95,24 @@ describe("scanRepo", () => {
     expect(blocked).toEqual([{ path: "<message>", commit: sha, phrase: normalize(SENTENCE).join(" "), source: join(content, "reti/quiz.json") }]);
   });
 
+  test("a sentence in an annotated tag message: blocked with path <tag>, never allowed", () => {
+    const repo = newRepo();
+    git(repo, "tag", "-a", "v0", "-m", `release\n\n${SENTENCE}`);
+    const tagSha = git(repo, "rev-parse", "v0");
+    const expected = [{ path: "<tag>", commit: tagSha, phrase: normalize(SENTENCE).join(" "), source: join(content, "reti/quiz.json") }];
+    expect(scanRepo(repo, phrases, []).blocked).toEqual(expected);
+    expect(scanRepo(repo, phrases, ["<tag>"]).blocked).toEqual(expected);
+    expect(spawnSync("node", [CLI, "--content", content, "--repo", repo], { encoding: "utf8" }).status).toBe(1);
+  });
+
+  test("a tag on a non-commit object, with a nested tag: both messages are scanned", () => {
+    const repo = newRepo();
+    git(repo, "tag", "-a", "inner", "-m", SENTENCE, "HEAD^{tree}");
+    git(repo, "tag", "-a", "outer", "-m", "fine", "inner");
+    const { blocked } = scanRepo(repo, phrases, []);
+    expect(blocked.map(m => [m.path, m.commit])).toEqual([["<tag>", git(repo, "rev-parse", "inner")]]);
+  });
+
   test("a match under an allowed prefix is allowed, not blocked", () => {
     const repo = newRepo();
     write(repo, "src/mappa/mappa.html", `<p>${TEMPLATE_PIECE}</p>\n`);
