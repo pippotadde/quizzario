@@ -97,6 +97,7 @@ export function fetchWithin<R>(
 ): Promise<R | null> {
   const ctl = new AbortController();
   return new Promise<R | null>((resolve) => {
+    // Not cleared on purpose: at the deadline the abort also stops a body still downloading.
     setTimeout(() => { ctl.abort(); resolve(null); }, ms);
     f(path, { signal: ctl.signal, credentials: "same-origin" }).then(resolve, () => resolve(null));
   });
