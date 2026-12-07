@@ -254,6 +254,51 @@ test("the Mappa loads from /mappa in a sandboxed iframe", async ({ page }) => {
   expect(real(errors)).toEqual([]);
 });
 
+const savedState = page => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith("quizWeb.")).sort().map(k => [k, localStorage.getItem(k)])));
+const quizVisible = page => page.evaluate(() => !document.getElementById("quiz").hidden);
+
+test("messages that do not come from the Mappa frame are ignored", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  expect(await page.evaluate(() => __qz.SUBJECT.hasMappa)).toBe(true);
+  await page.evaluate(() => __qz.openMappa(null));
+  await page.waitForFunction(() => __qz.mapReady === true);
+  const n = await page.evaluate(() => __qz.QUIZ[0].n);
+  const before = await savedState(page);
+  await page.evaluate(n => {
+    window.postMessage({ qzMap: 1, type: "quiz", ids: [n], title: "x" }, "*");
+    window.postMessage({ qzMap: 1, type: "seen", id: "x" }, "*");
+  }, n);
+  await page.waitForTimeout(500);
+  expect(await quizVisible(page)).toBe(false);
+  expect(await page.evaluate(() => __qz.S.ms.x)).toBeUndefined();
+  expect(await savedState(page)).toEqual(before);
+  expect(real(errors)).toEqual([]);
+});
+
+test("malformed messages from the Mappa frame do not break the app", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  expect(await page.evaluate(() => __qz.SUBJECT.hasMappa)).toBe(true);
+  await page.evaluate(() => __qz.openMappa(null));
+  await page.waitForFunction(() => __qz.mapReady === true);
+  const frame = page.frames().find(f => new URL(f.url()).pathname === "/mappa");
+  expect(frame).toBeTruthy();
+  const n = await page.evaluate(() => __qz.QUIZ[0].n);
+  const send = m => frame.evaluate(m => parent.postMessage(m, "*"), m);
+  for (const m of [null, "x", { qzMap: 1 }, { qzMap: 1, type: "quiz", ids: "1" }, { qzMap: 1, type: "nav", id: {} }, { qzMap: 1, type: "seen", id: "" }]) await send(m);
+  await page.waitForTimeout(500);
+  expect(await quizVisible(page)).toBe(false);
+  await expect(page.locator(".toast")).toHaveCount(0);
+  await send({ qzMap: 1, type: "quiz", ids: [] });
+  await expect(page.locator(".toast", { hasText: "Nessun quiz disponibile" })).toBeVisible();
+  expect(await quizVisible(page)).toBe(false);
+  await send({ qzMap: 1, type: "quiz", ids: [n], title: "T" });
+  await expect.poll(() => quizVisible(page)).toBe(true);
+  expect(await page.evaluate(() => __qz.R.opt.label)).toBe("Mappa · T");
+  expect(real(errors)).toEqual([]);
+});
+
 test("security headers on the page, the Mappa and assets", async ({ request }) => {
   const page = await request.get("/");
   expect(page.headers()["content-security-policy"]).toBe(APP_CSP);
