@@ -16,6 +16,7 @@ import { checkOwner, meLimit, offlineOwner } from "./web/owner";
 import { saveCode, showGate, showLoadError } from "./web/gate";
 import { initWebSettings } from "./web/settings";
 import { registerSw } from "./web/sw-register";
+import { setWebTexts } from "./web/report-text";
 
 function safeStorage(): Storage | null { try { return window.localStorage; } catch (e) { return null; } }
 
@@ -107,6 +108,7 @@ function onExpired(): void {
 }
 
 registerSw();
+setWebTexts(document); // B15: the static page speaks of Claude, the web build does not
 
 const invite = takeInvite(location, history);
 const signedIn = await session(invite);

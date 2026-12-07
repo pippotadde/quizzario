@@ -297,6 +297,18 @@ test("another account on the same browser does not inherit local progress", asyn
   expect(real(errors)).toEqual([]);
 });
 
+test("the report box and the summary button do not promise that Claude reads them (B15)", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  await expect(page.locator("#report")).toHaveText("Copia il riepilogo");
+  await expect(page.locator("#qrep .rep-i")).toHaveText("Resta salvata nei tuoi progressi, la vedi solo tu. Per farla correggere scrivi a filippo.taddei.dev@gmail.com.");
+  await page.evaluate(() => { const q = __qz.QUIZ[0]; __qz.start([q], { label: "t" }); });
+  await page.locator("#rpOpen").click();
+  await expect(page.locator("#qrep")).toBeVisible();
+  await expect(page.locator("#qrep")).not.toContainText("Claude");
+  expect(real(errors)).toEqual([]);
+});
+
 test("the Mappa loads from /mappa in a sandboxed iframe", async ({ page }) => {
   const errors = collectErrors(page);
   await register(page);

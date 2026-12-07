@@ -8,7 +8,8 @@ import { SUBJECTS } from "../../shared/subjects";
 import { logout } from "../../src/web/logout";
 import { deleteAccount, exportAccount, pushLocal } from "../../src/web/account";
 import { headersFile } from "../../dev/vite-web.mjs";
-import { PAGE_CSP } from "../../dev/legal-pages.mjs";
+import { CONTACT_EMAIL, PAGE_CSP } from "../../dev/legal-pages.mjs";
+import { REPORT_INFO, SUMMARY_BUTTON, setWebTexts } from "../../src/web/report-text";
 
 const reply = (status: number, body?: unknown) => (async () => new Response(body === undefined ? null : JSON.stringify(body), { status })) as unknown as typeof fetch;
 const mem = (init: Record<string, string> = {}): KV & { m: Map<string, string> } => {
@@ -342,5 +343,21 @@ describe("account export and deletion", () => {
     const clearCache = vi.fn(async () => {});
     expect(await deleteAccount({ storage: null, deleteRequest: async () => okNull, clearCache })).toBe("done");
     expect(clearCache).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("web texts of the report (B15)", () => {
+  test("the report box names the same contact address as the legal pages", () => {
+    expect(REPORT_INFO).toContain(CONTACT_EMAIL);
+    expect(REPORT_INFO).not.toMatch(/Claude/);
+    expect(SUMMARY_BUTTON).toBe("Copia il riepilogo");
+  });
+  test("setWebTexts replaces the two texts, and does nothing when they are missing", () => {
+    const button = { textContent: "Copia il riepilogo per Claude" }, info = { textContent: "Claude la legge" };
+    const doc = { getElementById: (id: string) => (id === "report" ? button : null), querySelector: (sel: string) => (sel === "#qrep .rep-i" ? info : null) };
+    setWebTexts(doc as unknown as Document);
+    expect(button.textContent).toBe(SUMMARY_BUTTON);
+    expect(info.textContent).toBe(REPORT_INFO);
+    expect(() => setWebTexts({ getElementById: () => null, querySelector: () => null } as unknown as Document)).not.toThrow();
   });
 });

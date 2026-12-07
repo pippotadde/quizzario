@@ -18,6 +18,9 @@ test("segnala: scegli il tipo, scrivi una nota, resta nei progressi e si sincron
   await expect(open).toHaveText("⚑ Segnala");
   await open.click();
   await expect(page.locator("#qrep")).toBeVisible();
+  // claude.ai build: Filippo reads the reports from his document (the web build has its own text, B15)
+  await expect(page.locator("#qrep .rep-i")).toHaveText("Resta nei tuoi progressi: Claude la legge quando corregge i quiz.");
+  await expect(page.locator("#report")).toHaveText("Copia il riepilogo per Claude");
   await expect(open).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#qrepSend")).toBeDisabled();
   await page.locator('[data-rk="err"]').click();
