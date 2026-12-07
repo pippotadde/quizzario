@@ -8,9 +8,10 @@ const { INVITE, CODE_RE, appReady, register, login, collectErrors, answerOne } =
 
 const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const SYNCED = "Progressi sincronizzati su tutti i tuoi dispositivi.";
-// Waits that hang on /api/progress answers: SYNCED after a sign-in needs a GET and often a PUT in a
-// row, the expired-session screen needs the 401 of a PUT sent 800 ms after the answer. With 4 workers
-// on one wrangler dev each request was measured at 0.4–4 s, so the default 5 s is not always enough.
+// Waits that hang on API answers in a row: SYNCED after a sign-in needs a GET and often a PUT of
+// /api/progress, the expired-session screen the 401 of a PUT sent 800 ms after the answer, an export
+// a PUT and then /api/export. With 4 workers on one wrangler dev each request was measured at
+// 0.4–4 s, so the default 5 s is not always enough.
 const SLOW_SERVER = { timeout: 15000 };
 const INVALID_CODE = "Codice non valido. Controlla di averlo scritto bene.";
 const SESSION_EXPIRED = "Sessione scaduta: entra di nuovo con il tuo codice.";
@@ -147,7 +148,7 @@ test("export with an expired session says so and keeps the local data", async ({
   expect(before.length).toBeGreaterThan(1);
   await page.context().clearCookies();
   await page.getByRole("button", { name: "Scarica i miei dati" }).click();
-  await expect(page.locator(".toast", { hasText: SESSION_EXPIRED })).toBeVisible();
+  await expect(page.locator(".toast", { hasText: SESSION_EXPIRED })).toBeVisible(SLOW_SERVER);
   expect(await webKeys()).toEqual(before);
   expect(real(errors).filter(e => !/status of 401/.test(e))).toEqual([]);
 });
