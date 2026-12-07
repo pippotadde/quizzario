@@ -185,6 +185,43 @@ test("account deletion needs CANCELLA and removes the account everywhere", async
   expect(real(errors).filter(e => !/status of 401/.test(e))).toEqual([]);
 });
 
+test("deleting the account while the unsent-progress question is open: «Esci lo stesso» does nothing", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  await page.reload(); // Oggi, where the Account panel is
+  await appReady(page);
+  // every progress upload fails, so the answer stays unsent and «Esci» asks
+  await page.route("**/api/progress/**", route => route.request().method() === "PUT" ? route.abort() : route.fallback());
+  await page.evaluate(() => __qz.setHist(__qz.QUIZ[0].n, { ok: 1, ko: 0, last: 1, at: Date.now() })); // stays on Oggi
+  await page.locator("#accOut").click();
+  await expect(page.locator("#logoutConfirm")).toBeVisible();
+  const logouts = [];
+  page.on("request", r => { if (r.url().endsWith("/api/logout")) logouts.push(r.method()); });
+  let release;
+  const held = new Promise(res => { release = res; });
+  let seen;
+  const pending = new Promise(res => { seen = res; });
+  await page.route("**/api/me", async route => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    seen();
+    await held;
+    await route.fallback();
+  });
+  await page.getByRole("button", { name: "Cancella account" }).click();
+  await page.locator("#delWord").fill("CANCELLA");
+  await page.getByRole("button", { name: "Cancella per sempre" }).click();
+  await pending;
+  // the question closed as «Annulla»; its buttons do nothing even if reached (e.g. by a script)
+  await expect(page.locator("#logoutConfirm")).toBeHidden();
+  await page.evaluate(() => { document.getElementById("logoutYes").click(); document.getElementById("logoutNo").click(); });
+  await expect(page.locator("#accOut")).toBeDisabled();
+  await Promise.all([page.waitForEvent("load"), Promise.resolve().then(release)]);
+  await expect(page.locator("#gate")).toBeVisible();
+  expect(logouts).toEqual([]);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("quizWeb.")))).toEqual([]);
+  expect(real(errors).filter(e => !/status of 401|net::ERR_FAILED|Failed to load resource/.test(e))).toEqual([]);
+});
+
 test("an expired session keeps local answers and asks to sign in again", async ({ page, browser }) => {
   const errors = collectErrors(page);
   const code = await register(page);

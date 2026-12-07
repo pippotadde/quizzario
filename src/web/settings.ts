@@ -47,17 +47,21 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
     $("accDl").onclick = () => downloadCode(code);
   }
   const out = $<HTMLButtonElement>("accOut");
+  let deleting = false; // set while the DELETE request runs; guards logout and export too
+  let closeQuestion: (() => void) | null = null; // closes the open unsent-progress question as «Annulla»
   const confirmUnsent = () => new Promise<boolean>(resolve => {
+    if (deleting) { resolve(false); return; } // the deletion began while logout was uploading
     const box = $("logoutConfirm");
     box.hidden = false;
     // The question is not modal: answers given meanwhile are saved as usual; held still again on
     // «Esci lo stesso», before the logout request clears the keys.
     store.resume();
-    const answer = (yes: boolean) => { if (yes) store.suspend(); box.hidden = true; resolve(yes); };
-    $("logoutYes").onclick = () => answer(true);
-    $("logoutNo").onclick = () => answer(false);
+    let done = false; // a hidden question's buttons must not answer twice
+    const answer = (yes: boolean) => { if (done) return; done = true; closeQuestion = null; if (yes) store.suspend(); box.hidden = true; resolve(yes); };
+    closeQuestion = () => answer(false);
+    $("logoutYes").onclick = () => { if (!deleting) answer(true); };
+    $("logoutNo").onclick = () => { if (!deleting) answer(false); };
   });
-  let deleting = false; // set while the DELETE request runs; guards logout and export too
   out.onclick = async () => {
     if (deleting) return;
     out.disabled = true;
@@ -70,6 +74,7 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
       r = "server"; // unexpected: keep the app usable
     }
     if (r === "done") { location.replace("/"); return; }
+    if (deleting) return; // the deletion closed the question: it owns the store and the panel now
     store.resume();
     out.disabled = false;
     if (r !== "cancelled") toast(ERROR_TEXT[r]);
@@ -105,6 +110,7 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
     yes.disabled = no.disabled = del.disabled = word.disabled = out.disabled = exp.disabled = true;
     // Before the keys are removed: a push answering late must not write the progress back.
     store.suspend();
+    closeQuestion?.(); // an open logout question ends as «Annulla»: no logout during the deletion
     let r: Awaited<ReturnType<typeof deleteAccount>>;
     try {
       r = await deleteAccount({ storage: safeStorage(), deleteRequest: () => deleteRequest(), clearCache: () => clearContentCache() });
