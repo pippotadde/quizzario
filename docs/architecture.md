@@ -239,7 +239,7 @@ See [ADR 0005](adr/0005-content-behind-login-and-private-repo.md).
 | `tests/smoke/`, `tests/web/`, `tests/*.spec.js` | Playwright suites (see below) |
 | `content-sample/` | Original sample content |
 | `docs/` | This document, the decision records (`docs/adr/`), the threat model (`docs/security/`) and the README screenshots (`docs/images/`) |
-| `.github/` | Public CI workflow (`.github/workflows/ci.yml`), Dependabot, issue forms and the pull request template |
+| `.github/` | Public CI (`.github/workflows/ci.yml`, which also runs the axe accessibility scan in `tests/web/a11y.spec.js`) and security workflow (`.github/workflows/security.yml`: CodeQL, osv-scanner, gitleaks), Dependabot, issue forms and the pull request template |
 
 ## Phases of the web publication plan
 
