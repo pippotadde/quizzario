@@ -128,11 +128,14 @@ describe("checkOwner", () => {
     const s = mem({ "quizWeb.owner": "2", "quizWeb.reti.v1": "{}" });
     checkOwner(s, 2);
     expect(s.m.get("quizWeb.reti.v1")).toBe("{}");
-    const t = mem({ "quizWeb.reti.v1": "{}" });
-    checkOwner(t, 3);
-    expect(t.m.get("quizWeb.reti.v1")).toBe("{}");
-    expect(t.m.get("quizWeb.owner")).toBe("3");
     checkOwner(null, 3);
+  });
+  test("clears data that have no owner (left behind by a logout that raced a deletion)", () => {
+    const t = mem({ "quizWeb.reti.v1": "{}", "quizWeb.code": "c", "quizApp.subject": "reti" });
+    checkOwner(t, 3);
+    for (const k of WEB_KEYS) expect(t.m.has(k)).toBe(false);
+    expect(t.m.get("quizWeb.owner")).toBe("3");
+    expect(t.m.has("quizApp.subject")).toBe(true);
   });
 });
 

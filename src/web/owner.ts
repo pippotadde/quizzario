@@ -11,10 +11,12 @@ export const webKey = (id: string): string => `quizWeb.${id}.v1`;
 export const WEB_KEYS = [...Object.keys(SUBJECTS).map(webKey), "quizWeb.code"];
 export const OWNER_KEY = "quizWeb.owner";
 
+/** Called right after sign-in, before anything is saved locally for the account: data without an owner
+ *  (left behind by an interrupted logout or deletion) are treated like another account's. */
 export function checkOwner(storage: KV | null, createdAt: number): void {
   if (!storage) return;
   const owner = storage.getItem(OWNER_KEY);
-  if (owner !== null && owner !== String(createdAt)) for (const k of WEB_KEYS) storage.removeItem(k);
+  if (owner !== String(createdAt)) for (const k of WEB_KEYS) storage.removeItem(k);
   storage.setItem(OWNER_KEY, String(createdAt));
 }
 
