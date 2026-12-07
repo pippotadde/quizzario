@@ -276,6 +276,12 @@ describe("account export and deletion", () => {
     expect(init.body).toBe('{"confirm":"CANCELLA"}');
     expect(await deleteRequest(reply(400, { error: "confirm_required" }))).toEqual({ ok: false, error: "server" });
   });
+  test("a 401 on export or delete is an expired session", async () => {
+    expect(await exportRequest(reply(401, { error: "no_session" }))).toEqual({ ok: false, error: "session_expired" });
+    expect(await deleteRequest(reply(401, { error: "no_session" }))).toEqual({ ok: false, error: "session_expired" });
+    expect(await exportRequest(reply(401))).toEqual({ ok: false, error: "session_expired" });
+    expect(ERROR_TEXT.session_expired).toBe("Sessione scaduta: entra di nuovo con il tuo codice.");
+  });
 
   test("pushLocal with nothing stored is true and calls nothing", async () => {
     const put = vi.fn(async () => true);

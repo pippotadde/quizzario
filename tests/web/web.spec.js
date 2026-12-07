@@ -9,6 +9,7 @@ const { INVITE, CODE_RE, appReady, register, login, collectErrors, answerOne } =
 const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const SYNCED = "Progressi sincronizzati su tutti i tuoi dispositivi.";
 const INVALID_CODE = "Codice non valido. Controlla di averlo scritto bene.";
+const SESSION_EXPIRED = "Sessione scaduta: entra di nuovo con il tuo codice.";
 const LOAD_ERROR = "Non riesco a scaricare i contenuti. Controlla la connessione e riprova.";
 const DIST = join(__dirname, "..", "..", "dist", "web");
 
@@ -129,6 +130,22 @@ test("export downloads the account data", async ({ page }) => {
   expect(data.progress.reti).toBeTruthy();
   await expect(page.locator(".toast", { hasText: "Dati scaricati" })).toBeVisible();
   expect(real(errors)).toEqual([]);
+});
+
+test("export with an expired session says so and keeps the local data", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  await answerOne(page);
+  await page.reload(); // back to Oggi, where the Account panel is
+  await appReady(page);
+  const webKeys = () => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("quizWeb.")).sort());
+  const before = await webKeys();
+  expect(before.length).toBeGreaterThan(1);
+  await page.context().clearCookies();
+  await page.getByRole("button", { name: "Scarica i miei dati" }).click();
+  await expect(page.locator(".toast", { hasText: SESSION_EXPIRED })).toBeVisible();
+  expect(await webKeys()).toEqual(before);
+  expect(real(errors).filter(e => !/status of 401/.test(e))).toEqual([]);
 });
 
 test("account deletion needs CANCELLA and removes the account everywhere", async ({ page }) => {

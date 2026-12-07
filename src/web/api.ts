@@ -1,7 +1,7 @@
 // Client of the Worker API for the web build: pure functions with an injectable fetch.
 import type { SubjectId } from "../../shared/subjects";
 
-export type ApiError = "invalid_code" | "invite_invalid" | "full" | "rate_limited" | "daily_limit" | "network" | "server";
+export type ApiError = "invalid_code" | "invite_invalid" | "full" | "rate_limited" | "daily_limit" | "network" | "server" | "session_expired";
 export type ApiResult<T> = { ok: true; value: T } | { ok: false; error: ApiError };
 
 export const ERROR_TEXT: Record<ApiError, string> = {
@@ -12,6 +12,7 @@ export const ERROR_TEXT: Record<ApiError, string> = {
   daily_limit: "L'app ha raggiunto il limite di oggi. Riprova domani.",
   network: "Server non raggiungibile. Controlla la connessione e riprova.",
   server: "Qualcosa è andato storto sul server. Riprova tra poco.",
+  session_expired: "Sessione scaduta: entra di nuovo con il tuo codice.",
 };
 
 const KNOWN = Object.keys(ERROR_TEXT);
@@ -88,6 +89,7 @@ export async function exportRequest(f: typeof fetch = defaultFetch): Promise<Api
   if (res.status === 200) {
     try { return { ok: true, value: await res.text() }; } catch { return { ok: false, error: "network" }; }
   }
+  if (res.status === 401) return { ok: false, error: "session_expired" };
   let body: unknown = null;
   try { body = await res.json(); } catch { /* empty or non-JSON body */ }
   return { ok: false, error: errorOf({ status: res.status, body }) };
@@ -96,5 +98,6 @@ export async function exportRequest(f: typeof fetch = defaultFetch): Promise<Api
 export async function deleteRequest(f: typeof fetch = defaultFetch): Promise<ApiResult<null>> {
   const r = await call(f, "/api/me", { method: "DELETE", headers: JSON_HEADERS, body: JSON.stringify({ confirm: "CANCELLA" }) });
   if (r === "network") return { ok: false, error: "network" };
+  if (r.status === 401) return { ok: false, error: "session_expired" };
   return r.status === 204 ? { ok: true, value: null } : { ok: false, error: errorOf(r) };
 }
