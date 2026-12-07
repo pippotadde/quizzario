@@ -13,8 +13,9 @@ on:
 
 permissions: {}
 
+# The event is in the group so the weekly scan and a push to main never cancel each other.
 concurrency:
-  group: security-${{ github.ref }}
+  group: security-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
