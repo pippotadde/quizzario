@@ -136,7 +136,9 @@ test("a /api/me that hangs does not block the owner: the app starts offline afte
   const elapsed = await page.evaluate(() => performance.now() - window.__meAt);
   await expect(page.locator("#home")).toBeVisible();
   expect(elapsed).toBeGreaterThanOrEqual(3900);
-  expect(elapsed).toBeLessThan(5500);
+  // The upper bound only shows the app did not wait for the route's 30 s; it is loose because
+  // under a loaded full suite the start after the timeout can take a few seconds more.
+  expect(elapsed).toBeLessThan(8000);
   await expect(page.locator("#gate")).toBeHidden();
   await context.unrouteAll({ behavior: "ignoreErrors" });
   expect(real(errors, slowFrom)).toEqual([]);

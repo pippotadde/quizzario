@@ -8,6 +8,10 @@ const { INVITE, CODE_RE, appReady, register, login, collectErrors, answerOne } =
 
 const APP_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const SYNCED = "Progressi sincronizzati su tutti i tuoi dispositivi.";
+// Waits that hang on /api/progress answers: SYNCED after a sign-in needs a GET and often a PUT in a
+// row, the expired-session screen needs the 401 of a PUT sent 800 ms after the answer. With 4 workers
+// on one wrangler dev each request was measured at 0.4–4 s, so the default 5 s is not always enough.
+const SLOW_SERVER = { timeout: 15000 };
 const INVALID_CODE = "Codice non valido. Controlla di averlo scritto bene.";
 const SESSION_EXPIRED = "Sessione scaduta: entra di nuovo con il tuo codice.";
 const LOAD_ERROR = "Non riesco a scaricare i contenuti. Controlla la connessione e riprova.";
@@ -225,17 +229,17 @@ test("deleting the account while the unsent-progress question is open: «Esci lo
 test("an expired session keeps local answers and asks to sign in again", async ({ page, browser }) => {
   const errors = collectErrors(page);
   const code = await register(page);
-  await expect(page.locator("#syncNote")).toHaveText(SYNCED);
+  await expect(page.locator("#syncNote")).toHaveText(SYNCED, SLOW_SERVER);
   await page.context().clearCookies();
   const n = await page.evaluate(() => { const q = __qz.QUIZ[0]; __qz.start([q], { label: "t" }); __qz.answer(q.a); return q.n; });
-  await expect(page.locator("#gate")).toBeVisible();
-  await expect(page.locator("#gate")).toContainText("La sessione è scaduta");
+  await expect(page.locator("#gate")).toBeVisible(SLOW_SERVER);
+  await expect(page.locator("#gate")).toContainText("La sessione è scaduta", SLOW_SERVER);
   // the sign-in screen over the running app: after the login the page reloads
   await page.locator("#gateCode").fill(code);
   await Promise.all([page.waitForEvent("load"), page.locator("#gateIn").click()]);
   await appReady(page);
   expect(await hasHist(page, n)).toBe(true);
-  await expect(page.locator("#syncNote")).toHaveText(SYNCED);
+  await expect(page.locator("#syncNote")).toHaveText(SYNCED, SLOW_SERVER);
   // on the server too
   const ctx = await browser.newContext(); const other = await ctx.newPage();
   await login(other, code);
@@ -254,18 +258,18 @@ test("an expired session signed in as someone else does not upload the old accou
   await ctxB.close();
   await page.context().clearCookies();
   await page.evaluate(() => { const q = __qz.QUIZ[1]; __qz.start([q], { label: "t" }); __qz.answer(q.a); });
-  await expect(page.locator("#gate")).toContainText("La sessione è scaduta");
+  await expect(page.locator("#gate")).toContainText("La sessione è scaduta", SLOW_SERVER);
   // B signs in at A's expired sign-in screen (shared PC): the reload must not send A's progress
   await page.locator("#gateCode").fill(codeB);
   await Promise.all([page.waitForEvent("load"), page.locator("#gateIn").click()]);
   await appReady(page);
-  await expect(page.locator("#syncNote")).toHaveText(SYNCED);
+  await expect(page.locator("#syncNote")).toHaveText(SYNCED, SLOW_SERVER);
   expect(await hasHist(page, n)).toBe(false);
   expect(await page.evaluate(() => localStorage.getItem("quizWeb.code"))).toBe(codeB);
   for (const [code, has] of [[codeB, false], [codeA, true]]) {
     const ctx = await browser.newContext(); const other = await ctx.newPage();
     await login(other, code);
-    await expect(other.locator("#syncNote")).toHaveText(SYNCED);
+    await expect(other.locator("#syncNote")).toHaveText(SYNCED, SLOW_SERVER);
     expect(await hasHist(other, n)).toBe(has);
     await ctx.close();
   }
