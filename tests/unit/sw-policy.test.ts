@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CONTENT_CACHE, contentToRefresh, NAV_TIMEOUT_MS, raceNetwork, routeOf, SHELL_PREFIX, staleContent, staleShellCaches, type SwConfig } from "../../src/sw/policy";
+import { CONTENT_CACHE, contentToRefresh, fetchWithin, NAV_TIMEOUT_MS, raceNetwork, REFRESH_TIMEOUT_MS, routeOf, SHELL_PREFIX, staleContent, staleShellCaches, type SwConfig } from "../../src/sw/policy";
 
 const cfg: SwConfig = { version: "0123456789abcdef", shell: ["/", "/mappa", "/assets/a-1.js"], content: ["/content/reti.aaaa.json"] };
 const O = "https://q.test";
@@ -10,6 +10,7 @@ describe("constants", () => {
     expect(SHELL_PREFIX).toBe("qz-shell-");
     expect(CONTENT_CACHE).toBe("qz-content");
     expect(NAV_TIMEOUT_MS).toBe(4000);
+    expect(REFRESH_TIMEOUT_MS).toBe(10000);
   });
 });
 
@@ -118,5 +119,30 @@ describe("raceNetwork", () => {
     const err = new Error("offline");
     const p = raceNetwork<string>(Promise.reject(err), async () => undefined, NAV_TIMEOUT_MS);
     await expect(p).rejects.toBe(err);
+  });
+});
+
+describe("fetchWithin", () => {
+  afterEach(() => { vi.useRealTimers(); });
+  type Init = { signal: AbortSignal; credentials: "same-origin" };
+
+  it("gives null and aborts the request when the network does not answer in time", async () => {
+    vi.useFakeTimers();
+    let init: Init | undefined;
+    const f = vi.fn((_p: string, i: Init) => { init = i; return new Promise<string>(() => {}); });
+    let out: string | null | undefined;
+    void fetchWithin(f, "/content/reti.bbbb.json", 10000).then((v) => { out = v; });
+    expect(f).toHaveBeenCalledWith("/content/reti.bbbb.json", expect.objectContaining({ credentials: "same-origin" }));
+    await vi.advanceTimersByTimeAsync(9999);
+    expect(out).toBeUndefined();
+    expect(init?.signal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(out).toBeNull();
+    expect(init?.signal.aborted).toBe(true);
+  });
+
+  it("gives the response when it arrives in time, null on a network error", async () => {
+    expect(await fetchWithin(async () => "RES", "/x", 1000)).toBe("RES");
+    expect(await fetchWithin(async () => { throw new TypeError("offline"); }, "/x", 1000)).toBeNull();
   });
 });

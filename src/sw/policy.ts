@@ -16,6 +16,8 @@ export const SHELL_PREFIX = "qz-shell-";
 export const CONTENT_CACHE = "qz-content";
 /** How long a navigation waits for the network before using the cached page (if any). */
 export const NAV_TIMEOUT_MS = 4000;
+/** How long the install waits for each content file it refreshes (see fetchWithin). */
+export const REFRESH_TIMEOUT_MS = 10000;
 
 export type Route = "pass" | "navigate" | "content" | "shell";
 
@@ -80,5 +82,22 @@ export function raceNetwork<T>(net: Promise<T>, cached: () => Promise<T | undefi
         reject(err);
       });
     });
+  });
+}
+
+/**
+ * `f(path)` with a deadline: null if it fails or has not answered within `ms`, the response
+ * otherwise. At the deadline the request is aborted, not just left behind, so a body still
+ * downloading then fails too: the whole download fits in `ms`.
+ */
+export function fetchWithin<R>(
+  f: (path: string, init: { signal: AbortSignal; credentials: "same-origin" }) => Promise<R>,
+  path: string,
+  ms: number,
+): Promise<R | null> {
+  const ctl = new AbortController();
+  return new Promise<R | null>((resolve) => {
+    setTimeout(() => { ctl.abort(); resolve(null); }, ms);
+    f(path, { signal: ctl.signal, credentials: "same-origin" }).then(resolve, () => resolve(null));
   });
 }

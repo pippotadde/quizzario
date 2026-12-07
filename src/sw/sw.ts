@@ -2,7 +2,7 @@
 // Service worker of the web app, built on its own by dev/sw-build.mjs (IIFE, no imports at run
 // time) with the config (version, shell, content) prepended as self.__QZ_SW__. The decisions are
 // in policy.ts; this file only wires them to the Cache API.
-import { CONTENT_CACHE, contentToRefresh, NAV_TIMEOUT_MS, raceNetwork, routeOf, SHELL_PREFIX, staleContent, staleShellCaches, type SwConfig } from "./policy";
+import { CONTENT_CACHE, contentToRefresh, fetchWithin, NAV_TIMEOUT_MS, raceNetwork, REFRESH_TIMEOUT_MS, routeOf, SHELL_PREFIX, staleContent, staleShellCaches, type SwConfig } from "./policy";
 
 declare const self: ServiceWorkerGlobalScope & { __QZ_SW__: SwConfig };
 
@@ -18,8 +18,9 @@ async function refreshContent(): Promise<void> {
     await Promise.all(
       contentToRefresh(urls, cfg).map(async (path) => {
         try {
-          const res = await fetch(path, { credentials: "same-origin" });
-          if (res.status === 200) await content.put(path, res);
+          // A file that does not arrive in time must not hold the install (and the new version) forever.
+          const res = await fetchWithin((p, init) => fetch(p, init), path, REFRESH_TIMEOUT_MS);
+          if (res?.status === 200) await content.put(path, res);
         } catch { /* offline, quota: the subject downloads at its next online start */ }
       }),
     );
