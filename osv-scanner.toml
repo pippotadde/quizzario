@@ -1,0 +1,8 @@
+# osv-scanner exceptions (.github/workflows/security.yml scans package-lock.json and
+# worker/package-lock.json and fails on any known vulnerability). Each exception needs a reason
+# and an expiry date, for example:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-01-31
+# reason = "Why it does not affect Quizzario, and what removes it"

@@ -45,7 +45,8 @@ All eight screenshots (phone and PC, light and dark) are in `docs/images/`.
 - **No UI framework.** Hand-written HTML, CSS and TypeScript, built with Vite.
 - **One codebase, two outputs.** The web app, and a single HTML file the owner (Filippo Taddei) uses as a claude.ai artifact.
 - **Strict security headers.** A Content Security Policy with `default-src 'self'`, `script-src 'self'` (no inline scripts), `object-src 'none'` and `frame-ancestors 'none'`. The API checks the request origin and accepts bodies up to 512 KB.
-- **Tested end to end.** Unit tests (Vitest), Worker tests in the Workers runtime with a local D1, and Playwright suites on phone and PC. An in-house audit checks every screen for horizontal scroll, touch target size, controls without a name and text contrast.
+- **Security checks in CI.** CodeQL on the code and the workflows, `osv-scanner` on both lock files (it fails on any known vulnerability) and gitleaks on the whole history (`.github/workflows/security.yml`).
+- **Tested end to end.** Unit tests (Vitest), Worker tests in the Workers runtime with a local D1, and Playwright suites on phone and PC. An in-house audit checks every screen for horizontal scroll, touch target size, controls without a name and text contrast, and axe (WCAG 2.1 AA) checks the web app's main screens in light and dark theme (`tests/web/a11y.spec.js`).
 
 ## Architecture
 
@@ -127,7 +128,7 @@ The course content has its own private repository and its own rules: classmates 
 | `content-sample/` | Original sample content, so the public repository builds and tests on its own |
 | `content` | The real course content: a private git submodule, not available here |
 | `docs/` | Architecture, decision records (`docs/adr/`), threat model (`docs/security/`) and screenshots (`docs/images/`) |
-| `.github/` | CI workflow, Dependabot, issue forms and the pull request template |
+| `.github/` | CI and security workflows, Dependabot, issue forms and the pull request template |
 
 ## Why the course content is not here
 
