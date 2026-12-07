@@ -29,10 +29,15 @@ export async function startSession(c: Context<AppEnv>, userId: string): Promise<
   setSessionCookie(c, token);
 }
 
-/** Ends the session of the request's cookie, if any (idempotent). */
-export async function endSession(c: Context<AppEnv>): Promise<void> {
+/** Deletes the session row of the request's cookie, if any; the cookie itself is left to the caller. */
+export async function dropSession(c: Context<AppEnv>): Promise<void> {
   const token = getCookie(c, COOKIE);
   if (token) await c.env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?1").bind(await sha256Hex(token)).run();
+}
+
+/** Ends the session of the request's cookie, if any (idempotent). */
+export async function endSession(c: Context<AppEnv>): Promise<void> {
+  await dropSession(c);
   clearSessionCookie(c);
 }
 

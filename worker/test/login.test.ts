@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { hmacHex, sha256Hex } from "../src/lib/crypto";
 import type { Env } from "../src/env";
-import { api, fakeLimiter, register, uniqueIp } from "./helpers";
+import { api, cookieOf, fakeLimiter, register, uniqueIp } from "./helpers";
 
 const login = (code: unknown, ip: string = uniqueIp(), bindings: Env = env) =>
   api("/api/login", { method: "POST", headers: { "CF-Connecting-IP": ip }, body: JSON.stringify({ code }) }, undefined, bindings);
@@ -39,6 +39,23 @@ describe("POST /api/login", () => {
       expect(res.status, typed).toBe(204);
       expect(res.headers.get("Set-Cookie")).toContain("__Host-qz=");
     }
+  });
+
+  it("ends the session of the cookie it arrives with: the old token is 401 afterwards", async () => {
+    const a = await register(), b = await register();
+    const res = await api("/api/login", { method: "POST", headers: { "CF-Connecting-IP": uniqueIp() }, body: JSON.stringify({ code: b.code }) }, a.cookie);
+    expect(res.status).toBe(204);
+    expect(res.headers.get("Set-Cookie")).not.toContain("Max-Age=0");
+    expect((await me(a.cookie)).status).toBe(401);
+    expect(await env.DB.prepare("SELECT count(*) AS n FROM sessions WHERE token_hash = ?1").bind(await tokenHash(a.cookie)).first("n")).toBe(0);
+    expect((await me(cookieOf(res))).status).toBe(200);
+  });
+
+  it("a wrong code leaves the cookie's session alone", async () => {
+    const a = await register();
+    const res = await api("/api/login", { method: "POST", headers: { "CF-Connecting-IP": uniqueIp() }, body: JSON.stringify({ code: "QR-0000-0000-0000" }) }, a.cookie);
+    expect(res.status).toBe(401);
+    expect((await me(a.cookie)).status).toBe(200);
   });
 
   it("rejects an unknown code with 401 invalid_code", async () => {

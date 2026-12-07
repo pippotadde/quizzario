@@ -5,7 +5,7 @@ import type { AppEnv } from "../env";
 import { BodyError, SMALL_BODY, tryReadJson } from "../lib/body";
 import { hmacHex, newPersonalCode, normalizeCode, safeEqual } from "../lib/crypto";
 import { SUBJECTS } from "../../../shared/subjects";
-import { endSession, requireUser, startSession } from "../lib/session";
+import { dropSession, endSession, requireUser, startSession } from "../lib/session";
 
 export const auth = new Hono<AppEnv>();
 
@@ -65,6 +65,7 @@ auth.post("/login", async (c) => {
   if (!user) return c.json({ error: "invalid_code" }, 401);
 
   await c.env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?1").bind(Date.now()).run();
+  await dropSession(c); // the cookie it arrives with (maybe another account's) is replaced: its row goes too
   await startSession(c, user.id);
   return c.body(null, 204);
 });
