@@ -1,6 +1,7 @@
 // Account panel in Oggi (web build only): the personal code, copy and download of it, logout,
 // export of the user's data and account deletion (typed confirmation). While the deletion request
-// is running every control of the panel is inert, so no second request or logout can start.
+// is running every control of the panel is inert, so no second request or logout can start; while a
+// logout runs the deletion can start only from its unsent-progress question (which it then cancels).
 import { ERROR_TEXT, deleteRequest, exportRequest, logoutRequest, putProgress } from "./api";
 import { DELETE_WORD, deleteAccount, exportAccount } from "./account";
 import { logout } from "./logout";
@@ -49,6 +50,11 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
   const out = $<HTMLButtonElement>("accOut");
   let deleting = false; // set while the DELETE request runs; guards logout and export too
   let closeQuestion: (() => void) | null = null; // closes the open unsent-progress question as «Annulla»
+  let loggingOut = false; // set while «Esci» runs (upload, question, logout request)
+  // Outside the question the logout may already be uploading or ending the session: a deletion then
+  // would fail with 401 and resume the store, which could write the progress back after logout.
+  const deletionBlocked = () => loggingOut && closeQuestion === null;
+  let sync = () => {}; // set below, with the deletion controls
   const confirmUnsent = () => new Promise<boolean>(resolve => {
     if (deleting) { resolve(false); return; } // the deletion began while logout was uploading
     const box = $("logoutConfirm");
@@ -57,14 +63,17 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
     // «Esci lo stesso», before the logout request clears the keys.
     store.resume();
     let done = false; // a hidden question's buttons must not answer twice
-    const answer = (yes: boolean) => { if (done) return; done = true; closeQuestion = null; if (yes) store.suspend(); box.hidden = true; resolve(yes); };
+    const answer = (yes: boolean) => { if (done) return; done = true; closeQuestion = null; sync(); if (yes) store.suspend(); box.hidden = true; resolve(yes); };
     closeQuestion = () => answer(false);
+    sync();
     $("logoutYes").onclick = () => { if (!deleting) answer(true); };
     $("logoutNo").onclick = () => { if (!deleting) answer(false); };
   });
   out.onclick = async () => {
     if (deleting) return;
     out.disabled = true;
+    loggingOut = true;
+    sync();
     // Before logout clears the keys: a push answering late must not write the progress back.
     store.suspend();
     let r: Awaited<ReturnType<typeof logout>>;
@@ -74,6 +83,8 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
       r = "server"; // unexpected: keep the app usable
     }
     if (r === "done") { location.replace("/"); return; }
+    loggingOut = false;
+    sync();
     if (deleting) return; // the deletion closed the question: it owns the store and the panel now
     store.resume();
     out.disabled = false;
@@ -100,12 +111,12 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
   const word = $<HTMLInputElement>("delWord");
   const yes = $<HTMLButtonElement>("delYes");
   const no = $<HTMLButtonElement>("delNo");
-  const sync = () => { yes.disabled = word.value.trim().toUpperCase() !== DELETE_WORD; };
+  sync = () => { if (!deleting) yes.disabled = deletionBlocked() || word.value.trim().toUpperCase() !== DELETE_WORD; };
   word.oninput = sync;
   del.onclick = () => { $("delConfirm").hidden = false; word.focus(); };
   no.onclick = () => { word.value = ""; sync(); $("delConfirm").hidden = true; };
   yes.onclick = async () => {
-    if (deleting || word.value.trim().toUpperCase() !== DELETE_WORD) return;
+    if (deleting || deletionBlocked() || word.value.trim().toUpperCase() !== DELETE_WORD) return;
     deleting = true;
     yes.disabled = no.disabled = del.disabled = word.disabled = out.disabled = exp.disabled = true;
     // Before the keys are removed: a push answering late must not write the progress back.
@@ -118,9 +129,11 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
       r = "server"; // unexpected: keep the app usable
     }
     if (r === "done") { location.replace("/"); return; }
-    store.resume();
     deleting = false;
-    del.disabled = no.disabled = out.disabled = exp.disabled = word.disabled = false;
+    // A logout still running (its question was closed, its end not reached yet) resumes the store and
+    // re-enables «Esci» itself.
+    if (!loggingOut) { store.resume(); out.disabled = false; }
+    del.disabled = no.disabled = exp.disabled = word.disabled = false;
     sync();
     toast(ERROR_TEXT[r]);
   };

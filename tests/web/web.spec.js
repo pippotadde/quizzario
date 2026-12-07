@@ -227,6 +227,67 @@ test("deleting the account while the unsent-progress question is open: «Esci lo
   expect(real(errors).filter(e => !/status of 401|net::ERR_FAILED|Failed to load resource/.test(e))).toEqual([]);
 });
 
+// Holds requests matching `match` until release(); seen resolves at the first one.
+function hold(page, glob, match) {
+  let release, seen;
+  const held = new Promise(res => { release = res; });
+  const pending = new Promise(res => { seen = res; });
+  return page.route(glob, async route => {
+    if (!match(route.request())) return route.fallback();
+    seen();
+    await held;
+    await route.fallback().catch(() => {}); // the page may be gone by then
+  }).then(() => ({ release, pending }));
+}
+
+// The deletion must not start once a logout is past its question: «Cancella per sempre» stays disabled
+// and does nothing even if reached, so no DELETE can fail with 401 and resume the store after logout.
+async function deletionBlocked(page, deletes) {
+  await page.getByRole("button", { name: "Cancella account" }).click();
+  await page.locator("#delWord").fill("CANCELLA");
+  await expect(page.locator("#delYes")).toBeDisabled();
+  await page.evaluate(() => { const b = document.getElementById("delYes"); b.disabled = false; b.click(); });
+  await page.waitForTimeout(300);
+  expect(deletes).toEqual([]);
+}
+
+// One account for both cases (registrations are rate-limited): first the upload, then the logout request.
+test("while a logout uploads or ends the session, the account deletion cannot start", async ({ page }) => {
+  const errors = collectErrors(page);
+  const code = await register(page);
+  await page.reload(); // Oggi, where the Account panel is
+  await appReady(page);
+  const deletes = [];
+  page.on("request", r => { if (r.method() === "DELETE") deletes.push(r.url()); });
+  const webKeys = () => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("quizWeb.")));
+
+  // 1. «Esci» is uploading unsent progress
+  await page.evaluate(() => __qz.setHist(__qz.QUIZ[0].n, { ok: 1, ko: 0, last: 1, at: Date.now() }));
+  const putHeld = await hold(page, "**/api/progress/**", r => r.method() === "PUT");
+  await page.locator("#accOut").click();
+  await putHeld.pending;
+  await deletionBlocked(page, deletes);
+  await Promise.all([page.waitForEvent("load"), Promise.resolve().then(putHeld.release)]);
+  await expect(page.locator("#gate")).toBeVisible();
+  expect(await webKeys()).toEqual([]);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  // 2. «Esci lo stesso» sent the logout request
+  await login(page, code);
+  await page.route("**/api/progress/**", route => route.request().method() === "PUT" ? route.abort() : route.fallback());
+  await page.evaluate(() => __qz.setHist(__qz.QUIZ[1].n, { ok: 1, ko: 0, last: 1, at: Date.now() }));
+  const logoutHeld = await hold(page, "**/api/logout", () => true);
+  await page.locator("#accOut").click();
+  await page.getByRole("button", { name: "Esci lo stesso" }).click();
+  await logoutHeld.pending;
+  await deletionBlocked(page, deletes);
+  await Promise.all([page.waitForEvent("load"), Promise.resolve().then(logoutHeld.release)]);
+  await expect(page.locator("#gate")).toBeVisible();
+  expect(deletes).toEqual([]);
+  expect(await webKeys()).toEqual([]);
+  expect(real(errors).filter(e => !/net::ERR_FAILED|Failed to load resource/.test(e))).toEqual([]);
+});
+
 test("an expired session keeps local answers and asks to sign in again", async ({ page, browser }) => {
   const errors = collectErrors(page);
   const code = await register(page);
