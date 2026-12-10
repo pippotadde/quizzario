@@ -376,6 +376,14 @@ test("the report box and the summary button do not promise that Claude reads the
   expect(real(errors)).toEqual([]);
 });
 
+test("the copied-summary toast does not send the user to a chat", async ({ page }) => {
+  const errors = collectErrors(page);
+  await register(page);
+  await page.locator("#report").click();
+  await expect(page.locator(".toast")).toHaveText("Riepilogo copiato negli appunti");
+  expect(real(errors)).toEqual([]);
+});
+
 test("the Mappa loads from /mappa in a sandboxed iframe", async ({ page }) => {
   const errors = collectErrors(page);
   await register(page);

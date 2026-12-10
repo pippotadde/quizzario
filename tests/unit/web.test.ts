@@ -11,7 +11,7 @@ import { logout } from "../../src/web/logout";
 import { deleteAccount, exportAccount, pushLocal } from "../../src/web/account";
 import { headersFile } from "../../dev/vite-web.mjs";
 import { CONTACT_EMAIL, PAGE_CSP } from "../../dev/legal-pages.mjs";
-import { REPORT_INFO, SUMMARY_BUTTON, setWebTexts } from "../../src/web/report-text";
+import { REPORT_INFO, SUMMARY_BUTTON, TOAST_CLAUDE, TOAST_WEB, fixToast, setWebTexts } from "../../src/web/report-text";
 
 const reply = (status: number, body?: unknown) => (async () => new Response(body === undefined ? null : JSON.stringify(body), { status })) as unknown as typeof fetch;
 const mem = (init: Record<string, string> = {}): KV & { m: Map<string, string> } => {
@@ -376,6 +376,15 @@ describe("account export and deletion", () => {
 });
 
 describe("web texts of the report (B15)", () => {
+  test("the copied-summary toast loses «incollalo nella chat» in the web build only, and only that toast", () => {
+    expect(TOAST_WEB).toBe("Riepilogo copiato negli appunti");
+    expect(TOAST_WEB).not.toMatch(/chat|Claude/);
+    const toast = (cls: string, text: string) => ({ nodeType: 1, classList: { contains: (c: string) => c === cls }, textContent: text });
+    const a = toast("toast", TOAST_CLAUDE), b = toast("toast", "Copia non riuscita"), c = toast("other", TOAST_CLAUDE);
+    for (const n of [a, b, c]) fixToast(n as unknown as Node);
+    expect([a.textContent, b.textContent, c.textContent]).toEqual([TOAST_WEB, "Copia non riuscita", TOAST_CLAUDE]);
+    expect(readFileSync("src/ui/home.ts", "utf8")).toContain(`toast("${TOAST_CLAUDE}")`); // the claude.ai text stays
+  });
   test("the report box names the same contact address as the legal pages", () => {
     expect(REPORT_INFO).toContain(CONTACT_EMAIL);
     expect(REPORT_INFO).not.toMatch(/Claude/);

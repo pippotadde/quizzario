@@ -13,3 +13,21 @@ export function setWebTexts(doc: Pick<Document, "getElementById" | "querySelecto
   const info = doc.querySelector("#qrep .rep-i");
   if (info) info.textContent = REPORT_INFO;
 }
+
+// The summary-copied toast (src/ui/home.ts) tells the user to paste into the chat: true only on claude.ai.
+// home.ts is shared with the claude.ai build, whose bundle must not change, so the web build rewrites the
+// toast when it appears. The sentence below is the claude.ai one, matched exactly.
+export const TOAST_CLAUDE = "Riepilogo copiato: incollalo nella chat";
+export const TOAST_WEB = "Riepilogo copiato negli appunti";
+
+/** Rewrites the claude.ai toast text inside a node that was just added. */
+export function fixToast(node: Node): void {
+  if (node.nodeType === 1 && (node as Element).classList.contains("toast") && node.textContent === TOAST_CLAUDE) node.textContent = TOAST_WEB;
+}
+
+/** Watches the body for toasts. Returns the observer (tests disconnect it). */
+export function watchToasts(doc: Pick<Document, "body">): MutationObserver {
+  const mo = new MutationObserver(list => { for (const m of list) m.addedNodes.forEach(fixToast); });
+  mo.observe(doc.body, { childList: true });
+  return mo;
+}
