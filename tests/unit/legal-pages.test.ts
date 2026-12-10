@@ -40,6 +40,12 @@ describe("legalPages", () => {
     for (const s of ["Filippo Taddei", CONTACT_EMAIL, "Cloudflare", "3 mesi", "180 giorni", "__Host-qz", "localStorage", "art. 6", "Garante", "Scarica i miei dati", "Cancella account", "7 giorni", "indirizzo IP", "art. 6, par. 1, lett. b", "art. 6, par. 1, lett. f"]) expect(page).toContain(s);
   });
 
+  test("privacy: the IP sentence says every request, and the date is the day of the change (S8)", () => {
+    const page = html("privacy.html");
+    expect(page).toContain("Il tuo indirizzo IP, a ogni richiesta al server. Serve solo per un momento, per limitare gli abusi. L'app non lo salva.");
+    expect(page).toContain("10 dicembre 2026");
+  });
+
   test("termini: reports, the user cap, no redistribution, no link with the university", () => {
     const page = html("termini.html");
     for (const s of ["Segnala", "300", "ridistribu", "università", "senza scopo di lucro", CONTACT_EMAIL]) expect(page).toContain(s);
