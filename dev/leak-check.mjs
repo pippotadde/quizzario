@@ -9,8 +9,8 @@
 // Exit 0: no disallowed match; 1: at least one; 2: usage error (or no phrases, unreadable content/repo).
 // A match is reported once per (blob path, phrase) — per (commit, phrase) for commit messages (path
 // "<message>") and per (tag object, phrase) for annotated tag messages (path "<tag>", commit = tag SHA);
-// neither is ever allowed by --allow-path; runs of
-// overlapping matching windows are merged into one phrase. A blob is reported under EVERY path it has
+// neither is ever allowed by --allow-path; runs of overlapping
+// matching windows are merged into one phrase. A blob is reported under EVERY path it has
 // in any reachable commit, each with the oldest commit (in `git log --all --reverse` order) whose diff
 // (against each parent, roots included) puts it at that path; a blob no commit tree holds (e.g. only
 // tagged) falls back to its `git rev-list --objects --all` path and commit "unknown". A path is allowed

@@ -107,6 +107,16 @@ Done once. Skip what is already done.
 
 Staging is automatic. Production is by hand.
 
+### Before every push
+
+Run the leak check locally before every push of the public repository (it finds private content only after a push otherwise, risk A9 in the threat model):
+
+```sh
+node dev/leak-check.mjs --content content/reti --content content/fisica2 --repo . --allow-path src/mappa/ --allow-path src/ui/scenes/ --allow-path src/ui/figures/
+```
+
+It must exit with 0.
+
 ### Staging
 
 1. A push to the private content repository starts the "Full suite" workflow. When the public CI is green on `main`, it can also start it with a `repository_dispatch`,
