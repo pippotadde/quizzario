@@ -19,6 +19,8 @@ describe("texToMathml", () => {
     const out = texToMathml("Campo: $$E = \\frac{q}{4\\pi\\epsilon_0 r^2}$$ fine");
     expect(out.startsWith("Campo: <math")).toBe(true);
     expect(out).toContain('display="block"');
+    expect(out).toContain('<math tabindex="0" '); // B16: a scrolling box must take the focus
+    expect(texToMathml("$x$")).not.toContain("tabindex"); // inline formulas are not focus stops
     expect(out.endsWith("</math> fine")).toBe(true);
   });
 

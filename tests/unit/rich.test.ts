@@ -28,6 +28,14 @@ describe("rich", () => {
     expect(rich('<b>"x"</b>')).toBe(esc('<b>"x"</b>'));
   });
 
+  test("a display formula keeps its tabindex=0 (B16); any other tabindex is escaped", () => {
+    const d = texToMathml("$$x$$");
+    expect(d).toContain('tabindex="0"');
+    expect(rich(d)).toBe(d);
+    const bad = '<math tabindex="5"><mi>x</mi></math>';
+    expect(rich(bad)).toBe(esc(bad));
+  });
+
   test.each([
     "<math><mi onclick=alert(1)>x</mi></math>",
     '<math><mi onclick="alert(1)">x</mi></math>',

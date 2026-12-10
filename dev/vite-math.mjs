@@ -14,7 +14,10 @@ export function texToMathml(s) {
   const out = src.replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$/g, (m, display, inline) => {
     const tex = (display ?? inline).replaceAll(DOLLAR, "\\$");
     try {
-      return temml.renderToString(tex, { displayMode: display !== undefined, throwOnError: true });
+      const mathml = temml.renderToString(tex, { displayMode: display !== undefined, throwOnError: true });
+      // A display formula wider than the screen scrolls sideways (src/styles/math.css): it must take the focus
+      // so that a keyboard user can scroll it (B16, WCAG 2.1.1).
+      return display !== undefined ? mathml.replace(/^<math /, '<math tabindex="0" ') : mathml;
     } catch (e) {
       throw new Error(`Invalid TeX in ${JSON.stringify(m.replaceAll(DOLLAR, "\\$"))}: ${e.message}`);
     }

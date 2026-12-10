@@ -10,9 +10,9 @@ const { appReady, register } = require("./helpers");
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21aa"];
 const FAIL = ["serious", "critical"];
-// Known and waiting for Filippo's decision, because the fix changes the claude.ai build too (BUGS.md
-// B16): on the phone, display formulas wider than the screen scroll sideways but cannot get the focus.
-const KNOWN = [{ rule: "scrollable-region-focusable", target: /^\.co-f:nth-child\(\d+\) > \.tml-display\[display="block"\]$/ }];
+// Known findings waiting for a decision, as { rule, target: RegExp } (reported as annotations, not failures).
+// Empty: B16 (display formulas that scroll sideways must take the focus) is fixed.
+const KNOWN = [];
 const known = (v, n) => KNOWN.some(k => k.rule === v.id && k.target.test(n.target.join(" ")));
 
 async function scan(page, where, found) {
