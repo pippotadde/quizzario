@@ -7,6 +7,8 @@
   "name": "quizzario",
   // Production is on since 10 December 2026 (small launch to a few friends; class launch is phase 7.10).
   "workers_dev": true,
+  // No per-version preview URLs: the only public address is the workers.dev one above.
+  "preview_urls": false,
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "d1_databases": [
@@ -38,6 +40,7 @@
     "staging": {
       "name": "quizzario-staging",
       "workers_dev": true,
+      "preview_urls": false,
       "d1_databases": [
         {
           "binding": "DB",

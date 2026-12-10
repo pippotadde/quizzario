@@ -135,8 +135,10 @@ It must exit with 0.
 1. Open Actions, "Deploy", "Run workflow" (branch `main`).
 2. Type `PUBBLICA` in the field `confirm`. Any other text stops the run at once.
 3. Field `check`: leave it on (true) only when production is switched on (`"workers_dev": true` in `worker/wrangler.jsonc`). While production is switched off (section 6, the state until the launch), turn it off, because the check would fail.
-4. The run promotes the newest staging build (the artifact `web-dist`) without rebuilding. It refuses to run if there is no such build:
-   deploy to staging first. An artifact older than 30 days is gone, so run staging again.
+4. The run promotes the newest staging build (the artifact `web-dist`) without rebuilding, and it deploys with the `worker/wrangler.jsonc` of that staged commit, not the one on `main`.
+   So a config change (for example `"workers_dev": true`) reaches production only after staging has run on a commit that contains it.
+   With `check` on, the run stops before touching production if the staged config has production switched off.
+   It refuses to run if there is no staging build: deploy to staging first. An artifact older than 30 days is gone, so run staging again.
 
 ### After a deploy
 
@@ -194,10 +196,12 @@ A secret change takes effect at once and needs no deploy.
 
 ## 6. Stop and restart the app
 
-Production is switched off in the configuration until the launch (section 10). Switching off means removing the public `workers.dev` address: the address stops answering, the data stays.
+Production was switched off in the configuration until the first launch on 10 December 2026 (section 10). Switching off means removing the public `workers.dev` address: the address stops answering, the data stays.
 
-Switch it off or on in the configuration: set `"workers_dev": false` (off) or `"workers_dev": true` (on) for that environment in `worker/wrangler.jsonc`, commit, and deploy.
-Production is off in the file today and stays off until the launch (section 10). The config is the source of truth: every deploy applies it.
+Switch it off or on in the configuration: set `"workers_dev": false` (off) or `"workers_dev": true` (on) for that environment in `worker/wrangler.jsonc`, commit, let staging deploy that commit (green), and then promote it to production (section 3).
+Production is on in the file since 10 December 2026. The config is the source of truth: every deploy applies it.
+The production deploy uses the config of the commit that staging built, so a config change made after the last staging run is not applied: if production did not change, check which commit was promoted (the run prints `Promoting staging run ...: public <sha>`).
+`"preview_urls": false` stays set in both environments: without it Wrangler leaves the per-version preview URLs on, which would be a second public address.
 
 The dashboard toggle (Workers & Pages, the Worker `quizzario`, Settings, Domains & Routes, `workers.dev`, Disable) is only an emergency stop.
 The next deploy overwrites it with the value in the config, so after using it, set `"workers_dev": false` in the config and commit that change too.
