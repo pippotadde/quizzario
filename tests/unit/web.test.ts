@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { deleteRequest, exportRequest, login, logoutRequest, me, putProgress, register, ERROR_TEXT } from "../../src/web/api";
 import { takeInvite } from "../../src/web/invite";
-import { checkOwner, meLimit, offlineOwner, WEB_KEYS, type KV } from "../../src/web/owner";
+import { checkOwner, meLimit, offlineOwner, DEVICE_KEY, WEB_KEYS, type KV } from "../../src/web/owner";
 import { NAV_TIMEOUT_MS } from "../../src/sw/policy";
 import { clearContentCache } from "../../src/web/content-cache";
+import { createStore } from "../../src/store/store";
+import { readFileSync } from "node:fs";
 import { SUBJECTS } from "../../shared/subjects";
 import { logout } from "../../src/web/logout";
 import { deleteAccount, exportAccount, pushLocal } from "../../src/web/account";
@@ -174,6 +176,17 @@ describe("logout", () => {
     expect(r).toBe("done");
     expect([...s.m.keys()]).toEqual(["quizApp.subject"]);
   });
+  test("logout removes the device id: the next session gets a new one (S12)", async () => {
+    const s = mem({ [DEVICE_KEY]: "d1", "quizApp.subject": "reti" });
+    const first = createStore({ storage: s, key: "k", deviceKey: DEVICE_KEY, randomId: () => "x" });
+    first.load();
+    expect(first.device).toBe("d1");
+    await logout({ storage: s, putProgress: async () => true, logoutRequest: async () => ok, confirmUnsent: async () => true, clearCache: async () => {} });
+    expect(s.m.has(DEVICE_KEY)).toBe(false);
+    const next = createStore({ storage: s, key: "k", deviceKey: DEVICE_KEY, randomId: () => "d2" });
+    next.load();
+    expect(next.device).toBe("d2");
+  });
   test("two failing subjects ask once", async () => {
     const s = mem({ "quizWeb.reti.v1": "{}", "quizWeb.fisica2.v1": "{}", "quizWeb.owner": "1" });
     const confirm = vi.fn(async () => true);
@@ -334,6 +347,14 @@ describe("account export and deletion", () => {
     expect(r).toBe("done");
     expect(s.m.size).toBe(0);
     expect(order).toEqual(["cache:0"]);
+  });
+  test("deleteAccount removes the device id too (S12)", async () => {
+    const s = mem({ [DEVICE_KEY]: "d1", "quizWeb.owner": "1" });
+    expect(await deleteAccount({ storage: s, deleteRequest: async () => okNull, clearCache: async () => {} })).toBe("done");
+    expect(s.m.has(DEVICE_KEY)).toBe(false);
+  });
+  test("DEVICE_KEY is the key the shared store uses", () => {
+    expect(readFileSync("src/ui/store.ts", "utf8")).toContain(`deviceKey: "${DEVICE_KEY}"`);
   });
   test("deleteAccount failure keeps local data", async () => {
     for (const error of ["network", "server"] as const) {

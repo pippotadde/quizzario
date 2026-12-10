@@ -10,6 +10,9 @@ export const webKey = (id: string): string => `quizWeb.${id}.v1`;
 /** Every subject's progress and the personal code. */
 export const WEB_KEYS = [...Object.keys(SUBJECTS).map(webKey), "quizWeb.code"];
 export const OWNER_KEY = "quizWeb.owner";
+/** The random device id of the store (`deviceKey` in src/ui/store.ts, shared with the claude.ai build, so the
+ *  literal is checked by a test). Logout and account deletion remove it: the next session gets a new one (S12). */
+export const DEVICE_KEY = "quizReti.device";
 
 /** Called right after sign-in, before anything is saved locally for the account: data without an owner
  *  (left behind by an interrupted logout or deletion) are treated like another account's. */

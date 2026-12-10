@@ -1,7 +1,7 @@
 // Account data: upload unsent progress, export it, delete the account (web build only).
 import { SUBJECTS, type SubjectId } from "../../shared/subjects";
 import type { ApiError, ApiResult } from "./api";
-import { OWNER_KEY, WEB_KEYS, webKey, type KV } from "./owner";
+import { DEVICE_KEY, OWNER_KEY, WEB_KEYS, webKey, type KV } from "./owner";
 
 export const DELETE_WORD = "CANCELLA";
 
@@ -47,7 +47,7 @@ export interface DeleteDeps {
 export async function deleteAccount(d: DeleteDeps): Promise<"done" | ApiError> {
   const r = await d.deleteRequest();
   if (!r.ok) return r.error;
-  if (d.storage) for (const k of [...WEB_KEYS, OWNER_KEY]) d.storage.removeItem(k);
+  if (d.storage) for (const k of [...WEB_KEYS, OWNER_KEY, DEVICE_KEY]) d.storage.removeItem(k);
   try { await d.clearCache(); } catch { /* best effort */ }
   return "done";
 }
