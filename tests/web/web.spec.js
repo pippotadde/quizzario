@@ -110,9 +110,12 @@ test("logout clears local progress and the code", async ({ page }) => {
   await answerOne(page);
   await page.reload(); // back to Oggi, where the Account panel is
   await appReady(page);
+  const device = await page.evaluate(() => localStorage.getItem("quizReti.device"));
+  expect(device).toBeTruthy();
   // location.replace("/") on the same URL: wait for the new document, not for the URL
   await Promise.all([page.waitForEvent("load"), page.locator("#accOut").click()]);
   await expect(page.locator("#gate")).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("quizReti.device"))).toBeNull(); // S12
   const webKeys = () => page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("quizWeb.")));
   expect(await webKeys()).toEqual([]);
   await page.reload();
@@ -160,6 +163,7 @@ test("account deletion needs CANCELLA and removes the account everywhere", async
   await page.reload(); // back to Oggi, where the Account panel is
   await appReady(page);
   await page.getByRole("button", { name: "Cancella account" }).click();
+  await expect(page.locator("#delConfirm")).toContainText("su tutti i dispositivi. Sugli altri dispositivi la copia locale sparisce al prossimo accesso. Non si può annullare."); // S17
   const yes = page.getByRole("button", { name: "Cancella per sempre" });
   await expect(page.locator("#delWord")).toBeFocused();
   await page.locator("#delWord").fill("ciao");
@@ -183,6 +187,7 @@ test("account deletion needs CANCELLA and removes the account everywhere", async
   await Promise.all([page.waitForEvent("load"), Promise.resolve().then(release)]);
   await expect(page.locator("#gate")).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("quizWeb.")))).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem("quizReti.device"))).toBeNull(); // S12
   expect(await page.evaluate(() => caches.keys())).not.toContain("qz-content");
   await page.locator("#gateCode").fill(code);
   await page.locator("#gateIn").click();

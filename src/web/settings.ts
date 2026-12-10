@@ -36,7 +36,7 @@ export function initWebSettings(store: Pick<Store, "suspend" | "resume">): void 
         <button class="btn" type="button" id="accDel" style="border-color:var(--ko);color:var(--ko)">Cancella account</button>
       </div>
       <div id="delConfirm" hidden class="panel" style="margin-top:10px">
-        <div style="font-size:14.5px">Cancelli l'account e tutti i progressi, su tutti i dispositivi. Non si può annullare.</div>
+        <div style="font-size:14.5px">Cancelli l'account e tutti i progressi, su tutti i dispositivi. Sugli altri dispositivi la copia locale sparisce al prossimo accesso. Non si può annullare.</div>
         <label for="delWord" style="display:block;margin-top:10px;font-size:14px">Per confermare scrivi ${DELETE_WORD}</label>
         <input id="delWord" class="mono" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <div class="row" style="margin-top:10px"><button class="btn" id="delYes" type="button" disabled style="border-color:var(--ko);color:var(--ko)">Cancella per sempre</button><button class="btn" id="delNo" type="button">Annulla</button></div>
