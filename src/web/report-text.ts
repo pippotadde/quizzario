@@ -1,10 +1,11 @@
-// Texts of index.html that speak of Claude, replaced at start-up in the web build only: there a
-// report stays in the user's own progress and nobody reads it (B15). index.html stays as it is,
-// so the claude.ai build keeps its texts byte for byte.
+// Web-only texts: those of index.html that speak of Claude, replaced at start-up (there a report stays in
+// the user's own progress and nobody reads it, B15), and the sync line after a 413 (B19). index.html stays
+// as it is, so the claude.ai build keeps its texts byte for byte.
 
 // Same address as CONTACT_EMAIL in dev/legal-pages.mjs, which the bundle cannot import (it reads
 // files with node:fs); tests/unit/web.test.ts checks that the two match.
-export const REPORT_INFO = "Resta salvata nei tuoi progressi, la vedi solo tu. Per farla correggere scrivi a filippo.taddei.dev@gmail.com.";
+const EMAIL = "filippo.taddei.dev@gmail.com";
+export const REPORT_INFO = `Resta salvata nei tuoi progressi, la vedi solo tu. Per farla correggere scrivi a ${EMAIL}.`;
 export const SUMMARY_BUTTON = "Copia il riepilogo";
 
 export function setWebTexts(doc: Pick<Document, "getElementById" | "querySelector">): void {
@@ -30,4 +31,14 @@ export function watchToasts(doc: Pick<Document, "body">): MutationObserver {
   const mo = new MutationObserver(list => { for (const m of list) m.addedNodes.forEach(fixToast); });
   mo.observe(doc.body, { childList: true });
   return mo;
+}
+
+// The Worker answers 413 when a subject's saved progress would pass its size cap (B19). The shared store only
+// knows "failed", so the web build replaces that line. The store writes it right after the rejected push,
+// hence one tick later here.
+export const TOO_LARGE_TEXT = `I progressi di questa materia sono troppo grandi: scrivi a ${EMAIL}.`;
+
+/** Called by the web remote after a PUT answered 413. */
+export function showTooLarge(doc: Pick<Document, "getElementById">, later: (f: () => void) => void = f => { setTimeout(f, 0); }): void {
+  later(() => { const el = doc.getElementById("syncNote"); if (el) el.textContent = TOO_LARGE_TEXT; });
 }

@@ -152,6 +152,18 @@ describe("push", () => {
     expect(t.got).toEqual([null]);
   });
 
+  test("onTooLarge is called on 413 only", async () => {
+    const f = fakeFetch([{ status: 413 }, { status: 503 }, { status: 429 }, ok({ data: null, rev: 1 })]);
+    const onTooLarge = vi.fn();
+    const remote = workerRemote({ subject: "reti", onExpired: vi.fn(), onTooLarge, fetch: f.fn });
+    await expect(remote.push(defaultState())).rejects.toThrow("push failed: 413");
+    expect(onTooLarge).toHaveBeenCalledTimes(1);
+    await expect(remote.push(defaultState())).rejects.toThrow("push failed: 503");
+    await expect(remote.push(defaultState())).rejects.toThrow("push failed: 429");
+    await remote.push(defaultState());
+    expect(onTooLarge).toHaveBeenCalledTimes(1);
+  });
+
   test("push rejects on 429 and keeps the state unsent", async () => {
     const t = setup([{ status: 429 }]);
     await expect(t.remote.push(defaultState())).rejects.toThrow("push failed: 429");

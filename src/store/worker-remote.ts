@@ -7,6 +7,8 @@ export type WorkerRemoteOptions = {
   subject: SubjectId;
   /** The session is gone (401). */
   onExpired: () => void;
+  /** A PUT got 413: the saved progress of this subject would pass the server's size cap. */
+  onTooLarge?: () => void;
   fetch?: typeof fetch;
   doc?: Pick<Document, "addEventListener" | "visibilityState">;
   win?: Pick<Window, "addEventListener">;
@@ -70,6 +72,7 @@ export function workerRemote(o: WorkerRemoteOptions): Remote {
       const big = canGzip && new TextEncoder().encode(text).length > GZIP_OVER;
       const res = await (big ? put(await gzip(text), true, false) : put(text, false, false));
       if (res.status === 401) { o.onExpired(); throw new Error("session expired"); }
+      if (res.status === 413 && o.onTooLarge) o.onTooLarge();
       if (!res.ok) throw new Error("push failed: " + res.status);
       onRemote(((await res.json()) as { data: unknown }).data);
     },

@@ -11,7 +11,8 @@ import { logout } from "../../src/web/logout";
 import { deleteAccount, exportAccount, pushLocal } from "../../src/web/account";
 import { headersFile } from "../../dev/vite-web.mjs";
 import { CONTACT_EMAIL, PAGE_CSP } from "../../dev/legal-pages.mjs";
-import { REPORT_INFO, SUMMARY_BUTTON, TOAST_CLAUDE, TOAST_WEB, fixToast, setWebTexts } from "../../src/web/report-text";
+import { REPORT_INFO, SUMMARY_BUTTON, TOAST_CLAUDE, TOAST_WEB, TOO_LARGE_TEXT, fixToast, setWebTexts, showTooLarge } from "../../src/web/report-text";
+import { workerRemote } from "../../src/store/worker-remote";
 
 const reply = (status: number, body?: unknown) => (async () => new Response(body === undefined ? null : JSON.stringify(body), { status })) as unknown as typeof fetch;
 const mem = (init: Record<string, string> = {}): KV & { m: Map<string, string> } => {
@@ -397,5 +398,28 @@ describe("web texts of the report (B15)", () => {
     expect(button.textContent).toBe(SUMMARY_BUTTON);
     expect(info.textContent).toBe(REPORT_INFO);
     expect(() => setWebTexts({ getElementById: () => null, querySelector: () => null } as unknown as Document)).not.toThrow();
+  });
+});
+
+describe("sync line after a 413 (B19)", () => {
+  test("the text names the contact address", () => {
+    expect(TOO_LARGE_TEXT).toBe(`I progressi di questa materia sono troppo grandi: scrivi a ${CONTACT_EMAIL}.`);
+  });
+  test("a PUT answered 413 leaves the too-large text, not the store's generic failure", async () => {
+    const note = { textContent: "" };
+    const doc = { getElementById: (id: string) => (id === "syncNote" ? note : null) } as unknown as Document;
+    const answers = [{ status: 200, body: { data: null, rev: 0 } }, { status: 413, body: { error: "too_large" } }];
+    const fetchFn = (async () => { const a = answers.shift()!; return new Response(JSON.stringify(a.body), { status: a.status }); }) as unknown as typeof fetch;
+    const store = createStore({ storage: mem(), key: "k", deviceKey: "dev", delay: 0, randomId: () => "d1", onStatus: s => { note.textContent = s; } });
+    store.load();
+    await store.connect(workerRemote({ subject: "reti", onExpired: () => {}, fetch: fetchFn, onTooLarge: () => showTooLarge(doc) }));
+    store.recordOne(1, true); store.save();
+    await vi.waitFor(() => expect(note.textContent).toBe(TOO_LARGE_TEXT));
+    expect(answers).toEqual([]);
+  });
+  test("no syncNote element: nothing happens", () => {
+    let run: () => void = () => {};
+    showTooLarge({ getElementById: () => null }, f => { run = f; });
+    expect(run).not.toThrow();
   });
 });
