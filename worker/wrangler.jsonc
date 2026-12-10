@@ -13,8 +13,7 @@
     {
       "binding": "DB",
       "database_name": "quizzario",
-      // Placeholder: the real id is set when the database is created. Local dev ignores it.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "f9ecc973-4e8f-42d8-8c78-21a27af3c171",
       "migrations_dir": "migrations"
     }
   ],
@@ -43,8 +42,7 @@
         {
           "binding": "DB",
           "database_name": "quizzario-staging",
-          // Placeholder: the real id is set when the database is created.
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "f445a0b9-3fea-46c5-8195-a26080e5d03f",
           "migrations_dir": "migrations"
         }
       ],
