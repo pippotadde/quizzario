@@ -5,7 +5,7 @@ Commands run from the `worker/` folder unless stated otherwise.
 No secret value, account id or personal path belongs in this file.
 
 Contents: 1 Environments, 2 First setup, 3 Deploy, 4 Rollback, 5 Secrets, 6 Stop and restart the app, 7 Restore with D1 Time Travel,
-8 Delete a user on request, 9 What to watch, 10 Before production.
+8 Delete a user on request, 9 What to watch, 10 Before production, 11 Launch to the class.
 
 ## 1. Environments
 
@@ -183,7 +183,11 @@ Staging and production each have their own encrypted file entry, as described in
 
 To change the invite (for example if it leaked):
 
-1. Generate a new value with the script outside the repositories and store it in the encrypted file (keep the offline copy in step).
+The script outside the repositories does steps 1 and 2 in one go: `cambia-invito.sh <staging|production>`. It asks for the password of the encrypted file, writes a new 24-character code,
+rewrites the file with only that code changed (the old file stays next to it as `.gpg.bak`) and uploads the code with `wrangler secret put`. Nothing is printed or written unencrypted.
+By hand:
+
+1. Generate a new value and store it in the encrypted file (keep the offline copy in step).
 2. Put it on the Worker, piped, never as an argument:
 
    ```sh
@@ -244,7 +248,10 @@ A restore takes the whole database back to one moment. Everything written after 
 
 For staging use `quizzario-staging` and `--env staging`. Practise on staging, not on production.
 
-Drill: not yet run (phase 7.7 task 7)
+Drill: run on staging on 11 December 2026, with the commands above (`--env staging`, database `quizzario-staging`).
+Bookmark noted, a test table created and filled, restore to the bookmark, the table was gone (`no such table`). Times: `info` about 5 s, `restore` about 4 s.
+`restore` asks `OK to proceed (y/N)`; in a non-interactive shell it takes yes by itself. It prints the bookmark to restore to if you want to undo it.
+Production was never restored; the same commands apply with `quizzario` and `--env=""`.
 
 ## 8. Delete a user on request
 
@@ -273,6 +280,15 @@ Do these before the launch of phase 7.10:
 - The CI is green on both repositories (public CI and the private "Full suite").
 - The last staging deploy is green and you tried it from your phone: register, log in, answer, log out, delete the test account.
 - Production secrets exist and are different from staging (`npx wrangler secret list --env=""`).
-- The restore drill (section 7) has a date.
+- The restore drill (section 7) has a date: 11 December 2026, on staging.
+- Open risk, to decide before 7.10 (not accepted): there is no offline copy of the encrypted secrets file. If the file or its password is lost, `HMAC_PEPPER` cannot be recovered
+  and every personal code becomes invalid. Ask the owner whether to keep an offline copy of the file (it is encrypted, so a copy is safe to store).
 - Switch production on: set `"workers_dev": true` for production in `worker/wrangler.jsonc` and commit it. Let staging run on that commit (green).
   Then run "Deploy" with `PUBBLICA` and `check` on, then send the invite.
+
+## 11. Launch to the class
+
+1. Post the invite link (`/#invito=<code>`) in the class group.
+2. Leave registration open for one week.
+3. After that week, change the invite (section 5, `cambia-invito.sh production`). Nobody new can register with the old link; people with an account are not affected.
+4. Whoever arrives later asks for the new link in private.
