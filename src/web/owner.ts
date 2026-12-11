@@ -7,11 +7,15 @@ export type KV = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 /** localStorage key of a subject's progress in the web build. */
 export const webKey = (id: string): string => `quizWeb.${id}.v1`;
 
-/** Every subject's progress and the personal code. */
-export const WEB_KEYS = [...Object.keys(SUBJECTS).map(webKey), "quizWeb.code"];
+/** Mark of a subject whose local copy already holds the server copy (src/web/device.ts). */
+export const syncedKey = (id: string): string => `quizWeb.${id}.synced`;
+
+/** Every subject's progress and its mark, and the personal code. */
+export const WEB_KEYS = [...Object.keys(SUBJECTS).flatMap(id => [webKey(id), syncedKey(id)]), "quizWeb.code"];
 export const OWNER_KEY = "quizWeb.owner";
-/** The random device id of the store (`deviceKey` in src/ui/store.ts, shared with the claude.ai build, so the
- *  literal is checked by a test). Logout and account deletion remove it: the next session gets a new one (S12). */
+/** The device id of the store (`deviceKey` in src/ui/store.ts, shared with the claude.ai build, so the literal is
+ *  checked by a test). The web build writes it at every start (src/web/device.ts); logout and account deletion
+ *  remove it (S12). */
 export const DEVICE_KEY = "quizReti.device";
 
 /** Called right after sign-in, before anything is saved locally for the account: data without an owner

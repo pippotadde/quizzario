@@ -77,6 +77,17 @@ export async function logoutRequest(f: typeof fetch = defaultFetch): Promise<Api
   return r.status === 204 ? { ok: true, value: null } : { ok: false, error: errorOf(r) };
 }
 
+/** The server copy of a subject's progress (null: none yet). `limitMs`: give up after that long ("network"). */
+export async function getProgress(subject: SubjectId, f: typeof fetch = defaultFetch, limitMs?: number): Promise<ApiResult<unknown>> {
+  const url = "/api/progress/" + subject;
+  const r = await (limitMs === undefined ? call(f, url) : callWithin(f, url, limitMs));
+  if (r === "network") return { ok: false, error: "network" };
+  if (r.status === 401) return { ok: false, error: "session_expired" };
+  const body = r.body as { data?: unknown } | null;
+  if (r.status === 200 && body && "data" in body) return { ok: true, value: body.data };
+  return { ok: false, error: errorOf(r) };
+}
+
 export async function putProgress(subject: SubjectId, data: unknown, f: typeof fetch = defaultFetch): Promise<boolean> {
   const r = await call(f, "/api/progress/" + subject, { method: "PUT", headers: JSON_HEADERS, body: JSON.stringify({ data }) });
   return r !== "network" && r.status >= 200 && r.status < 300;

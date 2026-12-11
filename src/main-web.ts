@@ -10,12 +10,14 @@ import { setPlatform } from "./platform";
 import { webPlatform } from "./platform-web";
 import { setContent } from "./content/index-web";
 import { pickSubject } from "./ui/subject-pick";
-import { ERROR_TEXT, me } from "./web/api";
+import { ERROR_TEXT, getProgress, me } from "./web/api";
+import { chooseDevice } from "./web/device";
 import { takeInvite } from "./web/invite";
 import { checkOwner, meLimit, offlineOwner } from "./web/owner";
 import { saveCode, showGate, showLoadError } from "./web/gate";
 import { initWebSettings } from "./web/settings";
 import { registerSw } from "./web/sw-register";
+import { NAV_TIMEOUT_MS } from "./sw/policy";
 import { setWebTexts, watchToasts } from "./web/report-text";
 
 function safeStorage(): Storage | null { try { return window.localStorage; } catch (e) { return null; } }
@@ -23,9 +25,10 @@ function safeStorage(): Storage | null { try { return window.localStorage; } cat
 /** Never settles: the page is being reloaded. */
 const halt = () => new Promise<never>(() => {});
 
-/** Waits for a session (sign-in screen when there is none); resolves with the account's creation time
- *  and the code typed or received at the sign-in screen (null: the session was already there). */
-async function session(invite: string | null): Promise<{ createdAt: number; code: string | null }> {
+/** Waits for a session (sign-in screen when there is none); resolves with the account's creation time,
+ *  the code typed or received at the sign-in screen (null: the session was already there) and whether the
+ *  start is offline (no answer from /api/me). */
+async function session(invite: string | null): Promise<{ createdAt: number; code: string | null; offline: boolean }> {
   let code: string | null = null;
   for (;;) {
     // With an owner, a /api/me slower than the service worker's navigation timeout counts as no network.
@@ -34,10 +37,10 @@ async function session(invite: string | null): Promise<{ createdAt: number; code
     // brings the sign-in screen as usual.
     if (!r.ok && r.error === "network") {
       const owner = offlineOwner(safeStorage());
-      if (owner !== null) return { createdAt: owner, code: null };
+      if (owner !== null) return { createdAt: owner, code: null, offline: true };
     }
     if (!r.ok) { await showLoadError(r.error === "network" ? undefined : ERROR_TEXT[r.error]); continue; }
-    if (r.value) return { createdAt: r.value.createdAt, code };
+    if (r.value) return { createdAt: r.value.createdAt, code, offline: false };
     code = await showGate({ invite });
   }
 }
@@ -116,9 +119,16 @@ const signedIn = await session(invite);
 adopt(signedIn.createdAt, signedIn.code);
 const id = await pickSubject();
 setContent(id, await download(CONTENT[id]));
+// B19: the same id for this browser and account, once the server copy of the subject is in the local one.
+// Offline start: the same time limit as /api/me, then a random id for this start.
+const limit = signedIn.offline ? NAV_TIMEOUT_MS : undefined;
+const device = await chooseDevice({ storage: safeStorage(), createdAt: signedIn.createdAt, subject: id, getProgress: s => getProgress(s, undefined, limit) });
 setPlatform(webPlatform(onExpired));
 await import("./boot");
 // Already loaded by boot.ts (after setPlatform, which src/ui/store.ts needs at load).
 const { store } = await import("./ui/store");
+// Another tab starting at the same moment wrote its own id in between: start again rather than use an id
+// whose counters this copy may not hold.
+if (device !== null && store.device !== device) { location.reload(); await halt(); }
 suspendStore = () => store.suspend();
 initWebSettings(store);

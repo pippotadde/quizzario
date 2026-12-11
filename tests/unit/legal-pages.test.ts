@@ -47,7 +47,7 @@ describe("legalPages", () => {
   test("privacy: the IP sentence says every request, and the date is the day of the change (S8)", () => {
     const page = html("privacy.html");
     expect(page).toContain("Il tuo indirizzo IP, a ogni richiesta al server. Serve solo per un momento, per limitare gli abusi. L'app non lo salva.");
-    expect(page).toContain("10 dicembre 2026");
+    expect(page).toContain("11 dicembre 2026");
   });
 
   test("termini: reports, the user cap, no redistribution, no link with the university", () => {

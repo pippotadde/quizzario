@@ -20,11 +20,11 @@
 <h2>Sul tuo dispositivo</h2>
 <p>L'app salva alcuni dati nel browser.</p>
 <ul>
-<li>Nel <code>localStorage</code> ci sono i progressi, il codice personale, l'indicazione di quale account ha salvato quei dati e un identificativo casuale del dispositivo. L'identificativo non dice nulla di te e resta sul dispositivo finché non esci o non cancelli l'account.</li>
+<li>Nel <code>localStorage</code> ci sono i progressi, il codice personale, l'indicazione di quale account ha salvato quei dati, un identificativo del dispositivo e una chiave casuale del browser. L'identificativo si calcola dalla chiave e dal tuo account, così sullo stesso browser resta uguale a ogni accesso. La chiave non lascia mai il dispositivo. Per questo dagli identificativi il server non può capire se due account hanno usato lo stesso browser. Nessuno dei due dice nulla di te.</li>
 <li>Nella cache del service worker ci sono l'app e i contenuti. Servono per usare l'app anche senza rete.</li>
 </ul>
-<p>Quando esci o cancelli l'account, l'app toglie dal dispositivo i progressi, il codice, l'identificativo del dispositivo e i contenuti salvati. Al prossimo accesso ne viene creato uno nuovo.</p>
-<p>Resta sul dispositivo solo la materia scelta. Non dice nulla di te.</p>
+<p>Quando esci o cancelli l'account, l'app toglie dal dispositivo i progressi, il codice, l'identificativo del dispositivo e i contenuti salvati. Al prossimo accesso l'identificativo si calcola di nuovo.</p>
+<p>Restano sul dispositivo solo la materia scelta e la chiave casuale del browser. Non dicono nulla di te.</p>
 
 <h2>Perché e con quale base giuridica</h2>
 <p>I dati servono a far funzionare il servizio che chiedi. Cioè salvare i tuoi progressi e averli su tutti i tuoi dispositivi.</p>

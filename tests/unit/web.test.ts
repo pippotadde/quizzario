@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { deleteRequest, exportRequest, login, logoutRequest, me, putProgress, register, ERROR_TEXT } from "../../src/web/api";
+import { deleteRequest, exportRequest, getProgress, login, logoutRequest, me, putProgress, register, ERROR_TEXT, type ApiResult } from "../../src/web/api";
 import { takeInvite } from "../../src/web/invite";
-import { checkOwner, meLimit, offlineOwner, DEVICE_KEY, WEB_KEYS, type KV } from "../../src/web/owner";
+import { checkOwner, meLimit, offlineOwner, syncedKey, webKey, DEVICE_KEY, WEB_KEYS, type KV } from "../../src/web/owner";
+import { chooseDevice, deviceFor, SECRET_KEY } from "../../src/web/device";
+import { defaultState, histView, mergeState, migrate } from "../../shared/state";
 import { NAV_TIMEOUT_MS } from "../../src/sw/policy";
 import { clearContentCache } from "../../src/web/content-cache";
 import { createStore } from "../../src/store/store";
 import { readFileSync } from "node:fs";
-import { SUBJECTS } from "../../shared/subjects";
+import { SUBJECTS, type SubjectId } from "../../shared/subjects";
 import { logout } from "../../src/web/logout";
 import { deleteAccount, exportAccount, pushLocal } from "../../src/web/account";
 import { headersFile } from "../../dev/vite-web.mjs";
@@ -177,7 +179,7 @@ describe("logout", () => {
     expect(r).toBe("done");
     expect([...s.m.keys()]).toEqual(["quizApp.subject"]);
   });
-  test("logout removes the device id: the next session gets a new one (S12)", async () => {
+  test("logout removes the device id (S12): left alone, the store would make a new one", async () => {
     const s = mem({ [DEVICE_KEY]: "d1", "quizApp.subject": "reti" });
     const first = createStore({ storage: s, key: "k", deviceKey: DEVICE_KEY, randomId: () => "x" });
     first.load();
@@ -421,5 +423,126 @@ describe("sync line after a 413 (B19)", () => {
     let run: () => void = () => {};
     showTooLarge({ getElementById: () => null }, f => { run = f; });
     expect(run).not.toThrow();
+  });
+});
+
+describe("device id per browser and account (B19)", () => {
+  const okNull = { ok: true, value: null } as const;
+  const out = (s: KV) => logout({ storage: s, putProgress: async () => true, logoutRequest: async () => okNull, confirmUnsent: async () => true, clearCache: async () => {} });
+  /** A server copy of one subject, merged like the Worker does. */
+  const server = () => {
+    let saved = defaultState();
+    return {
+      get: vi.fn(async (): Promise<ApiResult<unknown>> => ({ ok: true, value: JSON.parse(JSON.stringify(saved)) })),
+      put: (s: unknown) => { saved = mergeState(saved, migrate(s)); },
+      get state() { return saved; },
+    };
+  };
+  const pick = (storage: KV | null, createdAt: number, get: (s: SubjectId) => Promise<ApiResult<unknown>>, rnd = "rnd000000") =>
+    chooseDevice({ storage, createdAt, subject: "reti", getProgress: get, randomId: () => rnd });
+  const start = (storage: KV) => { const st = createStore({ storage, key: webKey("reti"), deviceKey: DEVICE_KEY, randomId: () => "storernd" }); st.load(); return st; };
+
+  test("deviceFor: same secret and account give the same id, in the format of randomId", async () => {
+    const a = await deviceFor("0123456789abcdef0123456789abcdef", 1000);
+    expect(a).toMatch(/^[0-9a-z]{9}$/);
+    expect(await deviceFor("0123456789abcdef0123456789abcdef", 1000)).toBe(a);
+    expect(await deviceFor("0123456789abcdef0123456789abcdef", 1001)).not.toBe(a);
+    expect(await deviceFor("fedcba9876543210fedcba9876543210", 1000)).not.toBe(a);
+  });
+  test("same browser and account: the same id across logout and sign-in", async () => {
+    const s = mem(), srv = server();
+    const first = await pick(s, 1000, srv.get);
+    expect(first).toMatch(/^[0-9a-z]{9}$/);
+    expect(first).not.toBe("rnd000000");
+    expect(start(s).device).toBe(first);
+    await out(s);
+    expect(s.m.has(DEVICE_KEY)).toBe(false); // S12: the id itself still goes at logout
+    expect(s.m.has(SECRET_KEY)).toBe(true); // the browser secret stays
+    expect(await pick(s, 1000, srv.get)).toBe(first);
+    expect(start(s).device).toBe(first);
+  });
+  test("two accounts on one browser get different ids; another browser gets another id", async () => {
+    const s = mem(), srv = server();
+    const a = await pick(s, 1000, srv.get);
+    await out(s);
+    const b = await pick(s, 2000, srv.get);
+    expect(b).not.toBe(a);
+    expect(await pick(mem(), 1000, srv.get)).not.toBe(a);
+  });
+  test("the secret never leaves the browser: no request carries it", async () => {
+    const s = mem(), seen: unknown[] = [];
+    await chooseDevice({ storage: s, createdAt: 1000, subject: "reti", getProgress: async (...args) => { seen.push(args); return { ok: true, value: null }; } });
+    const secret = s.m.get(SECRET_KEY)!;
+    expect(secret).toMatch(/^[0-9a-f]{32}$/);
+    expect(JSON.stringify(seen)).not.toContain(secret);
+  });
+  test("an answer given before the first sync after a new sign-in is neither lost nor doubled", async () => {
+    const s = mem(), srv = server();
+    await pick(s, 1000, srv.get);
+    const one = start(s);
+    for (let i = 0; i < 3; i++) one.recordOne(1, true);
+    one.save();
+    srv.put(one.S);
+    await out(s);
+    await pick(s, 1000, srv.get); // signs in again: same id
+    const two = start(s);
+    two.recordOne(1, true); two.save(); // before the store's own GET (or offline)
+    srv.put(two.S);
+    expect(histView(srv.state, 1)).toMatchObject({ ok: 4, ko: 0 });
+    srv.put(two.S); // the same copy again changes nothing
+    expect(histView(srv.state, 1)).toMatchObject({ ok: 4, ko: 0 });
+  });
+  test("no server copy (offline, error): a fresh random id for this start, no answer lost", async () => {
+    const s = mem(), srv = server();
+    const id = await pick(s, 1000, srv.get);
+    const one = start(s);
+    one.recordOne(1, true); one.save();
+    srv.put(one.S);
+    await out(s);
+    const failing = async (): Promise<ApiResult<unknown>> => ({ ok: false, error: "network" });
+    expect(await pick(s, 1000, failing, "rnd111111")).toBe("rnd111111");
+    expect(s.m.has(syncedKey("reti"))).toBe(false);
+    const two = start(s);
+    expect(two.device).toBe("rnd111111");
+    two.recordOne(1, true); two.save();
+    srv.put(two.S);
+    expect(histView(srv.state, 1)).toMatchObject({ ok: 2 });
+    // next start with the network: the server copy is merged first, then the stable id again
+    expect(await pick(s, 1000, srv.get)).toBe(id);
+    expect(histView(migrate(JSON.parse(s.m.get(webKey("reti"))!)), 1)).toMatchObject({ ok: 2 });
+  });
+  test("the server copy is read once per subject and sign-in; local data are merged, not replaced", async () => {
+    const s = mem(), srv = server();
+    const other = createStore({ storage: mem(), key: "k", deviceKey: "d", randomId: () => "phone0000" });
+    other.load(); other.recordOne(7, false); other.save();
+    srv.put(other.S);
+    await pick(s, 1000, srv.get);
+    expect(srv.get).toHaveBeenCalledTimes(1);
+    expect(histView(start(s).S, 7)).toMatchObject({ ko: 1 });
+    await pick(s, 1000, srv.get);
+    expect(srv.get).toHaveBeenCalledTimes(1);
+    checkOwner(s, 2000); // another account: its data, and the mark, go
+    expect(s.m.has(syncedKey("reti"))).toBe(false);
+    await pick(s, 2000, srv.get);
+    expect(srv.get).toHaveBeenCalledTimes(2);
+  });
+  test("no storage: null, the store makes its own id", async () => {
+    expect(await pick(null, 1000, server().get)).toBeNull();
+  });
+  test("logout and account deletion remove the marks and keep the secret", async () => {
+    for (const run of [out, (s: KV) => deleteAccount({ storage: s, deleteRequest: async () => okNull, clearCache: async () => {} })]) {
+      const s = mem();
+      await pick(s, 1000, server().get);
+      expect(s.m.get(syncedKey("reti"))).toBe("1");
+      await run(s);
+      expect([...s.m.keys()]).toEqual([SECRET_KEY]);
+    }
+  });
+  test("getProgress reads the data, maps 401 and gives up after the limit", async () => {
+    expect(await getProgress("reti", reply(200, { data: { ver: 2 }, rev: 3 }))).toEqual({ ok: true, value: { ver: 2 } });
+    expect(await getProgress("reti", reply(401))).toEqual({ ok: false, error: "session_expired" });
+    expect(await getProgress("reti", reply(503, { error: "daily_limit" }))).toEqual({ ok: false, error: "daily_limit" });
+    const never = (() => new Promise(() => {})) as unknown as typeof fetch;
+    expect(await getProgress("reti", never, 10)).toEqual({ ok: false, error: "network" });
   });
 });

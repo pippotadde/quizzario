@@ -48,7 +48,7 @@ During the web phases the hash of `dist/claude/index.html` was checked to stay t
 
 - A fix to a screen or to the merge reaches both outputs at once.
 - The web build can add what it needs (sign-in, service worker, account panel, legal pages) in `src/web/`, `src/sw/` and its own entry, without touching the screens.
-- The device id (`quizReti.device`) is outside the saved state and shared by every subject, so it is never copied to another device.
+- The device id (`quizReti.device`) is outside the saved state and shared by every subject, so it is never copied to another device. The web build writes it before each start: the same id for the same browser and account (`src/web/device.ts`).
 - Every change to shared code is tested on both builds: the single-file build by the full suite (smoke suite on the sample), the web build by the web suite on `wrangler dev`.
 - The screens read the platform when their modules load, so each entry point must set it before importing `src/boot.ts`. `src/main-claude.ts` imports its platform first on purpose.
 

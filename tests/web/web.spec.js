@@ -106,7 +106,7 @@ test("content is served only with a session", async ({ page, baseURL }) => {
 
 test("logout clears local progress and the code", async ({ page }) => {
   const errors = collectErrors(page);
-  await register(page);
+  const code = await register(page);
   await answerOne(page);
   await page.reload(); // back to Oggi, where the Account panel is
   await appReady(page);
@@ -121,6 +121,9 @@ test("logout clears local progress and the code", async ({ page }) => {
   await page.reload();
   await expect(page.locator("#gate")).toBeVisible();
   expect(await webKeys()).toEqual([]);
+  // B19: signing in again on the same browser gives back the same device id
+  await login(page, code);
+  expect(await page.evaluate(() => __qz.DEVICE)).toBe(device);
   expect(real(errors)).toEqual([]);
 });
 
@@ -347,9 +350,11 @@ test("another account on the same browser does not inherit local progress", asyn
   const errors = collectErrors(page);
   const codeA = await register(page);
   const n = await answerOne(page);
+  const deviceA = await page.evaluate(() => __qz.DEVICE);
   await page.context().clearCookies();
   const codeB = await register(page);
   expect(codeB).not.toBe(codeA);
+  expect(await page.evaluate(() => __qz.DEVICE)).not.toBe(deviceA); // B19 and S12: one id per account
   await expect(page.locator("#syncNote")).toHaveText(SYNCED);
   expect(await hasHist(page, n)).toBe(false);
   // B's code survives the cleanup of A's local data
