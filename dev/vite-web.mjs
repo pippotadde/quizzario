@@ -78,11 +78,20 @@ export function headersFile(mappaScriptHash) {
     // The Mappa runs in a sandboxed iframe (opaque origin): its font requests are cross-origin.
     "/fonts/*",
     "  Access-Control-Allow-Origin: *",
+    // Every file under /assets/ has a content hash in its name (generateBundle fails the build otherwise),
+    // so a changed file always gets a new URL and the old one can be cached for a year.
+    "/assets/*",
+    "  Cache-Control: public, max-age=31536000, immutable",
     // The browser checks for a new service worker on every start: never a stale copy from the HTTP cache.
     "/sw.js",
     "  Cache-Control: no-cache",
     "",
   ].join("\n");
+}
+
+/** Files under assets/ whose name has no Rollup content hash (`name-AbC123_x.ext`): they must not be cached for a year. */
+export function unhashedAssets(fileNames) {
+  return fileNames.filter(f => f.startsWith("assets/") && !/-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$/.test(f));
 }
 
 /** Web app manifest (installable PWA). */
@@ -184,6 +193,9 @@ export function webPlugin(root) {
         const bad = chunk.moduleIds.find(m => banned.includes(m) || m.startsWith(contentRoot));
         if (bad) throw new Error(`vite-web: content module ${bad} is in ${chunk.fileName}`);
       }
+      // The `/assets/*` rule of _headers makes these files immutable: an unhashed name would never update.
+      const unhashed = unhashedAssets(Object.keys(bundle));
+      if (unhashed.length) throw new Error(`vite-web: no content hash in ${unhashed.join(", ")} (cached immutable under /assets/)`);
       for (const c of content) this.emitFile({ type: "asset", fileName: "content/" + c.file, source: c.json });
       for (const f of fonts.files) this.emitFile({ type: "asset", fileName: "fonts/" + f.name, source: readFileSync(f.path) });
       this.emitFile({ type: "asset", fileName: "manifest.webmanifest", source: JSON.stringify(webManifest()) });

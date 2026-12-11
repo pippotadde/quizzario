@@ -66,7 +66,7 @@ flowchart LR
 | Web remote | `src/store/worker-remote.ts` | Talks to `/api/progress/:subject`. |
 | API client | `src/web/api.ts` | Register, login, logout, export, delete. |
 | Service worker | `src/sw/sw.ts`, `src/sw/policy.ts` | Offline use: caches the app shell and the downloaded content. |
-| Static assets | `dist/web/`, built by `dev/vite-web.mjs` | The app, fonts, icons, the Mappa page, the legal pages (`/privacy`, `/termini`, `/crediti`) and the `_headers` file with the security headers. |
+| Static assets | `dist/web/`, built by `dev/vite-web.mjs` | The app, fonts, icons, the Mappa page, the legal pages (`/privacy`, `/termini`, `/crediti`) and the `_headers` file with the security headers and the cache rules. |
 | Worker | `worker/src/index.ts` | One Hono app. Middleware order: security headers, daily brake, CSRF guard, routes. |
 | Auth routes | `worker/src/routes/auth.ts` | `POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`. |
 | Progress routes | `worker/src/routes/progress.ts` | `GET` and `PUT /api/progress/:subject`. The server merges every `PUT`. |
@@ -193,6 +193,7 @@ The caching rules are pure functions in `src/sw/policy.ts`, tested in `tests/uni
 
 - A new version does not take over a running app (no `skipWaiting`). It takes over at the next start.
   At install it downloads the new content files only for subjects already in the cache. At activation it deletes old shell caches and old content files.
+- The files under `/assets/` have a content hash in their name (the web build fails otherwise), so `_headers` serves them with `Cache-Control: public, max-age=31536000, immutable`. `/sw.js` stays `no-cache`, so a new deploy (new hashed names, new `qz-shell-<version>` precache) is always picked up.
 - The content files have a hash in their name, so the Worker serves them with `Cache-Control: private, max-age=31536000, immutable` and never renews the session cookie on them.
 - Logout and account deletion delete `qz-content` in the browser (`src/web/content-cache.ts`). The Worker also answers with `Clear-Site-Data: "cache"`, which clears the HTTP cache.
 - Offline start: if the browser already has an owner and `/api/me` does not answer within 4 seconds, the app starts from the local data. A later 401 brings the sign-in screen.

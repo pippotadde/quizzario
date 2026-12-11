@@ -8,6 +8,8 @@ const HEADERS = [
   "  Referrer-Policy: no-referrer",
   "  Strict-Transport-Security: max-age=63072000; includeSubDomains",
   ...["/", "/mappa", "/privacy", "/termini", "/crediti"].flatMap((p) => [p, "  Content-Security-Policy: default-src 'self'"]),
+  "/assets/*",
+  "  Cache-Control: public, max-age=31536000, immutable",
   "/fonts/*",
   "  Access-Control-Allow-Origin: *",
   "",
@@ -31,6 +33,7 @@ function fakeFetch(tweak: (path: string, r: { status: number; headers: Record<st
     if (["/", "/mappa", "/privacy", "/termini", "/crediti"].includes(path)) r.headers["content-security-policy"] = "default-src 'self'";
     if (path === "/") r.body = INDEX;
     else if (path === "/assets/app-1.css") r.body = CSS;
+    else if (path.startsWith("/assets/")) r.headers["cache-control"] = "public, max-age=31536000, immutable";
     else if (path.startsWith("/fonts/")) r.headers["access-control-allow-origin"] = "*";
     else if (path === "/api/health") { r.headers["cache-control"] = "no-store"; r.body = JSON.stringify({ ok: true, tables: 4 }); }
     else if (path.startsWith("/content") || path.startsWith("//content") || path.startsWith("/%63") || path.startsWith("/Content")) r.status = 401;
@@ -51,6 +54,14 @@ describe("checkDeploy", () => {
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain("/privacy");
     expect(problems[0]).toContain("Strict-Transport-Security");
+  });
+
+  it("an asset served without the long cache is a problem", async () => {
+    const f = fakeFetch((path, r) => { if (path === "/assets/app-1.js") r.headers["cache-control"] = "public, max-age=0, must-revalidate"; });
+    const problems = await checkDeploy(BASE, HEADERS, FILE, f, rawStatus());
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain("/assets/app-1.js");
+    expect(problems[0]).toContain("Cache-Control");
   });
 
   it("a _headers without CSP is a problem", async () => {

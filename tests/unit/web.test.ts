@@ -11,7 +11,7 @@ import { readFileSync } from "node:fs";
 import { SUBJECTS, type SubjectId } from "../../shared/subjects";
 import { logout } from "../../src/web/logout";
 import { deleteAccount, exportAccount, pushLocal } from "../../src/web/account";
-import { headersFile } from "../../dev/vite-web.mjs";
+import { headersFile, unhashedAssets } from "../../dev/vite-web.mjs";
 import { CONTACT_EMAIL, PAGE_CSP } from "../../dev/legal-pages.mjs";
 import { REPORT_INFO, SUMMARY_BUTTON, TOAST_CLAUDE, TOAST_WEB, TOO_LARGE_TEXT, fixToast, setWebTexts, showTooLarge } from "../../src/web/report-text";
 import { workerRemote } from "../../src/store/worker-remote";
@@ -212,6 +212,25 @@ describe("headersFile", () => {
     const i = lines.indexOf("/sw.js");
     expect(i).toBeGreaterThan(-1);
     expect(lines[i + 1]).toBe("  Cache-Control: no-cache");
+  });
+
+  test("hashed files under /assets are cached for a year, immutable", () => {
+    const lines = headersFile("H").split("\n");
+    const i = lines.indexOf("/assets/*");
+    expect(i).toBeGreaterThan(-1);
+    expect(lines[i + 1]).toBe("  Cache-Control: public, max-age=31536000, immutable");
+  });
+
+  test("only /assets/* is cached long (the shell, pages and service worker are not)", () => {
+    const lines = headersFile("H").split("\n");
+    lines.forEach((l, i) => {
+      if (/max-age=31536000/.test(l)) expect(lines[i - 1]).toBe("/assets/*");
+    });
+  });
+
+  test("unhashedAssets flags files under assets/ without a hash", () => {
+    expect(unhashedAssets(["assets/index-DTht74ZD.js", "assets/math-B54ulcek.css", "assets/store-Bk_o-3CR.js", "index.html", "fonts/a.woff2"])).toEqual([]);
+    expect(unhashedAssets(["assets/logo.svg", "assets/app.js", "assets/short-abc.js"])).toEqual(["assets/logo.svg", "assets/app.js", "assets/short-abc.js"]);
   });
 
   test("the Mappa CSP carries the script hash", () => {
