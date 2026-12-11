@@ -35,6 +35,10 @@ describe("legalPages", () => {
     for (const url of external) expect(EXTERNAL_LINKS).toContain(url);
   });
 
+  test.each(PAGES.map(p => p.name))("%s: declares the app icon, so the browser does not ask for /favicon.ico (404)", (name) => {
+    expect(html(name + ".html")).toContain('<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">');
+  });
+
   test("privacy names the controller and the facts of the code", () => {
     const page = html("privacy.html");
     for (const s of ["Filippo Taddei", CONTACT_EMAIL, "Cloudflare", "3 mesi", "180 giorni", "__Host-qz", "localStorage", "art. 6", "Garante", "Scarica i miei dati", "Cancella account", "7 giorni", "indirizzo IP", "art. 6, par. 1, lett. b", "art. 6, par. 1, lett. f"]) expect(page).toContain(s);

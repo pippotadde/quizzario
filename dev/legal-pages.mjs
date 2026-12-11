@@ -38,6 +38,7 @@ function shell(page, main) {
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>${page.title} — Quizzario</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="stylesheet" href="/pages.css">
 </head>
 <body>
