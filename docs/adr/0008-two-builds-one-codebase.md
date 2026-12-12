@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-11-11 (two outputs); 2026-11-27 (shared start-up and platform for the web build)
 - Recorded: 2026-12-04
+- Update (2026-12-11): the owner decided that the claude.ai copy stays as it is and is no longer part of the project. The rules below that keep the single-file build working and unchanged no longer bind new work; the build and its tests stay in the repository until their removal is decided separately.
 
 ## Context
 

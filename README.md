@@ -43,7 +43,7 @@ All eight screenshots (phone and PC, light and dark) are in `docs/images/`.
 - **Course content behind the login.** The app ships without the content; the Worker serves it only with a valid session.
 - **Math rendered at build time.** LaTeX in the content becomes MathML during the build (Temml). No math library runs in the browser.
 - **No UI framework.** Hand-written HTML, CSS and TypeScript, built with Vite.
-- **One codebase, two outputs.** The web app, and a single HTML file the owner (Filippo Taddei) uses as a claude.ai artifact.
+- **One codebase, two outputs.** The web app, and a single HTML file the owner (Filippo Taddei) used as a claude.ai artifact. That claude.ai copy is a frozen past version and is no longer part of the project; the single-file build is still in the repository for now.
 - **Strict security headers.** A Content Security Policy with `default-src 'self'`, `script-src 'self'` (no inline scripts), `object-src 'none'` and `frame-ancestors 'none'`. The API checks the request origin and accepts bodies up to 512 KB.
 - **Security checks in CI.** CodeQL on the code and the workflows, `osv-scanner` on both lock files (it fails on any known vulnerability) and gitleaks on the whole history (`.github/workflows/security.yml`).
 - **Tested end to end.** Unit tests (Vitest), Worker tests in the Workers runtime with a local D1, and Playwright suites on phone and PC. An in-house audit checks every screen for horizontal scroll, touch target size, controls without a name and text contrast, and axe (WCAG 2.1 AA) checks the web app's main screens in light and dark theme (`tests/web/a11y.spec.js`).

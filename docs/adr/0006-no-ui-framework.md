@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-11
+- Update (2026-12-11): the claude.ai copy is no longer part of the project, so the single-file requirement below no longer binds new work ([ADR 0008](0008-two-builds-one-codebase.md)).
 - Recorded: 2026-12-04
 
 ## Context

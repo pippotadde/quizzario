@@ -10,7 +10,7 @@ One codebase produces two outputs.
 
 | Output | Built by | What it is | Who uses it |
 | --- | --- | --- | --- |
-| `dist/claude/index.html` | `npm run build` (`vite.config.mjs`) | One self-contained HTML file with the content inside. It runs as a claude.ai artifact and saves progress in the artifact's database. | The owner |
+| `dist/claude/index.html` | `npm run build` (`vite.config.mjs`) | One self-contained HTML file with the content inside. It ran as a claude.ai artifact and saved progress in the artifact's database. The owner's claude.ai copy is frozen and no longer part of the project; this build stays in the repository for now. | The owner (past copy) |
 | `dist/web/` | `npm run build:web` (`vite.web.config.mjs`) | A web app (PWA) without the content. A Cloudflare Worker serves it, signs students in, stores progress and hands out the content after sign-in. | The class |
 
 Both outputs share the screens (`src/ui/`), the store (`src/store/store.ts`) and the saved-state format with its merge (`shared/state.ts`).
