@@ -32,6 +32,11 @@ describe("ipKey", () => {
     expect(ipKey("::")).toBe("0:0:0:0");
   });
 
+  it("keeps the /64 of a NAT64 address and rejects a zone id", () => {
+    expect(ipKey("64:ff9b::1.2.3.4")).toBe("64:ff9b:0:0");
+    expect(ipKey("fe80::1%eth0")).toBe("none");
+  });
+
   it("answers none for a missing or garbage header", () => {
     expect(ipKey(undefined)).toBe("none");
     expect(ipKey("")).toBe("none");
