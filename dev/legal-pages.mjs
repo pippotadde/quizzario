@@ -7,7 +7,7 @@ import { join } from "node:path";
 export const CONTACT_EMAIL = "filippo.taddei.dev@gmail.com";
 
 /** Date of «Ultimo aggiornamento» at the bottom of every page. */
-export const PAGES_UPDATED = "11 dicembre 2026";
+export const PAGES_UPDATED = "12 dicembre 2026";
 
 /** Content Security Policy of the pages: no script, only our own CSS and fonts. */
 export const PAGE_CSP = "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
