@@ -299,7 +299,7 @@ Do these before the launch of phase 7.10:
 
 ## 11. Launch to the class
 
-1. Post the invite link (`/#invito=<code>`) in the class group.
+1. Post the invite link (`/#invito=<code>`) in the class group, with the user guide as a PDF (`GUIDA.md` of the private content repository: students cannot open that repository).
 2. Leave registration open for one week.
 3. After that week, change the invite (section 5, `cambia-invito.sh production`). Nobody new can register with the old link; people with an account are not affected.
 4. Whoever arrives later asks for the new link in private.
