@@ -24,8 +24,7 @@ npm test
 
 ## Checklist
 
-- [ ] `npm test` passes (and `npm test --prefix worker` if the Worker changed).
+- [ ] `npm test` passes, including the single-file build while it exists (and `npm test --prefix worker` if the Worker changed).
 - [ ] No real course content in the code, the screenshots or the logs.
 - [ ] No new dependency, or it was agreed in the issue.
 - [ ] The Reti files are not touched (`src/mappa/mappa.html`, `src/ui/scenes/`, `src/content/reti.ts`).
-- [ ] The single-file claude.ai build still works (`npm test` builds it and its end-to-end suite passes, on the sample build without private content).
