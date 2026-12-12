@@ -10,6 +10,7 @@
 import { mergeState, migrate } from "../../shared/state";
 import type { SubjectId } from "../../shared/subjects";
 import { randomId } from "../store/store";
+import { NAV_TIMEOUT_MS } from "../sw/policy";
 import type { ApiResult } from "./api";
 import { DEVICE_KEY, syncedKey, webKey, type KV } from "./owner";
 
@@ -36,6 +37,9 @@ export interface DeviceDeps {
   createdAt: number;
   subject: SubjectId;
   getProgress: (subject: SubjectId) => Promise<ApiResult<unknown>>;
+  /** Longest wait for the server copy; after it the start gets a random id. Default NAV_TIMEOUT_MS, the limit of
+   *  /api/me: this call blocks the boot, so on a half-working connection it must not hang. */
+  limitMs?: number;
   randomId?: () => string;
 }
 
@@ -48,7 +52,11 @@ export async function chooseDevice(d: DeviceDeps): Promise<string | null> {
     let secret = s.getItem(SECRET_KEY);
     if (secret === null || !SECRET_RE.test(secret)) { secret = newSecret(); s.setItem(SECRET_KEY, secret); }
     if (s.getItem(syncedKey(d.subject)) === null) {
-      const r = await d.getProgress(d.subject);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<ApiResult<unknown>>(resolve => {
+        timer = setTimeout(() => resolve({ ok: false, error: "network" }), d.limitMs ?? NAV_TIMEOUT_MS);
+      });
+      const r = await Promise.race([d.getProgress(d.subject), late]).finally(() => clearTimeout(timer));
       if (r.ok) {
         let local: unknown = null;
         try { local = JSON.parse(s.getItem(webKey(d.subject)) || "null"); } catch (e) { /* unreadable: the store reads it as empty too */ }

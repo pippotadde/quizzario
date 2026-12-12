@@ -134,7 +134,7 @@ It must exit with 0.
 
 1. Open Actions, "Deploy", "Run workflow" (branch `main`).
 2. Type `PUBBLICA` in the field `confirm`. Any other text stops the run at once.
-3. Field `check`: leave it on (true) only when production is switched on (`"workers_dev": true` in `worker/wrangler.jsonc`). While production is switched off (section 6, the state until the launch), turn it off, because the check would fail.
+3. Field `check`: leave it on (true) only when production is switched on (`"workers_dev": true` in `worker/wrangler.jsonc`). While production is switched off (section 6), turn it off, because the check would fail. Production has been on since 10 December 2026, so normally leave it on.
 4. The run promotes the newest staging build (the artifact `web-dist`) without rebuilding, and it deploys with the `worker/wrangler.jsonc` of that staged commit, not the one on `main`.
    So a config change (for example `"workers_dev": true`) reaches production only after staging has run on a commit that contains it.
    With `check` on, the run stops before touching production if the staged config has production switched off.
@@ -272,11 +272,14 @@ Tell the student that.
 Do not delete rows by hand to honour a request: with no name in the data you could delete the wrong student's data, and a deletion cannot be undone.
 Old copies stay in the Time Travel history for up to 7 days: say so if asked.
 
+A student who writes because of the 413 text ("progress too large"): tell them to export their progress and use one browser from now on, or to accept that this subject no longer syncs. A real fix needs a new saved format (threat model A13).
+
 ## 9. What to watch
 
 - Daily quota, in the Cloudflare dashboard (Workers & Pages, Overview, and the D1 page): requests and D1 rows written against the free limits.
   The quotas reset at 00:00 UTC. If the app answers 503 with `Retry-After`, the daily brake (`DAILY_LIMIT`) was reached: look at the cause (a bot, a loop) before raising it.
 - GitHub Actions minutes of the private repository (Settings, Billing and plans). Private repositories have a monthly free allowance. A failed or looping workflow uses it up.
+- Students who write about the 413 text: see section 8 for the answer (export, one browser; accepted risk A13).
 - Dependabot pull requests: read the change, wait for green checks, merge. Security updates first.
 - Once a month: read the limits again ([ADR 0001](adr/0001-cloudflare-free-plan.md)), because Cloudflare changes them without notice.
 
@@ -291,7 +294,7 @@ Do these before the launch of phase 7.10:
 - The restore drill (section 7) has a date: 11 December 2026, on staging.
 - Open risk, to decide before 7.10 (not accepted): there is no offline copy of the encrypted secrets file. If the file or its password is lost, `HMAC_PEPPER` cannot be recovered
   and every personal code becomes invalid. Ask the owner whether to keep an offline copy of the file (it is encrypted, so a copy is safe to store).
-- Switch production on: set `"workers_dev": true` for production in `worker/wrangler.jsonc` and commit it. Let staging run on that commit (green).
+- Done on 10 December 2026 (kept for a rebuild from scratch). Switch production on: set `"workers_dev": true` for production in `worker/wrangler.jsonc` and commit it. Let staging run on that commit (green).
   Then run "Deploy" with `PUBBLICA` and `check` on, then send the invite.
 
 ## 11. Launch to the class

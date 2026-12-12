@@ -545,6 +545,17 @@ describe("device id per browser and account (B19)", () => {
     await pick(s, 2000, srv.get);
     expect(srv.get).toHaveBeenCalledTimes(2);
   });
+  test("a GET that never answers on an online start: a random id within the time limit, nothing lost", async () => {
+    vi.useFakeTimers();
+    try {
+      const s = mem();
+      const p = pick(s, 1000, () => new Promise<ApiResult<unknown>>(() => {}), "rndhang00");
+      await vi.advanceTimersByTimeAsync(NAV_TIMEOUT_MS);
+      expect(await p).toBe("rndhang00");
+      expect(s.getItem(DEVICE_KEY)).toBe("rndhang00");
+      expect(s.getItem(syncedKey("reti"))).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
   test("no storage: null, the store makes its own id", async () => {
     expect(await pick(null, 1000, server().get)).toBeNull();
   });

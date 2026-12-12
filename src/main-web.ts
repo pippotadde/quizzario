@@ -120,9 +120,8 @@ adopt(signedIn.createdAt, signedIn.code);
 const id = await pickSubject();
 setContent(id, await download(CONTENT[id]));
 // B19: the same id for this browser and account, once the server copy of the subject is in the local one.
-// Offline start: the same time limit as /api/me, then a random id for this start.
-const limit = signedIn.offline ? NAV_TIMEOUT_MS : undefined;
-const device = await chooseDevice({ storage: safeStorage(), createdAt: signedIn.createdAt, subject: id, getProgress: s => getProgress(s, undefined, limit) });
+// This blocks the boot, so it has a time limit (NAV_TIMEOUT_MS, as /api/me) on every start; after it, a random id.
+const device = await chooseDevice({ storage: safeStorage(), createdAt: signedIn.createdAt, subject: id, getProgress: s => getProgress(s, undefined, NAV_TIMEOUT_MS) });
 setPlatform(webPlatform(onExpired));
 await import("./boot");
 // Already loaded by boot.ts (after setPlatform, which src/ui/store.ts needs at load).

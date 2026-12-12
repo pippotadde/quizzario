@@ -89,7 +89,9 @@ export function headersFile(mappaScriptHash) {
   ].join("\n");
 }
 
-/** Files under assets/ whose name has no Rollup content hash (`name-AbC123_x.ext`): they must not be cached for a year. */
+/** Files under assets/ whose name does not end in the shape of Rollup's default hashed name (`name-` plus 8 URL-safe
+ *  characters, then the extension, e.g. `name-AbC123_x.ext`): they must not be cached for a year. It checks the shape of
+ *  the name only, not that the 8 characters are a real hash. */
 export function unhashedAssets(fileNames) {
   return fileNames.filter(f => f.startsWith("assets/") && !/-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$/.test(f));
 }
