@@ -74,6 +74,13 @@ describe("POST /api/register", () => {
     expect((await post({ invite: "nope" }, uniqueIp(), bindings)).status).not.toBe(429);
   });
 
+  it("two addresses in one IPv6 /64 share one registration bucket", async () => {
+    const bindings = { ...env, REGISTER_IP_LIMITER: fakeLimiter(1) };
+    expect((await post({ invite: "nope" }, "2001:db8:0:1::1", bindings)).status).not.toBe(429);
+    expect((await post({ invite: "nope" }, "2001:db8:0:1:abcd::2", bindings)).status).toBe(429);
+    expect((await post({ invite: "nope" }, "2001:db8:0:2::1", bindings)).status).not.toBe(429);
+  });
+
   it("fails closed when INVITE_CODE is unset or too short", async () => {
     for (const invite of [undefined, "", "short-invite"]) {
       const bindings = { ...env, INVITE_CODE: invite } as unknown as Env;

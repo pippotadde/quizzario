@@ -34,6 +34,15 @@ describe("per-IP limit", () => {
     expect(limiter.keys).toEqual(["203.0.113.7", "none"]);
   });
 
+  it("two addresses in one IPv6 /64 share one bucket", async () => {
+    const limiter = fakeLimiter(1);
+    const bindings = { ...env, API_IP_LIMITER: limiter } as Env;
+    const get = (ip: string) => api("/api/health", { headers: { "CF-Connecting-IP": ip } }, undefined, bindings);
+    expect((await get("2001:db8:0:1::1")).status).toBe(200);
+    expect((await get("2001:db8:0:1:abcd::2")).status).toBe(429);
+    expect((await get("2001:db8:0:2::1")).status).toBe(200);
+  });
+
   it("under the limit the request goes on", async () => {
     const res = await api("/api/health", {}, undefined, { ...env, API_IP_LIMITER: fakeLimiter(5) } as Env);
     expect(res.status).toBe(200);

@@ -108,6 +108,15 @@ describe("POST /api/login", () => {
   });
 });
 
+describe("POST /api/login per-IP bucket", () => {
+  it("two addresses in one IPv6 /64 share one login bucket", async () => {
+    const bindings = { ...env, LOGIN_IP_LIMITER: fakeLimiter(1) };
+    expect((await login("QR-3333-3333-3333", "2001:db8:0:1::1", bindings)).status).not.toBe(429);
+    expect((await login("QR-3333-3333-3333", "2001:db8:0:1:abcd::2", bindings)).status).toBe(429);
+    expect((await login("QR-3333-3333-3333", "2001:db8:0:2::1", bindings)).status).not.toBe(429);
+  });
+});
+
 describe("GET /api/me", () => {
   it("returns subjects and createdAt with a session, 401 without", async () => {
     const { cookie } = await register();

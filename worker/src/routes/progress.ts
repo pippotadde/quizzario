@@ -15,7 +15,7 @@ const ATTEMPTS = 3;
  * Cap on one saved row (UTF-8 bytes of the merged state). Each PUT is already capped by MAX_BODY, but the merge is a
  * union, so without this a row could grow PUT after PUT until the free D1 database is full for everyone.
  * 512 KB is the value chosen by the owner on 10/12/2026 (threat model D7). A heavy real state is about a third of it today;
- * the margin shrinks as device ids pile up (a new id at every sign-in), so measure it on staging before production.
+ * the margin barely shrinks over time: the device id is stable (one per browser, kept across sign-ins), so ids do not pile up.
  */
 export const MAX_PROGRESS_BYTES = 512 * 1024;
 

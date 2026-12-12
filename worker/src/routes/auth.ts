@@ -5,6 +5,7 @@ import type { AppEnv } from "../env";
 import { BodyError, SMALL_BODY, tryReadJson } from "../lib/body";
 import { hmacHex, newPersonalCode, normalizeCode, safeEqual } from "../lib/crypto";
 import { SUBJECTS } from "../../../shared/subjects";
+import { ipKey } from "../lib/ip-key";
 import { dropSession, endSession, requireUser, startSession } from "../lib/session";
 
 export const auth = new Hono<AppEnv>();
@@ -19,7 +20,7 @@ const pepperOf = (env: AppEnv["Bindings"]): string => {
 };
 
 auth.post("/register", async (c) => {
-  const ip = c.req.header("CF-Connecting-IP") ?? "none";
+  const ip = ipKey(c.req.header("CF-Connecting-IP")); // only the key (IPv6 as its /64), never logged
   if (!(await c.env.REGISTER_IP_LIMITER.limit({ key: ip })).success) return c.json({ error: "rate_limited" }, 429);
 
   // Fails closed: an unset or weak invite never lets anyone in.
@@ -47,7 +48,7 @@ auth.post("/register", async (c) => {
 const LoginBody = z.object({ code: z.string().max(64) });
 
 auth.post("/login", async (c) => {
-  const ip = c.req.header("CF-Connecting-IP") ?? "none";
+  const ip = ipKey(c.req.header("CF-Connecting-IP")); // only the key (IPv6 as its /64), never logged
   if (!(await c.env.LOGIN_IP_LIMITER.limit({ key: ip })).success) return c.json({ error: "rate_limited" }, 429);
 
   const pepper = pepperOf(c.env);
