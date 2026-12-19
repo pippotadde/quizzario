@@ -51,6 +51,19 @@ describe("POST /api/login", () => {
     expect((await me(cookieOf(res))).status).toBe(200);
   });
 
+  it("a request with the replaced cookie is 401 but does not clear the new cookie (B18)", async () => {
+    // Two tabs: tab B logs in carrying tab A's cookie, so A's session row goes and the jar gets B's cookie.
+    // A request tab A sent before that answers 401; a Max-Age=0 on it would wipe B's cookie from the jar.
+    const a = await register(), b = await register();
+    const res = await api("/api/login", { method: "POST", headers: { "CF-Connecting-IP": uniqueIp() }, body: JSON.stringify({ code: b.code }) }, a.cookie);
+    expect(res.status).toBe(204);
+    const stale = await me(a.cookie);
+    expect(stale.status).toBe(401);
+    expect(stale.headers.get("Set-Cookie")).toBeNull();
+    expect((await me("__Host-qz=garbage")).headers.get("Set-Cookie")).toBeNull();
+    expect((await me(cookieOf(res))).status).toBe(200);
+  });
+
   it("a wrong code leaves the cookie's session alone", async () => {
     const a = await register();
     const res = await api("/api/login", { method: "POST", headers: { "CF-Connecting-IP": uniqueIp() }, body: JSON.stringify({ code: "QR-0000-0000-0000" }) }, a.cookie);

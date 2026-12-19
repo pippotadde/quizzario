@@ -41,7 +41,7 @@ export async function endSession(c: Context<AppEnv>): Promise<void> {
   clearSessionCookie(c);
 }
 
-/** Requires a valid session: sets c.var.userId, renews sessions with under 90 days left (if `renew`), else 401 no_session. */
+/** Requires a valid session: sets c.var.userId, renews sessions with under 90 days left (if `renew`), else 401 no_session (the cookie is left alone). */
 const sessionCheck = (renew: boolean) => createMiddleware<AppEnv>(async (c, next) => {
   const token = getCookie(c, COOKIE);
   const now = Date.now();
@@ -52,10 +52,9 @@ const sessionCheck = (renew: boolean) => createMiddleware<AppEnv>(async (c, next
         .bind(hash, now)
         .first<{ userId: string; expiresAt: number; lastSeen: number }>()
     : null;
-  if (!token || !row) {
-    if (token) clearSessionCookie(c);
-    return c.json({ error: "no_session" }, 401);
-  }
+  // B18: no Max-Age=0 here. The request may carry a cookie another tab has already replaced,
+  // and clearing it would wipe that tab's new cookie from the shared jar. A dead cookie is harmless.
+  if (!token || !row) return c.json({ error: "no_session" }, 401);
   if (renew && row.expiresAt - now < RENEW_BELOW_MS) {
     await c.env.DB.prepare("UPDATE sessions SET expires_at = ?1 WHERE token_hash = ?2").bind(now + SESSION_MS, hash).run();
     setSessionCookie(c, token);
